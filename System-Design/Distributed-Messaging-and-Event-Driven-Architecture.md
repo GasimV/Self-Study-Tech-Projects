@@ -26,6 +26,7 @@
   - [Choose a Platform by Requirement](#choose-a-platform-by-requirement)
   - [Kafka and RabbitMQ Command Walkthroughs](#kafka-and-rabbitmq-command-walkthroughs)
     - [Kafka: Publish and Read a Retained Event](#kafka-publish-and-read-a-retained-event)
+    - [Kafka with Python: Create, Produce, and Consume](#kafka-with-python-create-produce-and-consume)
     - [RabbitMQ: Route and Acknowledge a Review Command](#rabbitmq-route-and-acknowledge-a-review-command)
 - [Stream Processing, CQRS, and Event Sourcing](#stream-processing-cqrs-and-event-sourcing)
 - [Operations and Design Checklist](#operations-and-design-checklist)
@@ -359,6 +360,8 @@ The **Orders database** answers “What’s the current status of order #101?”
 
 For broker storage, replicas, and more detail on assignments, see [Kafka: Partitions, Replicas, and Consumer Groups](#kafka-partitions-replicas-and-consumer-groups).
 
+To see the application code that sends and reads `OrderCreated` for order #101, try the [Python Kafka walkthrough](#kafka-with-python-create-produce-and-consume).
+
 ### Kafka: Partitions, Replicas, and Consumer Groups
 
 For the short example of how Kafka combines these patterns, see [Queues, Pub/Sub, Streams, and Where Kafka Fits](#queues-pubsub-streams-and-where-kafka-fits).
@@ -493,7 +496,7 @@ Kinesis Data Streams retains the stream. **Amazon Data Firehose** delivers strea
 
 ### Kafka and RabbitMQ Command Walkthroughs
 
-Run each block in **Bash** against its own isolated lab broker. The examples assume the broker and CLI tools are already available, the sample destinations and groups are new, and other clients are idle on those destinations. Use fresh lab names for a repeat run. Both examples use fictional order 481.
+Run the two **CLI walkthroughs** in **Bash** against their respective isolated lab brokers. Both use fictional order 481 and assume the brokers and CLI tools are already available, the sample destinations and groups are new, and other clients are idle on those destinations. Use fresh lab names for a repeat run. The Python walkthrough uses order #101 and has its own setup below.
 
 #### Kafka: Publish and Read a Retained Event
 
@@ -524,6 +527,124 @@ bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic support-
   --group notifications-lab --from-beginning --max-messages 1 --timeout-ms 10000 \
   --formatter-property print.key=true
 ```
+
+#### Kafka with Python: Create, Produce, and Consume
+
+Python services use a Kafka client to publish and process records. Kafka brokers run independently and store those records in topic partitions. Kubernetes can run the application pods and, in a self-managed deployment, the broker pods. Kafka 4.0 and later use [KRaft to coordinate cluster metadata](#kafka-partitions-replicas-and-consumer-groups).
+
+```mermaid
+sequenceDiagram
+    participant Order as Order Service (Python producer)
+    participant Kafka as Kafka cluster
+    participant Payment as Payment Service (Python consumer)
+    Order->>Kafka: Publish OrderCreated
+    Payment->>Kafka: Poll for records
+    Kafka-->>Payment: Return OrderCreated
+```
+
+Order publishes to a topic partition. Payment fetches the stored record by polling Kafka.
+
+| Task | Where it happens |
+| --- | --- |
+| **Deploy Kafka** | Use infrastructure tools such as Docker, Kubernetes, or Terraform, depending on the deployment. |
+| **Create and configure topics** | Python `AdminClient` sends administrative requests to the brokers with the required permissions. |
+| **Publish records** | Python `Producer` sends a key and value to a topic. |
+| **Consume and track progress** | Python `Consumer` polls for records and can commit the group’s offsets. |
+| **Encode and decode data** | Producers and consumers agree on a format such as JSON, Avro, or Protobuf. |
+| **Monitor and tune** | Track broker and application metrics with tools such as Prometheus and Grafana. Tune broker and client settings for the workload. |
+
+**Lab setup.** Use an existing isolated Kafka broker at `localhost:9092` with consumer groups working and permission to create, write, and read the lab topic. Install the client with `python -m pip install confluent-kafka`. Copy the three Python blocks in order into `kafka_python_lab.py`, then run `python kafka_python_lab.py` with the same interpreter. Use fresh values for `TOPIC` and `GROUP` on each run. [Confluent Python client guide](https://docs.confluent.io/kafka-clients/python/current/overview.html)
+
+**1. Create the topic.** Give `orders-python-lab` three partitions and one replica per partition for the single-broker lab. Wait for Kafka to confirm topic creation before publishing. [Confluent AdminClient API](https://docs.confluent.io/platform/current/clients/confluent-kafka-python/html/index.html#adminclient)
+
+```python
+import json
+import time
+
+from confluent_kafka import Consumer, KafkaException, Producer
+from confluent_kafka.admin import AdminClient, NewTopic
+
+BOOTSTRAP = "localhost:9092"
+TOPIC = "orders-python-lab"
+GROUP = "payment-service-python-lab"
+
+admin = AdminClient({"bootstrap.servers": BOOTSTRAP})
+topic = NewTopic(
+    TOPIC,
+    num_partitions=3,
+    replication_factor=1,
+    config={"min.insync.replicas": "1"},
+)
+admin.create_topics([topic], request_timeout=10)[TOPIC].result(timeout=12)
+```
+
+**2. Publish `OrderCreated`.** The key is the text `101` encoded as bytes, and the value is UTF-8 JSON. `produce()` queues the record locally. `flush()` waits for the queued send and runs its delivery callback. Check both for an unconfirmed send and for a reported delivery error. The callback shows the partition the client actually chose. [Confluent Producer API](https://docs.confluent.io/platform/current/clients/confluent-kafka-python/html/index.html#producer)
+
+```python
+delivery_errors = []
+
+
+def report_delivery(error, message):
+    if error is not None:
+        delivery_errors.append(error)
+        return
+    print(
+        f"Published to {message.topic()} partition {message.partition()} "
+        f"at offset {message.offset()}"
+    )
+
+
+producer = Producer({"bootstrap.servers": BOOTSTRAP, "acks": "all"})
+event = {"type": "OrderCreated", "orderId": 101}
+producer.produce(
+    TOPIC,
+    key=b"101",
+    value=json.dumps(event).encode("utf-8"),
+    on_delivery=report_delivery,
+)
+if producer.flush(10):
+    raise TimeoutError("Kafka delivery was still pending after 10 seconds")
+if delivery_errors:
+    raise KafkaException(delivery_errors[0])
+```
+
+**3. Read and commit.** Payment subscribes and polls. Printing the decoded event stands in for the payment workflow. After processing, the consumer commits the next offset for that partition and closes. `earliest` starts from the earliest retained record when the group has no valid committed offset for a partition. If processing succeeds and the consumer stops before committing, Kafka can deliver the record again. [Confluent Consumer API](https://docs.confluent.io/platform/current/clients/confluent-kafka-python/html/index.html#consumer)
+
+```python
+consumer = Consumer({
+    "bootstrap.servers": BOOTSTRAP,
+    "group.id": GROUP,
+    "auto.offset.reset": "earliest",
+    "enable.auto.commit": False,
+})
+
+try:
+    consumer.subscribe([TOPIC])
+    deadline = time.monotonic() + 15
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("No Kafka record arrived within 15 seconds")
+
+        message = consumer.poll(min(1.0, remaining))
+        if message is None:
+            continue
+        if message.error() is not None:
+            raise KafkaException(message.error())
+
+        event = json.loads(message.value().decode("utf-8"))
+        print(f"Payment received {event['type']} for order #{event['orderId']}")
+        for partition in consumer.commit(message=message, asynchronous=False):
+            if partition.error is not None:
+                raise KafkaException(partition.error)
+        break
+finally:
+    consumer.close()
+```
+
+On a fresh topic, the producer reports offset `0` in its selected partition. Payment prints `Payment received OrderCreated for order #101` and commits offset `1` for that partition.
+
+> **Python runs the service logic. Kafka stores and serves records. Kubernetes runs and manages the pods.**
 
 #### RabbitMQ: Route and Acknowledge a Review Command
 
