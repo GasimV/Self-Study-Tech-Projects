@@ -22,6 +22,7 @@
     - [Kafka Record Anatomy and Partition Routing](#kafka-record-anatomy-and-partition-routing)
     - [How Kafka Stores and Fetches Records](#how-kafka-stores-and-fetches-records)
     - [Kafka Acknowledgments and Consumer Lag](#kafka-acknowledgments-and-consumer-lag)
+    - [Designing and Operating a Kafka Deployment](#designing-and-operating-a-kafka-deployment)
   - [Kafka vs. RabbitMQ for Order 481](#kafka-vs-rabbitmq-for-order-481)
   - [Choose a Platform by Requirement](#choose-a-platform-by-requirement)
   - [Kafka and RabbitMQ Command Walkthroughs](#kafka-and-rabbitmq-command-walkthroughs)
@@ -465,6 +466,17 @@ Suppose P0 has three configured replicas and uses `acks=all` with `min.insync.re
 The partition's **high watermark** marks the replication boundary that limits what consumers can read. Transactional visibility can impose an additional limit. A producer acknowledgment describes the configured write outcome. The consumer records its own progress after doing its work. [Kafka topic settings](https://kafka.apache.org/43/configuration/topic-configs/) · [Kafka producer settings](https://kafka.apache.org/43/configuration/producer-configs/) · [Kafka consumer positions and isolation](https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)
 
 **What happens when reporting goes offline?** After handling offset `42`, the reporting group commits `43` as its next position in P0. With the worker down, the log end advances to `48`, the next position after the newest record. The difference is `48 − 43 = 5` offsets. With consecutive, visible records, those are records `43` through `47`. The group resumes at `43` if that history is still available. Gaps, for example after compaction, can make the offset distance differ from the number of records to process. [Kafka consumer offsets](https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)
+
+#### Designing and Operating a Kafka Deployment
+
+Use the `orders` topic to follow the decisions from cluster planning to day-to-day operations. Order publishes `OrderCreated`, and Payment, Inventory, and Notification each handle their part of the workflow. [Order #101 on Kubernetes](#kafka-on-kubernetes-one-order-three-messaging-concepts)
+
+1. **Plan the cluster.** Estimate peak event volume, record size, and read traffic from all three groups. Size broker storage and network capacity for normal traffic, replication, and catch-up after an outage. Place partition replicas on brokers across the failure boundaries you need to tolerate, such as availability zones. Size and place the KRaft controllers so a majority can remain available during those failures. [Kafka operations](https://kafka.apache.org/43/operations/basic-kafka-operations/) · [KRaft](https://kafka.apache.org/43/operations/kraft/)
+2. **Design and manage the topic.** Key events by order ID to keep events for one order in the same partition under a stable partitioning scheme. Choose the partition count for throughput and consumer parallelism, the replication factor for the failure requirement, and retention for the replay window. If Payment needs to recover from a two-day outage, allow time and space for both the outage and catch-up. Revisit retention when recovery needs change. Before deleting an old topic, verify that producers and consumers have moved off it and preserve any history still needed. [Kafka topic settings](https://kafka.apache.org/43/configuration/topic-configs/)
+3. **Connect the services.** Agree on the event format and grant each service the access it needs. The Order producer publishes `OrderCreated`. Payment, Inventory, and Notification use separate consumer groups. Each commits its offsets after processing and handles repeated records safely. [Python Kafka walkthrough](#kafka-with-python-create-produce-and-consume) · [Delivery and recovery](#delivery-ordering-and-recovery)
+4. **Observe and tune.** Track lag by group and partition, replication health, disk space and I/O, and network throughput. If Payment falls behind while broker metrics look healthy, check its processing time and partition assignments. If brokers reach disk or network capacity during peaks or replay, measure the effect of batching or compression and assess whether more capacity is needed. [Kafka monitoring](https://kafka.apache.org/43/operations/monitoring/)
+
+> **Size for peaks and recovery. Keep enough history to catch up. Measure where the slowdown occurs before tuning.**
 
 ### Kafka vs. RabbitMQ for Order 481
 
