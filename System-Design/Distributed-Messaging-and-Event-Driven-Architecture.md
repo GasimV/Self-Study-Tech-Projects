@@ -707,15 +707,17 @@ These management commands let you observe routing and queue behavior in a lab. I
 
 ### Kafka Streams
 
-**Kafka Streams** is a Java library that runs inside your application, for example in an app pod on Kubernetes. The application performs the transformations. Kafka brokers store and serve the input and output topics. [Kafka Streams core concepts](https://kafka.apache.org/43/streams/core-concepts/)
+> **Kafka Streams is a Java library that lets an application read Kafka events, process them as they arrive, and publish the results.** For example, a support dashboard can use it to keep a running count of refund reviews.
 
-A **topology** is a directed graph. Its **nodes** are processing steps, and its **directed edges** show how records flow from one step to the next. A **source** reads a Kafka topic, **processors** filter, transform, join, or aggregate records, and a **sink** writes the results to a Kafka topic. [Kafka Streams core concepts](https://kafka.apache.org/43/streams/core-concepts/)
+![Kafka Streams counts refund reviews. The support-events topic holds reviews opened at 10:01 and 10:04. The application reads, counts, and publishes. Its running count changes from one to two, and the support-review-counts topic shows two reviews for the 10:00 to 10:05 window.](assets/kafka-streams-support-topology.svg)
 
-The **Streams DSL** provides ready-made operations such as `map`, `filter`, and `join`. The **Processor API** lets you define custom steps and work directly with state stores. [Streams DSL](https://kafka.apache.org/43/streams/developer-guide/dsl-api/) · [Processor API](https://kafka.apache.org/43/streams/developer-guide/processor-api/)
+**Read**, **Count**, and **Publish** are the **nodes**. The arrows between them are **directed edges** that show where records flow next. Together the nodes and edges form the **topology**. Read is the **source**, Count is the **processor**, and Publish is the **sink**. These steps run in the application, for example in a Kubernetes app pod. Kafka brokers store and serve the topics. [Kafka Streams core concepts](https://kafka.apache.org/43/streams/core-concepts/)
 
-For the support dashboard, the topology is **read review events from `support-events` → count reviews in five-minute windows → publish counts to `support-review-counts`**. The three steps are nodes, and the arrows are edges. A downstream consumer writes each window’s latest count to the dashboard’s read store.
+Both reviews fall in the same five-minute window, so the running count goes from one to two. The output topic shows an example update with the count of two. A downstream consumer writes each window’s latest count to the dashboard’s read store.
 
 Count unique reviews opened per five-minute window using the time the case opened (**event time**) and the review ID. A case opened at 10:04 belongs to `[10:00, 10:05)` even if the processor sees it at 10:06. A design that keeps that window open for late data can revise the count. Decide how long to maintain aggregation state and how to handle arrivals beyond the cutoff. A rebuild can replay into a fresh projection so the same review contributes once.
+
+The **Streams DSL** provides ready-made operations such as `map`, `filter`, `join`, and aggregation. The **Processor API** lets you define custom steps and work directly with state stores. [Streams DSL](https://kafka.apache.org/43/streams/developer-guide/dsl-api/) · [Processor API](https://kafka.apache.org/43/streams/developer-guide/processor-api/)
 
 **State, scaling, and recovery.** A local state store can keep the running counts and review IDs seen in each window. Kafka Streams assigns tasks built from input partitions across instances of the same application. Adding instances helps while there are tasks available to run in parallel. If an instance stops, another can take over its tasks and restore logged stores by replaying their Kafka changelogs. [Kafka Streams core concepts](https://kafka.apache.org/43/streams/core-concepts/) · [State stores and changelogs](https://kafka.apache.org/43/streams/developer-guide/processor-api/)
 
