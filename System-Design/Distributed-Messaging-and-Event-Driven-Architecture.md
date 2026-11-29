@@ -25,6 +25,7 @@
     - [Designing and Operating a Kafka Deployment](#designing-and-operating-a-kafka-deployment)
   - [Kafka vs. RabbitMQ for Order 481](#kafka-vs-rabbitmq-for-order-481)
   - [Choose a Platform by Requirement](#choose-a-platform-by-requirement)
+  - [Amazon Kinesis and the AWS Streaming Pipeline](#amazon-kinesis-and-the-aws-streaming-pipeline)
   - [Kafka and RabbitMQ Command Walkthroughs](#kafka-and-rabbitmq-command-walkthroughs)
     - [Kafka: Publish and Read a Retained Event](#kafka-publish-and-read-a-retained-event)
     - [Kafka with Python: Create, Produce, and Consume](#kafka-with-python-create-produce-and-consume)
@@ -507,7 +508,50 @@ Use a queue when the primary requirement is **getting a job done**. Evaluate a r
 | **Managed AWS stream ingestion and replay** | **Amazon Kinesis Data Streams.** Producers send records using partition keys, and consumer applications read from shards. | Shard capacity, retention, reader throughput, and hot keys. [Kinesis Data Streams concepts](https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html) |
 | **Live notifications or an existing Redis-based stream** | **Redis Pub/Sub** for live signals. **Redis Streams** for retained entries and consumer groups. | Pub/Sub messages can be missed while disconnected. With Streams, evaluate acknowledgment, trimming, persistence, and failure behavior. [Redis Pub/Sub delivery semantics](https://redis.io/docs/latest/develop/pubsub/#delivery-semantics) · [Redis Streams](https://redis.io/docs/latest/develop/data-types/streams/) |
 
-Kinesis Data Streams retains the stream. **Amazon Data Firehose** delivers streaming data to supported destinations such as Amazon S3. **Amazon Managed Service for Apache Flink** runs stream-processing applications. These roles can be combined when the use case needs them. [Amazon Data Firehose](https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html) · [Managed Service for Apache Flink](https://docs.aws.amazon.com/managed-flink/latest/java/what-is.html)
+For a worked example of streaming on AWS, see [Amazon Kinesis and the AWS Streaming Pipeline](#amazon-kinesis-and-the-aws-streaming-pipeline).
+
+### Amazon Kinesis and the AWS Streaming Pipeline
+
+> **Amazon Kinesis Data Streams is a managed AWS service that collects and retains events as they arrive. Producers write events, shards hold them, and applications can read or replay them within the retention window.**
+
+A **stream** is a named collection of records divided across **shards**. Each shard holds a sequence of records. [Kinesis Data Streams overview](https://docs.aws.amazon.com/streams/latest/dev/introduction.html) · [Kinesis concepts](https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html)
+
+**Kinesis Data Streams and Apache Kafka**
+
+| Design question | Kinesis Data Streams | Apache Kafka |
+| --- | --- | --- |
+| **How are records organized?** | A named **stream** is divided into **shards**. | A **topic** is divided into **partitions**. |
+| **How do readers resume?** | Direct stream readers can track shard sequence positions. Consumer libraries or frameworks can checkpoint progress. | A consumer group can commit the next offset to read for each partition. |
+| **Who operates the infrastructure?** | AWS operates the stream infrastructure. You choose capacity mode, partition keys, retention, and access. | Teams can operate Kafka brokers themselves or use a managed Kafka service such as Amazon MSK. |
+
+**Where Kinesis fits.** For an AWS-based system that needs replayable event intake, Kinesis Data Streams gives the team a managed stream with a direct integration to services such as Data Firehose. If the application already depends on Kafka clients, the Kafka protocol, or Kafka ecosystem tools, Amazon MSK provides a managed Kafka option on AWS. [Kafka architecture](#kafka-partitions-replicas-and-consumer-groups) · [Firehose with a Kinesis source](https://docs.aws.amazon.com/firehose/latest/dev/writing-with-kinesis-streams.html) · [Amazon MSK overview](https://docs.aws.amazon.com/msk/latest/developerguide/what-is-msk.html)
+
+**Typical uses**
+
+| Use case | Example |
+| --- | --- |
+| **Application logs and monitoring** | Collect API logs and track rising error counts by service. |
+| **IoT telemetry** | Read temperature measurements from delivery robots and flag sustained overheating. |
+| **Clickstream analytics** | Count product views as shoppers browse an online store. |
+| **Business-event dashboards** | Update the number of refund reviews opened in each five-minute window. |
+
+**Worked example with order #481**
+
+![The Support Service publishes RefundReviewOpened for order 481 to the support-events Kinesis data stream. Partition key 481 routes the event to a shard. Managed Flink reads the stream to update a five-minute dashboard count. Data Firehose reads it independently and buffers raw events for delivery to Amazon S3.](assets/kinesis-support-event-flow.svg)
+
+1. **Ingest.** At 10:01 UTC, the Support Service publishes `RefundReviewOpened` for order #481 to the `support-events` data stream. Kinesis uses partition key `481` to route the record to a shard. [Kinesis partition keys](https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html)
+2. **Process.** Amazon Managed Service for Apache Flink reads the event from the stream. The Flink application adds it to the 10:00–10:05 UTC review count and writes the updated count to the dashboard’s read store. [Flink streaming sources](https://docs.aws.amazon.com/managed-flink/latest/java/how-sources.html) · [Flink sinks](https://docs.aws.amazon.com/managed-flink/latest/java/how-sinks.html)
+3. **Deliver.** Amazon Data Firehose reads the same stream independently, buffers the raw events, and delivers them to [Amazon S3](Databases-and-Storage.md#object-storage-and-amazon-s3) for later analysis. [Firehose delivery](https://docs.aws.amazon.com/firehose/latest/dev/what-is-this-service.html)
+
+> **Data Streams retains events. Flink processes them. Firehose delivers them.**
+
+**Design details**
+
+- **Ordering and replay.** Record order is scoped to a shard. A reader can start at an earlier position while those records are still retained. In the dashboard example, the event’s 10:01 timestamp determines its window. The shard position helps the reader resume. [Kinesis ordering and sequence numbers](https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html)
+- **Capacity and hot keys.** In **on-demand** mode, AWS adjusts stream capacity as usage changes. In **provisioned** mode, you choose the shard count. If every review uses the same partition key such as `refund`, writes concentrate on one shard and can be throttled in either mode. Using order IDs can spread traffic when many different orders are active. [Kinesis capacity and shard concepts](https://docs.aws.amazon.com/streams/latest/dev/key-concepts.html)
+- **Where processing runs.** [Kafka Streams](#kafka-streams) runs inside a Java application and reads Kafka records. Amazon Managed Service for Apache Flink runs Flink applications as a managed service and can use Kinesis Data Streams as a source. [Managed Service for Apache Flink](https://docs.aws.amazon.com/managed-flink/latest/java/what-is.html) · [Flink streaming sources](https://docs.aws.amazon.com/managed-flink/latest/java/how-sources.html)
+
+**Names in older material.** AWS renamed **Kinesis Data Firehose** to **Amazon Data Firehose**. The legacy **Kinesis Data Analytics for SQL** service was discontinued in January 2026. AWS recommends Amazon Managed Service for Apache Flink for stream processing, including SQL workloads. [AWS rename announcement](https://aws.amazon.com/about-aws/whats-new/2024/02/amazon-data-firehose-formerly-kinesis-data-firehose/) · [AWS discontinuation guidance](https://docs.aws.amazon.com/kinesisanalytics/latest/dev/discontinuation.html)
 
 ### Kafka and RabbitMQ Command Walkthroughs
 
@@ -774,7 +818,7 @@ The example uses a fictional rate of **1.70 AZN per USD**, so 500 USD becomes 85
 | **Apache Flink** | Runs stream-processing jobs and can use Kafka as an input or output. |
 | **Destination databases** | Store and serve the loaded data for analytics, search, or application queries. |
 
-Python developers can write producers and consumers with a [Python Kafka client](#kafka-with-python-create-produce-and-consume) or build stream-processing jobs with PyFlink. For a managed AWS design, see how Kinesis Data Streams, Data Firehose, and Managed Service for Apache Flink fit together in [platform selection](#choose-a-platform-by-requirement). [Debezium architecture](https://debezium.io/documentation/reference/stable/architecture.html) · [Apache Flink architecture](https://flink.apache.org/what-is-flink/flink-architecture/) · [PyFlink](https://nightlies.apache.org/flink/flink-docs-master/api/python/)
+Python developers can write producers and consumers with a [Python Kafka client](#kafka-with-python-create-produce-and-consume) or build stream-processing jobs with PyFlink. For a managed AWS example, see how Kinesis Data Streams, Data Firehose, and Managed Service for Apache Flink fit together in the [AWS streaming pipeline](#amazon-kinesis-and-the-aws-streaming-pipeline). [Debezium architecture](https://debezium.io/documentation/reference/stable/architecture.html) · [Apache Flink architecture](https://flink.apache.org/what-is-flink/flink-architecture/) · [PyFlink](https://nightlies.apache.org/flink/flink-docs-master/api/python/)
 
 > **Kafka carries and retains events. Kafka Streams transforms them. Kafka Connect moves them between Kafka and external systems.**
 

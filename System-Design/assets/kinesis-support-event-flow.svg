@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="476" viewBox="0 0 780 476" role="img" aria-labelledby="title description">
+  <title id="title">One support event, two AWS streaming paths</title>
+  <desc id="description">The Support Service writes RefundReviewOpened for order 481 to support-events in Kinesis Data Streams. Partition key 481 routes the record to a shard. Amazon Managed Service for Apache Flink reads the stream and updates the support dashboard count. Amazon Data Firehose reads the stream independently, buffers raw records, and delivers them to Amazon S3.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; text-anchor: middle; fill: #17283a; }
+    .title { font-size: 23px; font-weight: 700; }
+    .label { font-size: 16px; font-weight: 700; }
+    .detail { font-size: 14px; fill: #405267; }
+    .topic { font-family: "Cascadia Code", Consolas, monospace; font-size: 14px; font-weight: 700; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .endpoint { fill: #fff; stroke: #d4dee9; }
+    .stream { fill: #dbeafe; stroke: #b5d0f3; }
+    .processing { fill: #fef3c7; stroke: #ecd992; }
+    .delivery { fill: #dcfce7; stroke: #adddbd; }
+    .connector, .arrow { fill: none; stroke: #53657a; stroke-width: 1.6; }
+    .arrow { marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#53657a"/>
+    </marker>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="778" height="474" rx="16"/>
+  <text class="title" x="390" y="38">One support event, two AWS streaming paths</text>
+
+  <rect id="producer" class="endpoint" x="166" y="60" width="448" height="68" rx="9"/>
+  <text class="label" x="390" y="87">Support Service</text>
+  <text class="detail" x="390" y="110">Publishes RefundReviewOpened for order #481</text>
+  <path class="arrow" d="M390 131V153"/>
+
+  <rect id="data-stream" class="stream" x="122" y="157" width="536" height="87" rx="9"/>
+  <text class="label" x="390" y="183">Amazon Kinesis Data Streams</text>
+  <text class="topic" x="390" y="205">support-events</text>
+  <text class="detail" x="390" y="227">Partition key 481 routes the record to a shard</text>
+  <path class="connector" d="M390 245V269M200 269H580"/>
+  <path class="arrow" d="M200 269V292"/>
+  <path class="arrow" d="M580 269V292"/>
+
+  <rect id="flink" class="processing" x="20" y="295" width="360" height="67" rx="9"/>
+  <text class="label" x="200" y="315">Amazon Managed Service</text>
+  <text class="label" x="200" y="333">for Apache Flink</text>
+  <text class="detail" x="200" y="352">Counts refund reviews by event time</text>
+  <path class="arrow" d="M200 365V386"/>
+
+  <rect id="firehose" class="delivery" x="400" y="295" width="360" height="67" rx="9"/>
+  <text class="label" x="580" y="322">Amazon Data Firehose</text>
+  <text class="detail" x="580" y="345">Buffers and delivers raw review events</text>
+  <path class="arrow" d="M580 365V386"/>
+
+  <rect id="dashboard" class="endpoint" x="20" y="389" width="360" height="66" rx="9"/>
+  <text class="label" x="200" y="416">Dashboard read store</text>
+  <text class="detail" x="200" y="439">Updated count for 10:00–10:05 UTC</text>
+
+  <rect id="archive" class="endpoint" x="400" y="389" width="360" height="66" rx="9"/>
+  <text class="label" x="580" y="416">Amazon S3</text>
+  <text class="detail" x="580" y="439">Raw events for later analysis</text>
+</svg>
