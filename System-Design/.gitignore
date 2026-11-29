@@ -22,6 +22,7 @@
 !assets/refund-review-messaging-architecture.svg
 !assets/kafka-kubernetes-order-flow.svg
 !assets/kafka-order-topic-three-views.svg
+!assets/kafka-streaming-etl.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa

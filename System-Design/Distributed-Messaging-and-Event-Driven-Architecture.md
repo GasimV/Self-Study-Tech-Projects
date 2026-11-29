@@ -30,6 +30,9 @@
     - [Kafka with Python: Create, Produce, and Consume](#kafka-with-python-create-produce-and-consume)
     - [RabbitMQ: Route and Acknowledge a Review Command](#rabbitmq-route-and-acknowledge-a-review-command)
 - [Stream Processing, CQRS, and Event Sourcing](#stream-processing-cqrs-and-event-sourcing)
+  - [Kafka Streams](#kafka-streams)
+    - [Streaming ETL for Banking Transactions](#streaming-etl-for-banking-transactions)
+  - [CQRS and Event Sourcing](#cqrs-and-event-sourcing)
 - [Operations and Design Checklist](#operations-and-design-checklist)
 - [Related Notes](#related-notes)
 - [References](#references)
@@ -700,11 +703,78 @@ These management commands let you observe routing and queue behavior in a lab. I
 
 ## Stream Processing, CQRS, and Event Sourcing
 
-**Stream processing** continuously transforms or analyzes arriving records. Kafka Streams is a library that runs in an application and reads and writes Kafka records. Apache Flink runs stream-processing jobs. The retained input gives a processor something to resume or replay, while the processor can filter, join, group, or aggregate those records. See [batch and streaming processing](Data-Engineering-for-Solution-Architecture.md#batch-streaming-and-interactive-queries). [Kafka Streams concepts](https://kafka.apache.org/43/streams/core-concepts/) · [Apache Flink architecture](https://flink.apache.org/what-is-flink/flink-architecture/)
+**Stream processing** continuously transforms or analyzes arriving records. For example, an application can update a dashboard, enrich events for other services, or flag unusual activity as records arrive. Retained inputs give the application a place to resume or replay. [Batch, streaming, and interactive queries](Data-Engineering-for-Solution-Architecture.md#batch-streaming-and-interactive-queries)
+
+### Kafka Streams
+
+**Kafka Streams** is a Java library that runs inside your application, for example in an app pod on Kubernetes. The application performs the transformations. Kafka brokers store and serve the input and output topics. [Kafka Streams core concepts](https://kafka.apache.org/43/streams/core-concepts/)
+
+A **topology** is the graph of processing steps. A **source** reads a Kafka topic, **processors** filter, transform, join, or aggregate records, and a **sink** writes the results to a Kafka topic. The connections show where records flow next. The **Streams DSL** provides ready-made operations such as `map`, `filter`, and `join`. The **Processor API** lets you define custom steps and work directly with state stores. [Streams DSL](https://kafka.apache.org/43/streams/developer-guide/dsl-api/) · [Processor API](https://kafka.apache.org/43/streams/developer-guide/processor-api/)
 
 For the support dashboard, a Kafka Streams application can read `support-events` and publish five-minute review counts to `support-review-counts`. A downstream consumer writes each window’s latest count to the dashboard’s read store.
 
 Count unique reviews opened per five-minute window using the time the case opened (**event time**) and the review ID. A case opened at 10:04 belongs to `[10:00, 10:05)` even if the processor sees it at 10:06. A design that keeps that window open for late data can revise the count. Decide how long to maintain aggregation state and how to handle arrivals beyond the cutoff. A rebuild can replay into a fresh projection so the same review contributes once.
+
+**State, scaling, and recovery.** A local state store can keep the running counts and review IDs seen in each window. Kafka Streams assigns tasks built from input partitions across instances of the same application. Adding instances helps while there are tasks available to run in parallel. If an instance stops, another can take over its tasks and restore logged stores by replaying their Kafka changelogs. [Kafka Streams core concepts](https://kafka.apache.org/43/streams/core-concepts/) · [State stores and changelogs](https://kafka.apache.org/43/streams/developer-guide/processor-api/)
+
+**Exactly-once boundary.** With `processing.guarantee=exactly_once_v2`, Kafka Streams commits input offsets, managed state updates, and Kafka output records together. A retry can rerun the processing code. Kafka transactions govern the committed results, and a downstream reader can use `read_committed` to see committed output. Database writes and external API calls need their own delivery or deduplication strategy. [Kafka Streams configuration](https://kafka.apache.org/43/streams/developer-guide/config-streams/) · [Processing guarantees](https://kafka.apache.org/43/streams/core-concepts/#processing-guarantees)
+
+#### Streaming ETL for Banking Transactions
+
+**Streaming ETL** continuously extracts, transforms, and loads arriving records. In this example, a bank sends transaction events from mobile banking, ATMs, and payment services to an analytics pipeline. [ETL and ELT](Data-Engineering-for-Solution-Architecture.md#etl-and-elt)
+
+![Banking transaction pipeline. Producers or source connectors publish to raw_transactions. A Kafka Streams application validates and enriches the events, then writes processed_transactions. A sink connector or consumer loads ClickHouse for analytics. Elasticsearch for search and PostgreSQL for a read model are optional destinations.](assets/kafka-streaming-etl.svg)
+
+1. **Extract.** A source application publishes a transaction event, or a Kafka Connect source connector collects it from an external system. The raw event lands in `raw_transactions`.
+2. **Transform.** Kafka Streams validates the event, converts its amount using a reference rate, adds a customer segment and a risk score, and publishes the enriched event to `processed_transactions`.
+3. **Load.** A sink connector or a consumer writes the enriched event to ClickHouse for analytics. Other consumers can feed an Elasticsearch search index or a PostgreSQL read model. Configure the load to recognize retries by the stable `transaction_id` so repeated delivery of the same event does not inflate analytics. [Kafka Connect](https://kafka.apache.org/43/kafka-connect/overview/) · [ClickHouse](Databases-and-Storage.md#clickhouse)
+
+**Raw event in `raw_transactions`**
+
+```json
+{
+  "transaction_id": "txn-1001",
+  "customer_id": 101,
+  "amount": 500,
+  "currency": "USD"
+}
+```
+
+**Enriched event in `processed_transactions`**
+
+```json
+{
+  "transaction_id": "txn-1001",
+  "customer_id": 101,
+  "amount_usd": 500,
+  "amount_azn": 850,
+  "fx_rate_azn_per_usd": 1.70,
+  "customer_segment": "Premium",
+  "fraud_risk": 0.12
+}
+```
+
+The example uses a fictional rate of **1.70 AZN per USD**, so 500 USD becomes 850 AZN. The risk score is a sample signal for downstream review.
+
+| Approach | When it runs | When results appear | Example |
+| --- | --- | --- | --- |
+| **Batch ETL** | Processes a bounded set on a schedule or trigger | As the batch output is published | Daily financial report |
+| **Streaming ETL** | Processes records as they arrive | Incrementally, depending on processing, backlog, and destination writes | Transaction risk signals |
+
+| Technology | Responsibility |
+| --- | --- |
+| **Kafka** | Transports and retains records in topics. |
+| **Kafka Connect** | Runs connectors that bring data into Kafka or send it to external systems. |
+| **Kafka Streams** | Runs transformations and stateful processing inside a Java application. |
+| **Debezium** | Captures database changes through change data capture (CDC). Debezium source connectors can publish those changes to Kafka through Kafka Connect. |
+| **Apache Flink** | Runs stream-processing jobs and can use Kafka as an input or output. |
+| **Destination databases** | Store and serve the loaded data for analytics, search, or application queries. |
+
+Python developers can write producers and consumers with a [Python Kafka client](#kafka-with-python-create-produce-and-consume) or build stream-processing jobs with PyFlink. For a managed AWS design, see how Kinesis Data Streams, Data Firehose, and Managed Service for Apache Flink fit together in [platform selection](#choose-a-platform-by-requirement). [Debezium architecture](https://debezium.io/documentation/reference/stable/architecture.html) · [Apache Flink architecture](https://flink.apache.org/what-is-flink/flink-architecture/) · [PyFlink](https://nightlies.apache.org/flink/flink-docs-master/api/python/)
+
+> **Kafka carries and retains events. Kafka Streams transforms them. Kafka Connect moves them between Kafka and external systems.**
+
+### CQRS and Event Sourcing
 
 | Pattern | What it changes | Example for order 481 |
 | --- | --- | --- |

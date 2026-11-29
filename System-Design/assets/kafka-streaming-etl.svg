@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="678" viewBox="0 0 780 678" role="img" aria-labelledby="title description">
+  <title id="title">Banking transaction pipeline</title>
+  <desc id="description">Mobile banking, ATMs, and payment services send events through producers or source connectors to the raw_transactions Kafka topic. A Kafka Streams application validates and enriches events and writes them to processed_transactions. Sink connectors or consumers load ClickHouse for analytics, with optional destinations for search and a read model.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; text-anchor: middle; fill: #17283a; }
+    .title { font-size: 22px; font-weight: 700; }
+    .label { font-size: 17px; font-weight: 650; }
+    .detail { font-size: 15px; fill: #405267; }
+    .destination { font-size: 15px; font-weight: 650; }
+    .topic { font-family: "Cascadia Code", Consolas, monospace; font-size: 16px; font-weight: 600; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .source, .card { fill: #fff; stroke: #d4dee9; }
+    .kafka { fill: #dbeafe; stroke: #b5d0f3; }
+    .transform { fill: #fef3c7; stroke: #ecd992; }
+    .load { fill: #dcfce7; stroke: #adddbd; }
+    .arrow { fill: none; stroke: #53657a; stroke-width: 1.6; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#53657a"/>
+    </marker>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="778" height="676" rx="16"/>
+  <text class="title" x="390" y="41">Banking transaction pipeline</text>
+
+  <rect class="source" x="52" y="72" width="676" height="70" rx="9"/>
+  <text class="label" x="390" y="101">Source systems</text>
+  <text class="detail" x="390" y="124">Mobile banking · ATMs · Payment services</text>
+  <path class="arrow" d="M390 146V164"/>
+
+  <rect class="kafka" x="52" y="168" width="676" height="86" rx="9"/>
+  <text class="label" x="390" y="193">Extract</text>
+  <text class="detail" x="390" y="216">App producers or Kafka Connect source connectors publish to</text>
+  <text class="topic" x="390" y="239">raw_transactions</text>
+  <path class="arrow" d="M390 258V276"/>
+
+  <rect class="transform" x="52" y="280" width="676" height="137" rx="9"/>
+  <text class="label" x="390" y="309">Transform in the Kafka Streams application</text>
+  <text class="detail" x="390" y="333">Validate the transaction</text>
+  <text class="detail" x="390" y="354">Convert the amount using a reference rate</text>
+  <text class="detail" x="390" y="375">Add the customer segment</text>
+  <text class="detail" x="390" y="396">Add a fraud-risk score</text>
+  <path class="arrow" d="M390 421V439"/>
+
+  <rect class="kafka" x="52" y="443" width="676" height="52" rx="9"/>
+  <text class="label" x="390" y="475">Kafka topic <tspan class="topic">processed_transactions</tspan></text>
+  <path class="arrow" d="M390 499V517"/>
+
+  <rect class="load" x="52" y="521" width="676" height="115" rx="9"/>
+  <text class="label" x="390" y="548">Load with sink connectors or consumers</text>
+  <rect class="card" x="66" y="561" width="210" height="59" rx="7"/>
+  <text class="destination" x="171" y="585">ClickHouse</text>
+  <text class="detail" x="171" y="605">Analytics</text>
+  <rect class="card" x="285" y="561" width="210" height="59" rx="7"/>
+  <text class="destination" x="390" y="585">Elasticsearch</text>
+  <text class="detail" x="390" y="605">Optional search index</text>
+  <rect class="card" x="504" y="561" width="210" height="59" rx="7"/>
+  <text class="destination" x="609" y="585">PostgreSQL</text>
+  <text class="detail" x="609" y="605">Optional read model</text>
+
+  <text class="detail" x="390" y="660">The pipeline processes new events as they arrive.</text>
+</svg>
