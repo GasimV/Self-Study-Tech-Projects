@@ -27,5 +27,11 @@
 !assets/kinesis-support-event-flow.svg
 !assets/kinesis-support-event-flow.svg
 
+!assets/api-security-observability-request.svg
+!assets/api-styles-album-comparison.svg
+!assets/api-authentication-authorization.svg
+!assets/distributed-logging-pipeline.svg
+!assets/distributed-trace-waterfall.svg
+
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa

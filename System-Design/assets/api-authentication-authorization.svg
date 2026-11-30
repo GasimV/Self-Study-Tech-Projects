@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="272" viewBox="0 0 800 272" role="img" aria-labelledby="title description">
+  <title id="title">Authentication versus authorization</title>
+  <desc id="description">The gateway authenticates the caller and can return 401 when credentials are missing or invalid. The Support Service checks access to order 481 and can return 403 for insufficient permission. Successful decisions allow the album read to proceed.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; text-anchor: middle; fill: #142d45; }
+    .title { font-size: 23px; font-weight: 700; }
+    .label { font-size: 16px; font-weight: 700; }
+    .detail { font-size: 14px; fill: #384d63; }
+    .small { font-size: 13px; fill: #384d63; }
+    .code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px; fill: #233f59; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .card { fill: #fff; stroke: #c7d5e4; }
+    .blue { fill: #dbeafe; stroke: #95b8e2; }
+    .gold { fill: #fef3c7; stroke: #d4b964; }
+    .mint { fill: #dcfce7; stroke: #8dc2a1; }
+    .red { fill: #fce6e6; stroke: #dbabab; }
+    .violet { fill: #ede9fe; stroke: #b6a6dd; }
+    .line, .arrow, .dashed, .query { fill: none; stroke: #53657a; stroke-width: 1.6; }
+    .arrow, .query { marker-end: url(#arrow); }
+    .dashed, .query { stroke-dasharray: 4 4; }
+    .grid { fill: none; stroke: #d9e2ee; stroke-width: 1; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#53657a"/>
+    </marker>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="798" height="270" rx="16"/>
+  <text class="title" x="400" y="34">Authentication and authorization</text>
+  <text class="detail" x="400" y="59">Two decisions before the protected album read</text>
+
+  <rect class="blue" x="28" y="80" width="326" height="95" rx="10"/>
+  <text class="label" x="191" y="106">Authentication</text>
+  <text class="detail" x="191" y="131">Who is calling?</text>
+  <text class="small" x="191" y="153">Gateway validates credentials</text>
+  <rect class="gold" x="446" y="80" width="326" height="95" rx="10"/>
+  <text class="label" x="609" y="106">Authorization</text>
+  <text class="detail" x="609" y="131">May they read order #481?</text>
+  <text class="small" x="609" y="153">Support checks resource policy</text>
+  <path class="arrow" d="M356 128H443"/>
+  <text class="small" x="400" y="116">Valid identity</text>
+  <path class="arrow" d="M191 177V195"/>
+  <path class="arrow" d="M609 177V195"/>
+  <rect class="red" x="28" y="198" width="326" height="46" rx="10"/>
+  <text class="detail" x="191" y="226">Invalid or missing · 401</text>
+  <rect class="red" x="446" y="198" width="326" height="46" rx="10"/>
+  <text class="detail" x="609" y="226">Permission denied · 403</text>
+  <text class="small" x="400" y="262">If both decisions pass, the service can read the album.</text>
+</svg>

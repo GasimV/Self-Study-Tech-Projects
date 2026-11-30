@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="302" viewBox="0 0 800 302" role="img" aria-labelledby="title description">
+  <title id="title">From browser request to production signals</title>
+  <desc id="description">The browser crosses the public edge through the API gateway, which checks credentials and quota. The Support Service authorizes access to order 481. The Evidence Service reads the data store. The gateway, Support, and Evidence send telemetry to the observability pipeline.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; text-anchor: middle; fill: #142d45; }
+    .title { font-size: 23px; font-weight: 700; }
+    .label { font-size: 16px; font-weight: 700; }
+    .service-label { font-size: 13px; font-weight: 700; }
+    .detail { font-size: 14px; fill: #384d63; }
+    .small { font-size: 13px; fill: #384d63; }
+    .code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px; fill: #233f59; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .card { fill: #fff; stroke: #c7d5e4; }
+    .blue { fill: #dbeafe; stroke: #95b8e2; }
+    .gold { fill: #fef3c7; stroke: #d4b964; }
+    .mint { fill: #dcfce7; stroke: #8dc2a1; }
+    .red { fill: #fce6e6; stroke: #dbabab; }
+    .violet { fill: #ede9fe; stroke: #b6a6dd; }
+    .line, .arrow, .dashed, .query { fill: none; stroke: #53657a; stroke-width: 1.6; }
+    .arrow, .query { marker-end: url(#arrow); }
+    .dashed, .query { stroke-dasharray: 4 4; }
+    .grid { fill: none; stroke: #d9e2ee; stroke-width: 1; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#53657a"/>
+    </marker>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="798" height="300" rx="16"/>
+  <text class="title" x="400" y="34">Follow the evidence request for order #481</text>
+  <text class="detail" x="400" y="59">The gateway checks the caller. Support checks access to the order.</text>
+
+  <path class="dashed" d="M159 84V202"/>
+  <text class="small" x="143" y="193" style="text-anchor: end">Public edge</text>
+  <rect class="card" x="17" y="104" width="126" height="64" rx="10"/>
+  <text class="label" x="80" y="129">Browser</text>
+  <text class="small" x="80" y="150">Open evidence</text>
+  <rect class="gold" x="174" y="104" width="145" height="64" rx="10"/>
+  <text class="label" x="246.5" y="129">API gateway</text>
+  <text class="small" x="246.5" y="150">Identity + quota</text>
+  <rect class="gold" x="343" y="104" width="132" height="64" rx="10"/>
+  <text class="service-label" x="409" y="129">Support Service</text>
+  <text class="small" x="409" y="150">Order authorization</text>
+  <rect class="blue" x="499" y="104" width="142" height="64" rx="10"/>
+  <text class="service-label" x="570" y="129">Evidence Service</text>
+  <text class="small" x="570" y="150">Read album</text>
+  <rect class="card" x="666" y="104" width="117" height="64" rx="10"/>
+  <text class="label" x="724.5" y="129">Data store</text>
+  <text class="small" x="724.5" y="150">Album data</text>
+  <path class="arrow" d="M145 135H171"/>
+  <path class="arrow" d="M321 135H340"/>
+  <path class="arrow" d="M477 135H496"/>
+  <path class="arrow" d="M643 135H663"/>
+  <path class="dashed" d="M246.5 169V201H570M409 169V201M570 169V201"/>
+  <path class="query" d="M409 202V221"/>
+  <rect class="mint" x="239" y="224" width="340" height="56" rx="10"/>
+  <text class="label" x="409" y="249">Observability pipeline</text>
+  <text class="detail" x="409" y="269">Logs · metrics · spans</text>
+</svg>

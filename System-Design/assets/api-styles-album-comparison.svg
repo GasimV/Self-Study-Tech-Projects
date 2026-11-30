@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="337" viewBox="0 0 800 337" role="img" aria-labelledby="title description">
+  <title id="title">One album, three API designs</title>
+  <desc id="description">The three examples retrieve album alb-481, whose two assets each have one comment. The granular REST design makes three requests, the GraphQL query asks for nested fields, and the gRPC application calls a typed GetAlbum method.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; text-anchor: middle; fill: #142d45; }
+    .title { font-size: 23px; font-weight: 700; }
+    .label { font-size: 16px; font-weight: 700; }
+    .detail { font-size: 14px; fill: #384d63; }
+    .small { font-size: 13px; fill: #384d63; }
+    .code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px; fill: #233f59; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .card { fill: #fff; stroke: #c7d5e4; }
+    .blue { fill: #dbeafe; stroke: #95b8e2; }
+    .gold { fill: #fef3c7; stroke: #d4b964; }
+    .mint { fill: #dcfce7; stroke: #8dc2a1; }
+    .red { fill: #fce6e6; stroke: #dbabab; }
+    .violet { fill: #ede9fe; stroke: #b6a6dd; }
+    .line, .arrow, .dashed, .query { fill: none; stroke: #53657a; stroke-width: 1.6; }
+    .arrow, .query { marker-end: url(#arrow); }
+    .dashed, .query { stroke-dasharray: 4 4; }
+    .grid { fill: none; stroke: #d9e2ee; stroke-width: 1; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#53657a"/>
+    </marker>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="798" height="335" rx="16"/>
+  <text class="title" x="400" y="34">One album, three API designs</text>
+  <text class="detail" x="400" y="59">Order #481 needs two assets and their comments.</text>
+
+  <rect class="blue" x="24" y="79" width="240" height="149" rx="10"/>
+  <text class="label" x="144" y="107">REST</text>
+  <text class="detail" x="144" y="133">GET album assets</text>
+  <text class="detail" x="144" y="156">GET comments for a-1</text>
+  <text class="detail" x="144" y="179">GET comments for a-2</text>
+  <text class="small" x="144" y="207">Three calls in this design</text>
+  <rect class="violet" x="280" y="79" width="240" height="149" rx="10"/>
+  <text class="label" x="400" y="107">GraphQL</text>
+  <text class="code" x="400" y="133">album(id: "alb-481")</text>
+  <text class="detail" x="400" y="156">Select assets</text>
+  <text class="detail" x="400" y="179">Select each comment’s text</text>
+  <text class="small" x="400" y="207">One GraphQL request</text>
+  <rect class="gold" x="536" y="79" width="240" height="149" rx="10"/>
+  <text class="label" x="656" y="107">gRPC</text>
+  <text class="code" x="656" y="133">GetAlbum("alb-481")</text>
+  <text class="detail" x="656" y="156">Send a typed request</text>
+  <text class="detail" x="656" y="179">Receive a typed Album</text>
+  <text class="small" x="656" y="207">One unary RPC</text>
+  <path class="arrow" d="M144 230V246"/>
+  <path class="arrow" d="M400 230V246"/>
+  <path class="arrow" d="M656 230V246"/>
+  <rect class="mint" x="24" y="249" width="752" height="68" rx="10"/>
+  <text class="label" x="400" y="274">Same evidence in each result</text>
+  <text class="detail" x="400" y="297">a-1 · Receipt checked      a-2 · Delivery photo checked</text>
+</svg>

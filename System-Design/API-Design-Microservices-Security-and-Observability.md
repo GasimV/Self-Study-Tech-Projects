@@ -1,0 +1,695 @@
+# API Design, Microservices, Security, and Observability
+
+## Table of Contents
+
+- [Overview and the Whole Request](#overview-and-the-whole-request)
+- [REST, GraphQL, and gRPC](#rest-graphql-and-grpc)
+  - [REST and HTTP Semantics](#rest-and-http-semantics)
+  - [GraphQL and Field Selection](#graphql-and-field-selection)
+  - [gRPC and Typed Remote Calls](#grpc-and-typed-remote-calls)
+  - [One Album, Three API Designs](#one-album-three-api-designs)
+- [Architecture, Gateways, and Service Communication](#architecture-gateways-and-service-communication)
+  - [Monoliths, Microservices, and Serverless](#monoliths-microservices-and-serverless)
+  - [API Gateway](#api-gateway)
+  - [Service Discovery](#service-discovery)
+  - [Synchronous and Asynchronous Communication](#synchronous-and-asynchronous-communication)
+- [Rate Limiting and Throttling](#rate-limiting-and-throttling)
+- [Security Across the Request Path](#security-across-the-request-path)
+  - [Security Foundations and OWASP](#security-foundations-and-owasp)
+  - [Authentication and Authorization](#authentication-and-authorization)
+  - [Encryption and Data Protection](#encryption-and-data-protection)
+  - [API and Browser Security](#api-and-browser-security)
+  - [Database Security](#database-security)
+  - [Network and Infrastructure Security](#network-and-infrastructure-security)
+- [Distributed Logging](#distributed-logging)
+- [Metrics in a Distributed System](#metrics-in-a-distributed-system)
+- [Alerting in a Distributed System](#alerting-in-a-distributed-system)
+- [Distributed Tracing](#distributed-tracing)
+- [Worked Incident and Recall](#worked-incident-and-recall)
+- [Related Notes and Source Coverage](#related-notes-and-source-coverage)
+
+## Overview and the Whole Request
+
+> **An API defines what a client can ask for. Security decides whether the request may proceed. Observability helps explain what happened.**
+
+A support agent opens the refund review for **order #481**. The page needs the evidence album, including its photos and comments. The browser calls the Support API. The gateway checks the request, the Support Service checks access to the order, and the Evidence Service retrieves the album. When the page slows down, the team uses telemetry from the same request to find the delay.
+
+![A browser requests the evidence album for order 481. The API gateway checks the caller and rate limit, the Support Service checks permission on the order, and the Evidence Service reads the data store. Gateway and services emit logs, metrics, and spans.](assets/api-security-observability-request.svg)
+
+| Term | Mental model | In this request |
+| --- | --- | --- |
+| **Application programming interface (API)** | A contract for exchanging requests, responses, or messages | Retrieve an evidence album by ID |
+| **Client and server** | The client asks for work. The server handles it. A service can play either role at different points. | Support serves the browser and calls Evidence |
+| **Request and response** | The request says what the caller wants. The response gives the result or an error. | An album lookup returns assets, comments, or a rejection |
+| **Contract** | The operation, data shape, errors, and behavior that both sides agree on | An API specifies how clients identify an album and what they can retry |
+| **Trust boundary** | A place where the system checks assumptions about identity, permissions, or input | The browser crosses the public edge. Support checks access to the specific order. |
+| **Telemetry** | Measurements and records emitted while the system runs | A request count, a warning log, and a span for the database lookup |
+
+| Study question | Start here |
+| --- | --- |
+| What can the client ask for? | [REST, GraphQL, and gRPC](#rest-graphql-and-grpc) |
+| How does the request reach the right service? | [Architecture, gateways, and service communication](#architecture-gateways-and-service-communication) |
+| Who can do this, and how much traffic can they send? | [Security](#security-across-the-request-path) and [rate limiting](#rate-limiting-and-throttling) |
+| What happened, how often, and where was the delay? | [Logs](#distributed-logging), [metrics](#metrics-in-a-distributed-system), [alerts](#alerting-in-a-distributed-system), and [traces](#distributed-tracing) |
+
+## REST, GraphQL, and gRPC
+
+An API design decides **how callers express a request**. REST exposes resources, GraphQL lets callers select fields, and gRPC exposes typed operations. All three can coexist in one system. For example, a browser can use an HTTP resource API while Support calls Evidence over gRPC.
+
+### REST and HTTP Semantics
+
+**Representational State Transfer (REST)** is an architectural style. A **resource** is something the API identifies, such as user 123 or an evidence album. A **Uniform Resource Identifier (URI)** identifies it, and a **representation**, often JSON, carries its data. HTTP methods contribute meaning to requests, including the familiar create, read, update, and delete operations known as **CRUD**.
+
+- **Client/server separation.** The client owns presentation and interaction. The server owns the contract and business rules.
+- **Stateless interactions.** Each request contains the information needed to interpret it, including credentials where required. The server can still persist users, sessions, and orders. A deployment can route requests to different replicas when their dependencies can support that.
+- **Uniform interface.** Resources have identifiers, clients act on representations, messages describe how to interpret them, and hypermedia can advertise next actions. Many HTTP JSON APIs apply part of this style.
+- **Cacheability.** Response metadata tells clients and intermediaries what they may reuse. Shared caches need explicit care for private responses.
+- **Layers.** Clients can go through proxies, gateways, or caches while interacting with the same interface. Code on demand is an optional REST constraint. [Fielding’s REST dissertation chapter](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm) · [HTTP Semantics](https://www.rfc-editor.org/rfc/rfc9110.html) · [HTTP Caching](https://www.rfc-editor.org/rfc/rfc9111.html)
+
+| Method | User API example | Meaning | Retry consideration |
+| --- | --- | --- | --- |
+| **GET** | `GET /api/v1/users` or `GET /api/v1/users/123` | Retrieve a representation | Safe and idempotent by HTTP semantics |
+| **POST** | `POST /api/v1/users` | Submit data for processing, here to create a user | Define an application idempotency contract for retryable creation |
+| **PUT** | `PUT /api/v1/users/123` | Create or replace the representation at that URI as allowed by the contract | Idempotent by HTTP semantics |
+| **PATCH** | `PATCH /api/v1/users/123` | Apply a patch, such as a display-name change | Depends on the selected patch operation and contract |
+| **DELETE** | `DELETE /api/v1/users/123` | Remove the target association | Idempotent effect. A repeat can return a different status. |
+
+**Safe** methods ask for read-only behavior. **Idempotent** means repeating the same request has the same intended effect as applying it once. A status can change across attempts. For a refund or other money movement, persist an idempotency key and its outcome with the business action, and define how a repeat with a different payload is handled. [HTTP method properties](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2) · [PATCH](https://www.rfc-editor.org/rfc/rfc5789.html)
+
+| Status | What the client learns | Example |
+| --- | --- | --- |
+| `200 OK` | The request succeeded | Album returned |
+| `201 Created` | A resource was created | New user, with a `Location` header where appropriate |
+| `204 No Content` | The request succeeded with an empty response body | User removed |
+| `400 Bad Request` | The request is invalid | A required field is missing |
+| `401 Unauthorized` | Valid authentication credentials are required | Missing or invalid access token |
+| `403 Forbidden` | The server understands the request and refuses it | Agent lacks access to the order |
+| `404 Not Found` | The resource is absent or the server chooses to hide its existence | Unknown album |
+| `409 Conflict` | The request conflicts with current state | Idempotency key reused with a different payload |
+| `429 Too Many Requests` | The applicable rate limit was exceeded | Client is sending above its budget |
+| `500 Internal Server Error` | An unexpected server error prevented completion | Album handler fails |
+| `503 Service Unavailable` | The service is temporarily unable to handle the request | Evidence is overloaded |
+
+Use predictable noun-based paths and consistent naming, such as kebab-case for multiword paths. Choose pagination, filtering, and sorting together and specify stable ordering and page limits. Use additive changes where possible, document a deprecation period, and version incompatible contracts with a scheme such as `/api/v1`. Cache eligible reads with `Cache-Control` and consider validators such as ETags. For error responses, define a stable shape such as `application/problem+json` and keep implementation details in internal logs. [HTTP Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html)
+
+A `401` response includes an applicable `WWW-Authenticate` challenge. Credentials and case evidence should stay out of URLs and shared caches. [HTTP authentication](https://www.rfc-editor.org/rfc/rfc9110.html#section-11)
+
+```http
+GET /api/v1/albums/alb-481 HTTP/1.1
+Host: support.example
+Accept: application/json
+```
+
+**cURL** can inspect headers and status in a terminal. **Postman** can save an equivalent request and show its response. The example host is illustrative. REST is often a good fit for public APIs, CRUD, admin tools, and content-management systems. A granular contract may require several round trips for a nested screen. A larger representation can deliver unused fields. [cURL documentation](https://curl.se/docs/) · [Postman request guide](https://learning.postman.com/docs/sending-requests/requests/)
+
+### GraphQL and Field Selection
+
+**GraphQL** is a query language and execution model for APIs. A **schema** describes the types and operations. **Schema Definition Language (SDL)** is one way to write that contract. A **resolver** supplies a field’s value from application data. The client asks for a tree of fields, and the execution engine builds the corresponding result.
+
+```graphql
+type Query {
+  album(id: ID!): Album
+}
+type Mutation {
+  addAlbumComment(assetId: ID!, text: String!): Comment!
+}
+type Subscription {
+  albumUpdated(albumId: ID!): Album!
+}
+type Album {
+  id: ID!
+  assets: [Asset!]!
+}
+type Asset {
+  id: ID!
+  comments: [Comment!]!
+}
+type Comment {
+  id: ID!
+  text: String!
+}
+```
+
+| Operation | Album example | When it fits |
+| --- | --- | --- |
+| **Query** | Read the album, asset IDs, and comment text | A screen needs a selected representation |
+| **Mutation** | `addAlbumComment(assetId: "a-1", text: "Receipt checked") { id text }` | An authorized caller changes state |
+| **Subscription** | `albumUpdated(albumId: "alb-481") { id }` | A client needs ongoing updates |
+
+```graphql
+mutation AddEvidenceComment {
+  addAlbumComment(assetId: "a-1", text: "Receipt checked") {
+    id
+    text
+  }
+}
+
+subscription WatchEvidenceAlbum {
+  albumUpdated(albumId: "alb-481") {
+    id
+  }
+}
+```
+
+Send the mutation and subscription as separate operations. The mutation adds a comment, and the subscription observes future album changes.
+
+A common design serves queries and mutations at `/graphql`, often with HTTP POST. A server can also support GET for eligible read queries. Subscription transport is an implementation choice, for example WebSockets or a supported streaming HTTP transport. The schema specifies what a client can request. Resolvers still enforce authorization and may perform multiple backend operations. A response can contain partial `data` and an `errors` list, so clients also inspect the response body.
+
+Use meaningful types, limit page sizes, and consider a connection model with **edges** and cursors for large collections. A nested selection may trigger **N+1** work if one resolver loads the assets and then separately queries comments for each asset. **DataLoader** can batch lookups and reuse results within the request. Apply field authorization, complexity or depth limits, and bounded resolver timeouts. Plan cache keys for the query, variables, and permission scope. Deprecate fields and give clients a migration window.
+
+`GraphiQL` is an interactive GraphQL IDE. **GraphQL Playground** is another IDE found in older projects. These are useful when testing a schema. React, Vue, and Angular single-page apps, mobile clients, developer portals, and gateway aggregation can benefit when different screens need different fields. Query planning, authorization, caching, and debug effort grow with the complexity of the schema. [GraphQL Learn](https://graphql.org/learn/) · [GraphQL over HTTP](https://graphql.org/learn/serving-over-http/) · [Subscriptions](https://graphql.org/learn/subscriptions/) · [DataLoader](https://github.com/graphql/dataloader) · [GraphiQL](https://github.com/graphql/graphiql) · [GraphQL Playground](https://github.com/graphql/graphql-playground) · [React](https://react.dev/) · [Vue](https://vuejs.org/) · [Angular](https://angular.dev/)
+
+### gRPC and Typed Remote Calls
+
+**gRPC** is a remote procedure call framework. The client invokes a named method through a generated client **stub**. The call crosses the network and the server runs the handler. With the usual Protocol Buffers setup, a `.proto` file defines the service and message fields. Tooling generates code for each supported language. Deploy client and server changes compatibly and reserve removed field numbers so they cannot be reused by accident.
+
+```proto
+syntax = "proto3";
+
+service EvidenceService {
+  rpc GetAlbum (GetAlbumRequest) returns (Album);
+}
+
+message GetAlbumRequest {
+  string id = 1;
+}
+
+message Album {
+  string id = 1;
+  repeated Asset assets = 2;
+}
+
+message Asset {
+  string id = 1;
+  repeated Comment comments = 2;
+}
+
+message Comment {
+  string text = 1;
+}
+```
+
+| Call shape | What flows | Example |
+| --- | --- | --- |
+| **Unary** | One request and one response | Get the evidence album |
+| **Server streaming** | One request and multiple server messages | Watch review updates |
+| **Client streaming** | Multiple client messages and one response | Submit a stream of capture metadata |
+| **Bidirectional streaming** | Both sides send streams of messages | Exchange device status and commands |
+
+HTTP/2 can multiplex calls on a connection. Protobuf gives a compact typed encoding. End-to-end latency still depends on payloads, the contract shape, processing, connections, and infrastructure. Configure deadlines, cancellation, TLS and call credentials as needed, and use a compatible load-balancing setup. Generated types help polyglot teams, such as a Java service calling a Node.js service, while binary payloads and contract rollout add debugging and tooling work. Browsers usually use **gRPC-Web** through compatible infrastructure, with streaming capabilities that depend on the client and transport. Typed internal services and some interactive or device workloads are common fits. [gRPC core concepts](https://grpc.io/docs/what-is-grpc/core-concepts/) · [gRPC-Web](https://github.com/grpc/grpc-web) · [Protobuf schema evolution](https://protobuf.dev/programming-guides/proto3/#updating)
+
+### One Album, Three API Designs
+
+![The same album can be retrieved as REST resources, as a GraphQL field selection, or as a typed gRPC GetAlbum call. All three show two evidence assets and their comments.](assets/api-styles-album-comparison.svg)
+
+Use album `alb-481`, with asset `a-1` and comment **Receipt checked**, and asset `a-2` and comment **Delivery photo checked**.
+
+- **REST.** Request `GET /api/v1/albums/alb-481/assets`, then `GET /api/v1/assets/a-1/comments` and the same path for `a-2`. That design uses three requests. An aggregate endpoint such as the album resource can return the whole view in one response.
+- **GraphQL.** Send the query below. The client receives the fields it selected. Backend work still depends on batching and the schema’s resolvers.
+- **gRPC.** Call `GetAlbum` with `id = "alb-481"`. The typed response contains the two assets and their comment records.
+
+```graphql
+query EvidenceAlbum {
+  album(id: "alb-481") {
+    id
+    assets {
+      id
+      comments { text }
+    }
+  }
+}
+```
+
+```json
+{
+  "data": {
+    "album": {
+      "id": "alb-481",
+      "assets": [
+        {"id": "a-1", "comments": [{"text": "Receipt checked"}]},
+        {"id": "a-2", "comments": [{"text": "Delivery photo checked"}]}
+      ]
+    }
+  }
+}
+```
+
+| Question | REST over HTTP | GraphQL | gRPC |
+| --- | --- | --- | --- |
+| **What does the caller specify?** | Resource and HTTP method | Operation and selected fields | Named typed method and request |
+| **Common representation** | JSON is common. HTTP supports other formats. | JSON responses over HTTP are common. | Protobuf binary is the usual encoding. |
+| **Browser and tooling** | Native HTTP, cURL, Postman | Native HTTP for queries and mutations, plus schema tooling | Compatible gRPC-Web path for browsers and generated clients for services |
+| **Caching** | Resource responses can use HTTP cache rules | Often varies by selection, variables, and identity | Commonly handled by application or proxy policy |
+| **Streaming** | An HTTP design can expose a stream, for example server-sent events. | Subscriptions can deliver ongoing updates. | The four RPC shapes have explicit stream contracts. |
+| **Good fit to evaluate** | Public APIs, CRUD, admin views, broad compatibility | Complex UI views and client-selected data | Typed service APIs and streaming calls |
+
+REST and GraphQL can use HTTP/1.1, HTTP/2, or HTTP/3 where supported by the stack. Standard native gRPC uses HTTP/2. Compare the application contracts separately from the transport and its version.
+
+> **Count the work done for the screen, including backend calls. An API style alone cannot predict request count, payload size, or latency.**
+
+## Architecture, Gateways, and Service Communication
+
+### Monoliths, Microservices, and Serverless
+
+A **monolith** deploys an application together. A **modular monolith** keeps boundaries within one deployable application. **Microservices** put selected business boundaries into independently deployable services. **Serverless** describes how execution is provided and operated, so a system with either architecture can use serverless components.
+
+| Choice | Example | Why it fits | What to evaluate |
+| --- | --- | --- | --- |
+| **Monolith or modular monolith** | A small store deploys catalog, cart, and orders together | A small team can test and ship one unit. Modules can keep ownership clear. | Shared releases and scaling. How will module boundaries remain clear? |
+| **Microservices** | Checkout scales separately from recommendations or support | Teams can own, deploy, and scale distinct services. | Network delays, dependency failures, local testing, CI/CD, ownership, and operational cost |
+| **Serverless functions** | Resize an image on upload or send a signup email | HTTP, database changes, and queues can trigger managed execution. This can suit bursty or intermittent tasks. | Cold starts, concurrency, duration limits, local testing, workflow design, and billing under actual traffic |
+
+A monolith can run on multiple replicas. Splitting it can help isolate failures and releases when service boundaries, fallback behavior, and data ownership support those goals. Independently scaling services may also add operational work. **AWS Lambda** is a managed function platform. A standard Lambda function timeout can be configured up to 900 seconds under the documented limits. Google’s **Cloud Run functions**, formerly Cloud Functions, also runs functions triggered by requests or events. Providers manage infrastructure while the team owns the application, configuration, and behavior under failure. [AWS Lambda timeout](https://docs.aws.amazon.com/lambda/latest/dg/configuration-timeout.html) · [Cloud Run functions](https://docs.cloud.google.com/run/docs/functions-with-run) · [Google naming note](https://cloud.google.com/blog/products/serverless/google-cloud-functions-is-now-cloud-run-functions)
+
+### API Gateway
+
+An **API gateway** is an entry point that applies routing and policy across APIs. It can be deployed redundantly. Routing sends the request to the right service. Load balancing selects an available instance for that service. Gateway features vary, and a system can distribute these responsibilities across several components.
+
+```mermaid
+sequenceDiagram
+    participant Browser
+    participant Edge as API gateway
+    participant Support as Support Service
+    participant Evidence as Evidence Service
+    Browser->>Edge: GET album for order 481
+    alt Invalid authentication
+        Edge-->>Browser: 401
+    else Valid identity
+        alt Request budget exceeded
+            Edge-->>Browser: 429
+        else Quota available
+            Edge->>Support: Forward request and verified identity context
+            alt No permission for this order
+                Support-->>Edge: 403
+                Edge-->>Browser: 403
+            else Permission granted
+                Support->>Evidence: Get album
+                Evidence-->>Support: Album details
+                Support-->>Edge: 200
+                Edge-->>Browser: 200
+            end
+        end
+    end
+```
+
+| Responsibility | Example |
+| --- | --- |
+| **Authenticate and apply coarse policy** | Validate an access token at the edge. Support still checks access to this order. |
+| **Route and balance** | Route album requests to Support and distribute traffic among healthy Support replicas. |
+| **Apply limits** | Give a caller a defined request budget and protect the backend during a surge. |
+| **Cache eligible responses** | Share public `GET /categories` responses for an illustrative 60 seconds. Keep permission-scoped album responses private. |
+| **Record traffic** | Track request volume, error rate, slow routes, and request IDs. Aggregate geography when it supports a legitimate operational need. |
+
+| Product | Where it fits |
+| --- | --- |
+| [Amazon API Gateway](https://docs.aws.amazon.com/apigateway/latest/developerguide/welcome.html) | Managed APIs, with documented integration choices including Lambda, IAM, and CloudWatch |
+| [Kong Gateway](https://developer.konghq.com/gateway/) | Gateway with plugins for authentication, limits, logging, and other policies |
+| [NGINX](https://docs.nginx.com/nginx/admin-guide/web-server/reverse-proxy/) | Reverse proxy, routing, load balancing, and traffic controls |
+| [Apigee](https://docs.cloud.google.com/apigee/docs/api-platform/get-started/what-apigee) | API management with policies, analytics, developer portals, and supported monetization options |
+
+### Service Discovery
+
+**Service discovery** helps an application find the current address of a service. Register an instance when it becomes available, make it discoverable once it passes readiness or health checks, and remove it when it leaves or fails. Health checks can use HTTP or heartbeats. Timeouts, cached addresses, and propagation delays matter during restarts.
+
+```mermaid
+flowchart TB
+    subgraph ClientSide["Client-side discovery"]
+        C["Support client"] -->|Lookup| R["Service registry"]
+        R -->|Endpoint list| C
+        C -->|Client selects| E["Evidence instance"]
+    end
+    subgraph ServerSide["Server-side discovery"]
+        A["Support client"] -->|Stable address| L["Proxy or load balancer"]
+        L -->|Uses endpoint information| S["Registry or control plane"]
+        L -->|Proxy selects| B["Evidence instance"]
+    end
+```
+
+Client-side selection offers control over which endpoint to call and puts discovery and balancing logic in each client. Proxy-side selection keeps the calling service simple and centralizes routing, with a network hop and proxy capacity to account for.
+
+| Implementation | Where the endpoints come from and who chooses |
+| --- | --- |
+| [HashiCorp Consul](https://developer.hashicorp.com/consul/docs/discover) | The service catalog and checks supply endpoint information via DNS or API. A client or proxy uses the results. Consul also offers KV and mesh capabilities. |
+| [Netflix Eureka and Spring Cloud Netflix](https://docs.spring.io/spring-cloud-netflix/reference/spring-cloud-netflix.html) | Eureka provides registry information. Netflix Ribbon is a historical client-balancing example. Current Spring integrations can use [Spring Cloud LoadBalancer](https://docs.spring.io/spring-cloud-commons/reference/spring-cloud-commons/loadbalancer.html). |
+| [Kubernetes Service DNS](https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/) | Kubernetes publishes stable Service names, such as `evidence.default.svc.cluster.local`. The Service data path normally routes to an endpoint. With a headless Service, clients can get endpoint addresses and select directly. |
+| [Kubernetes Ingress](https://kubernetes.io/docs/concepts/services-networking/ingress/) | The selected controller implements HTTP routing to Services. The Ingress resource, Gateway API, retired community `ingress-nginx` controller, and NGINX products have distinct roles and lifecycles. |
+| [AWS Elastic Load Balancing](https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html) | The load balancer selects from configured eligible targets and uses health checks. Target registration can be automated by the deployment platform. |
+
+See the [worked Consul example](Distributed-Systems-Building-Blocks.md#consul-service-discovery-and-service-mesh) and the [Kubernetes gateways and Ingress notes](Distributed-Systems-Building-Blocks.md#kubernetes-gateways-and-ingress). For lifecycle details, see the [Kubernetes statement on ingress-nginx](https://kubernetes.io/blog/2026/01/29/ingress-nginx-statement/).
+
+### Synchronous and Asynchronous Communication
+
+**Synchronous** calls wait for a result. Read a profile or the evidence album through HTTP or gRPC when the page needs it now. Each dependency adds latency and can exhaust the caller’s deadline. **Asynchronous** messaging lets the caller hand off work and continue. Accept an uploaded photo, publish an event, and let workers resize it later. Ordering, duplicate handling, backlog, and expected completion time become part of the design.
+
+| Messaging role | Technologies to recognize | Design question |
+| --- | --- | --- |
+| **Distribute work** | [RabbitMQ](https://www.rabbitmq.com/docs/queues), [Amazon SQS](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/welcome.html), [Apache ActiveMQ](https://activemq.apache.org/components/) | When is work acknowledged, and how do retries behave? |
+| **Retain a replayable stream** | [Apache Kafka](https://kafka.apache.org/43/getting-started/introduction/), [Apache Pulsar](https://pulsar.apache.org/docs/next/concepts-overview/), [Redis Streams](https://redis.io/docs/latest/develop/data-types/streams/) | How are records partitioned, retained, and replayed? |
+| **Fan out to independently managed subscribers** | [Google Cloud Pub/Sub](https://docs.cloud.google.com/pubsub/docs/overview), plus platforms that support independent groups or subscriptions | Which subscribers need their own progress and delivery policy? |
+
+Use **timeouts** to bound waiting, **retry budgets** with backoff and jitter to avoid overloading a dependency, **circuit breakers** to pause repeated failing calls, and **backpressure** to slow or reject work when queues fill. Retry writes only under a defined idempotency contract. Plan a fallback where the business operation can tolerate incomplete data.
+
+- **Saga.** A trip-booking workflow performs local flight, hotel, and car transactions. If a later step fails, earlier bookings can require explicit compensating actions. Compensation can fail and needs tracking and retry. Orchestration and choreography are options. [AWS Saga pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga.html)
+- **Transactional outbox.** Write the refund-review record and its outbox entry in one local transaction. A relay publishes the pending event and records confirmation. If it publishes again after an interruption, the destination consumer handles the duplicate. [Refund-review outbox](Distributed-Messaging-and-Event-Driven-Architecture.md#worked-design-refund-review-for-order-481)
+- **Event sourcing.** Use retained domain events as the authoritative history for reconstructing state. A subscription or analytics event stream can also be used with a database that holds current state. [Event sourcing and CQRS](Distributed-Messaging-and-Event-Driven-Architecture.md#cqrs-and-event-sourcing)
+
+> **Waiting for a reply is a user-experience decision. Durability, retries, and safe repeat processing are system-design decisions.**
+
+## Rate Limiting and Throttling
+
+**Rate limiting** gives a caller a budget for requests or units of work. **Throttling** is how a system slows or restricts traffic under a policy. An implementation can reject early, queue within a bounded budget, or apply backpressure. This protects capacity, controls cost, and keeps one caller from crowding out others.
+
+Use the same arrivals to compare the algorithms. At **12:00:09.9** two requests arrive together. At **12:00:10.1** two more arrive. Each algorithm starts with its full available budget before the first pair, and no other traffic arrives.
+
+| Algorithm | What it remembers | What happens in this example | Cost and fit |
+| --- | --- | --- | --- |
+| **Fixed-window counter** | Count in the current aligned ten-second window | All four pass with a limit of two per window. The counter resets at 12:00:10. | Simple and small state. Bursts can cross the window boundary. |
+| **Sliding-window log** | Request timestamps in the preceding ten seconds | The first two pass. The next two are rejected because the first pair is still in the window. | Precise rolling limit with storage and cleanup for timestamps |
+| **Leaky bucket** | A bounded queue that drains at a steady rate in this design | Two requests fill the queue at 12:00:09.9. The first departure is at 12:00:10.9, so the second pair is rejected. | Smooths bursts and trades queue delay for a steady output rate. |
+| **Token bucket** | Up to two tokens refilled at 0.2 tokens per second here | The first pair uses both tokens. After 0.2 seconds, only 0.04 token has accrued, so neither later request can spend a whole token. | Allows a burst up to the saved balance and a lower sustained rate. |
+
+```mermaid
+flowchart TD
+    A["Request arrives"] --> B["Refill up to the token capacity"]
+    B --> C{"Enough tokens?"}
+    C -->|Yes| D["Spend token and admit"]
+    C -->|No| E["Reject with 429"]
+```
+
+Define the key, time window, units, burst allowance, and behavior on failure. A budget can apply to a user, tenant, application, API key, route, or costly operation. Per-instance state is simple but a caller sent to several replicas can use several budgets. A shared limiter can enforce a common budget, with a dependency and a latency budget of its own. **Redis** counters or **Lua** can make decisions and state changes atomic on the relevant server. For example, a limiter may use separate sustained and burst limits for paid traffic, or separate bounded queues for different priorities. [Redis scripting](https://redis.io/docs/latest/develop/programmability/eval-intro/) · [Envoy rate limiting](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/other_features/local_rate_limiting) · [NGINX rate limiting](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html) · [Istio rate limiting](https://istio.io/latest/docs/tasks/policy-enforcement/rate-limit/)
+
+When rejecting because a client has exhausted its allowance, use **`429 Too Many Requests`**, and send `Retry-After` when an appropriate delay is known. Clients should back off, add jitter, and retry unsafe writes only under the API’s idempotency contract. Track rates, rejections, queue delay, and affected routes. Decide how admission behaves when the limiter is unavailable and choose stricter behavior for operations that must preserve a quota or security boundary.
+
+GitHub documents a primary REST API limit of **60 requests per hour** for unauthenticated traffic per originating IP and **5,000 per hour** for many authenticated requests. Exceptions and secondary limits apply. Its response includes headers such as `X-RateLimit-Remaining`. AWS API Gateway can return `429` when it throttles REST requests. [GitHub REST API rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) · [AWS API Gateway throttling](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html) · [HTTP 429](https://www.rfc-editor.org/rfc/rfc6585.html#section-4)
+
+## Security Across the Request Path
+
+> **Authenticate the caller, authorize the action on the resource, limit what the action can reach, and record the result.**
+
+### Security Foundations and OWASP
+
+The **CIA triad** gives a simple starting point. **Confidentiality** keeps album evidence private. **Integrity** preserves the evidence and ensures changes are legitimate. **Availability** keeps the service usable within its objectives. A **threat model** identifies what needs protection, where trust changes, how controls can fail, and how the team will check the design.
+
+Use **defense in depth** across the gateway, service, database, and network. Default to denial when an access rule is absent. Give each user, service, and build job only the permissions it needs. Review the design before launch, maintain configurations and dependencies, and rehearse response and recovery. <ins>Check permissions at the resource boundary.</ins> A broadly valid token can still belong to someone who cannot see order #481.
+
+The [OWASP Top 10:2025](https://top10.owasp.org/2025/) describes broad web application risks. The table maps it to the [2021 edition](https://top10.owasp.org/2021/) for reading older material. The [OWASP API Security Top 10:2023](https://owasp.org/API-Security/editions/2023/en/0x11-t10/) gives a separate API-specific view. The [OWASP Application Security Verification Standard](https://owasp.org/www-project-application-security-verification-standard/) turns many controls into checkable requirements.
+
+| Risk in OWASP Top 10:2025 | How it connects to the 2021 categories | Design response |
+| --- | --- | --- |
+| **A01 Broken Access Control** | A01 broken access control and the earlier standalone A10 SSRF category | Check object and function permissions server-side. Constrain outbound requests. |
+| **A02 Security Misconfiguration** | A05 security misconfiguration | Disable unused interfaces, remove default credentials where applicable, restrict errors and administrative access, and review configuration changes. |
+| **A03 Software Supply Chain Failures** | Expands A06 vulnerable and outdated components | Keep an **SBOM**, review dependencies and build inputs, scan for known vulnerabilities, and patch supported releases. |
+| **A04 Cryptographic Failures** | A02 cryptographic failures, called sensitive data exposure in older editions | Use maintained cryptographic libraries, protect and rotate keys, and apply suitable transport and storage protection. |
+| **A05 Injection** | A03 injection | Keep data separate from SQL, commands, and browser code. Bind values and encode output for its context. |
+| **A06 Insecure Design** | A04 insecure design | Threat-model policies such as transfer limits, design safe defaults, and test the intended invariant early. |
+| **A07 Authentication Failures** | A07 identification and authentication failures | Use MFA where needed, protect recovery and sessions, and expire or revoke credentials appropriately. |
+| **A08 Software or Data Integrity Failures** | A08 software and data integrity failures | Verify signatures and artifacts and restrict production deployment permissions. |
+| **A09 Security Logging and Alerting Failures** | A09 security logging and monitoring failures | Emit useful security events, test actionable alerts, and rehearse the response. |
+| **A10 Mishandling of Exceptional Conditions** | Its own category in the 2025 edition | Handle timeouts, malformed input, resource exhaustion, and unexpected states deliberately. Fail safely at trust boundaries. |
+
+OWASP also covers SSRF as API7:2023. **Snyk** and **OWASP Dependency-Check** illustrate dependency visibility and vulnerability matching. A **software bill of materials (SBOM)** records which components make up an application or artifact. The **Apache Log4j/Log4Shell** incident illustrates why inventory, patching, and monitoring matter even for a widely reused logging library. Compare scanner results with the inventory and track fixes for affected applications. [OWASP API SSRF](https://owasp.org/API-Security/editions/2023/en/0xa7-server-side-request-forgery/) · [Snyk Open Source](https://docs.snyk.io/developer-tools/snyk-cli/scan-and-maintain-projects-using-the-cli/snyk-cli-for-open-source) · [OWASP Dependency-Check](https://owasp.org/www-project-dependency-check/) · [Apache Log4j security advisories](https://logging.apache.org/log4j/2.x/security.html)
+
+### Authentication and Authorization
+
+![Authentication confirms the caller’s identity. Authorization checks whether that identity may access the evidence for order 481. Missing or invalid credentials produce 401 and insufficient permission produces 403 in the example.](assets/api-authentication-authorization.svg)
+
+| Concept | What it does | Example |
+| --- | --- | --- |
+| **Password and MFA** | Check a secret and, for MFA, evidence from another factor. An OTP is a one-time passcode. Its factor depends on how it is obtained. | A support agent signs in using a password and a supported second factor. |
+| **Biometrics** | Verify a physical characteristic. A biometric can unlock a device-held authenticator. | A fingerprint or face unlocks an authenticator on the agent’s device. |
+| **API key** | Identifies or authenticates a calling application when the service defines it that way. Some gateways use it only to measure usage. | Apply a quota to an integration. Store the key securely and send it over TLS. |
+| **OAuth 2.0** | Delegates limited access to a client using access tokens | Let an integration read approved documents under configured scopes. |
+| **OpenID Connect (OIDC)** | Adds authentication to OAuth 2.0 | A relying app gets an ID token for sign-in, such as an OIDC sign-in integration. |
+| **Single sign-on (SSO) and SAML** | SSO allows a sign-in session to be reused across apps. SAML is an XML-based federation standard that can support it. | An identity provider sends an authentication assertion to an enterprise app. |
+| **JWT, JWS, and JWE** | A JSON Web Token carries claims. JSON Web Signature protects integrity with a signature or message authentication code (MAC). JSON Web Encryption protects confidentiality. A MAC uses a shared secret. | Validate the integrity and claims of an access token according to the issuer’s contract. |
+
+An access token can be opaque or a JWT. Use maintained validation libraries, verify the issuer, audience, expiry and the expected algorithm and trusted keys, and check relevant scopes. Use refresh and revocation behavior appropriate to the flow. Browser sessions need a lifecycle as well as appropriate `Secure`, `HttpOnly`, and `SameSite` cookie settings. An ID token identifies a sign-in to its intended client. The resource API expects an access token intended for that API. Match the OAuth flow to the client. Authorization Code with PKCE is a common choice for interactive clients, client credentials can suit workloads, and device authorization can suit constrained devices. [OAuth security guidance](https://www.rfc-editor.org/rfc/rfc9700.html) · [OIDC Core](https://openid.net/specs/openid-connect-core-1_0.html) · [JWT BCP](https://www.rfc-editor.org/rfc/rfc8725.html) · [JWS](https://www.rfc-editor.org/rfc/rfc7515.html) · [JWE](https://www.rfc-editor.org/rfc/rfc7516.html) · [OASIS SAML](https://www.oasis-open.org/standard/saml/) · [NIST authentication guidance](https://pages.nist.gov/800-63-4/sp800-63b.html)
+
+| Authorization model | Question it answers | Order #481 example |
+| --- | --- | --- |
+| **Role-based access control (RBAC)** | Which actions does this role allow? | A Support Reviewer can read review evidence. |
+| **Attribute-based access control (ABAC)** | Do the subject, resource, and environmental attributes meet policy? | The reviewer can read albums for orders assigned to their region. |
+| **OAuth scopes** | What has this client been granted? | An `album:read` scope limits the client. Support also checks the agent’s access to the order. |
+| **Access control list (ACL)** | Which principals have which rights on this resource? | The case album grants read access to its assigned review group. |
+
+A gateway can return `401` for an invalid credential. Support still checks the particular order and can return `403` even for a valid identity. For a bank, a customer can read an account they own, a teller can process permitted requests, and a security administrator can manage policies. This is **separation of duties**. Review access regularly, revoke unneeded privileges, and audit the decision. See the existing [IAM walkthrough](Identity-and-Access-Management.md#authorization-in-practice) for user lifecycle, access enforcement, OAuth delegation, and workload identities.
+
+### Encryption and Data Protection
+
+**Encryption** protects confidentiality using a key. **Authentication and integrity** require separate attention when choosing the protocol and scheme. For example, an authenticated encryption mode verifies whether ciphertext was changed. Use established implementations and plan key storage, authorization, rotation, revocation, and recovery.
+
+| Concept | What it does | Technologies |
+| --- | --- | --- |
+| **Symmetric encryption** | Uses shared secret key material. Suitable for protecting files, database pages, and network traffic with an appropriate protocol. | **AES**, including AES-256. **DES** is historical and unsuitable for new designs. |
+| **Public-key cryptography** | Uses a public/private key pair for operations such as signatures, key agreement, or encryption, depending on the algorithm | **RSA** and **elliptic-curve cryptography (ECC)**. Select algorithms and parameters for the protocol and platform. |
+| **Hashing and password storage** | A hash summarizes data. A password hash deliberately makes guessing more expensive through a salt and configurable work. | **SHA-256** for suitable integrity uses with an authenticated expectation where needed. **Argon2id**, **scrypt**, **bcrypt**, and **PBKDF2** are password hashing or derivation choices with different deployment constraints. |
+| **Transport protection** | Encrypts traffic and authenticates peers according to the chosen mode | **HTTPS** uses **TLS**. Use supported TLS 1.2/1.3 configurations and verify certificates. **mTLS** also authenticates the client. **SSL** is historical. |
+
+TLS 1.3 uses authenticated encryption for records and has no static RSA key-transport mode. RSA can still be relevant for signatures in supported configurations. Base64 encoding and ordinary signed JWT contents remain readable. JWE can protect claims where that is part of a defined protocol. HTTPS typically protects the entire HTTP exchange in transit between TLS endpoints. If a gateway terminates TLS, decide how to protect the next hop as well.
+
+- **At rest.** Encrypt evidence objects, database storage, snapshots, and backups as appropriate. Consider application-level field encryption for data that must stay encrypted through intermediate storage. Data minimization and access controls still govern which application identities may decrypt it.
+- **In transit.** Use verified TLS between browser and edge, then protect gateway-to-service and service-to-data hops appropriate to their trust boundaries. Use mTLS where both peers must prove an identity.
+- **Keys and passwords.** Use **AWS KMS**, **Azure Key Vault**, or **HashiCorp Vault** capabilities according to the deployment. **Amazon EBS encryption** and **LUKS** illustrate storage-volume protection. Store salted password hashes with a suitable work factor and a maintained library. Track rotation and whether historical data or backups still need an older key.
+
+[NIST AES standard](https://csrc.nist.gov/pubs/fips/197/final) · [NIST DES withdrawal](https://csrc.nist.gov/pubs/fips/46-3/final) · [TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446.html) · [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) · [AWS KMS](https://docs.aws.amazon.com/kms/latest/developerguide/overview.html) · [Azure Key Vault](https://learn.microsoft.com/en-us/azure/key-vault/general/overview) · [Vault Transit](https://developer.hashicorp.com/vault/docs/secrets/transit) · [Amazon EBS encryption](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-encryption.html) · [LUKS and cryptsetup](https://gitlab.com/cryptsetup/cryptsetup) · [TLS and mTLS in the existing notes](Distributed-Systems-Building-Blocks.md#tls-vs-mtls-who-authenticates-whom) · [Vault for workload credentials](Identity-and-Access-Management.md#example-vault-supplies-database-credentials)
+
+### API and Browser Security
+
+| Risk | What to check in the study application | Defensive design |
+| --- | --- | --- |
+| **Broken object, field, or function authorization** | Ask whether the agent may access album 481 and see each returned field. | Check the requested object, action, and fields. Return an explicit response shape, mask or omit sensitive fields, and audit changes. |
+| **Abuse and denial of service** | Watch expensive searches and repeated login attempts. | Apply quotas, rate limits, bounded work, and monitoring. **CAPTCHA** or **reCAPTCHA** can add abuse friction to selected browser flows. |
+| **SQL, NoSQL, and command injection** | Check that a search string is treated as data throughout the request. | Bind SQL values, use typed or allowlisted NoSQL operators, and use a library or fixed argument interface for commands. Apply least privilege. |
+| **Cross-site scripting (XSS)** | A comment such as `<review pending>` should display as text. | Apply context-appropriate output encoding. **React** and **Angular** help in default text contexts. Review explicit HTML insertion and sanitize deliberately allowed rich content. Use CSP as an additional layer. |
+| **Cross-site request forgery (CSRF)** | A cookie-authenticated write should satisfy the request’s anti-forgery policy. | Use CSRF tokens where appropriate, `SameSite` cookies, origin checks, and safe methods for reads. Browser same-origin and CORS controls have separate responsibilities. |
+| **Server-side request forgery (SSRF)** | A preview feature may be permitted to fetch only approved destinations. | Restrict outbound destinations, validate URLs according to policy, and use network and cloud metadata protections. |
+| **Clickjacking** | Decide whether the support page may appear inside a frame. | Use CSP `frame-ancestors` and compatible `X-Frame-Options` values for applicable clients. Older framebusting scripts and `X-XSS-Protection` are historical. |
+| **Security misconfiguration** | Inspect normal responses and failures for exposed diagnostics, sensitive values, and unsuitable cache headers. | Use HTTPS, suitable security headers, minimal error responses, authenticated administrative access, maintained dependencies, and automated checks. |
+
+Use parameter binding even when an ORM is present. Here are two **defensive binding shapes** using a synthetic email:
+
+```python
+# SQLAlchemy with a configured database connection
+statement = text("SELECT id FROM users WHERE email = :email")
+result = connection.execute(statement, {"email": "learner@example.test"})
+```
+
+```java
+// Hibernate with a configured session and entity mapping
+var query = session.createQuery("from User u where u.email = :email", User.class);
+query.setParameter("email", "learner@example.test");
+```
+
+For browser endpoints, validate input for business rules and encode output for where it is placed. Allowlist CORS origins where cross-origin requests are needed. A cookie-backed mutation should also pass its CSRF checks. Use `Content-Security-Policy` with a policy designed for the site, and `X-Frame-Options: DENY` where framing must be blocked and older browser behavior matters. Set the API response to contain only needed fields, since browser headers do not remove secrets already returned in a response.
+
+Use owned and authorized test environments for security review. **ZAP**, formerly known as OWASP ZAP, and **Burp Suite** can help inspect an application’s HTTP traffic and verify response headers and policies. For teaching checks, inspect ordinary traffic and assert expected permissions and security headers. Pair review with unit and integration tests for denied requests and dependency scans.
+
+[OWASP cheat sheets](https://cheatsheetseries.owasp.org/) · [OWASP secure headers](https://secure-headers-project.owasp.org/response-headers/) · [SQLAlchemy parameter binding](https://docs.sqlalchemy.org/en/20/core/sqlelement.html#sqlalchemy.sql.expression.bindparam) · [Hibernate Query Language](https://docs.hibernate.org/orm/current/querylanguage/html_single/Hibernate_Query_Language.html) · [reCAPTCHA](https://developers.google.com/recaptcha/intro) · [ZAP naming](https://www.zaproxy.org/docs/nowaspzap/) · [Burp Suite documentation](https://portswigger.net/burp/documentation)
+
+### Database Security
+
+Keep database endpoints on restricted networks and grant access through scoped application identities. Use separate read and write privileges and a separate identity for analytics when appropriate. A read-only replica can isolate analytical load and may lag, so check what reports can safely read. Limit account use, remove unnecessary default access, require suitable administrative authentication, and restrict and audit privileged operations.
+
+| Engine or service | What to recognize |
+| --- | --- |
+| **PostgreSQL** | Roles and privileges, encrypted connections, column-level options and storage encryption choices. Check the documented version or distribution when evaluating transparent encryption. WAL archiving with base backups supports point-in-time recovery. **pgAudit** can record SQL activity. |
+| **MySQL** | Roles and privileges, and InnoDB data-at-rest encryption for supported objects. Confirm key management and version constraints. |
+| **SQL Server and Oracle** | Both document **Transparent Data Encryption (TDE)**. Check edition and deployment details and preserve the key material needed to restore encrypted backups. |
+| **Amazon RDS** | Engine- and configuration-dependent encryption, automated backups and point-in-time restore, and replication or failover. **CloudTrail** tracks AWS service API operations. Use engine audit logs, pgAudit, or supported database activity streams for database activity. |
+
+A storage-layer encryption control reduces exposure from stolen media and copies. A database identity allowed to query a protected field may still receive plaintext. Protect sensitive fields and payment data according to the application’s needs, and use password hashes for credentials. Configure encrypted and access-controlled backups, assign retention, practice restores, and test recovery against accidental deletion and data corruption. Replication supports availability. Independent recovery copies and tested restores cover a different failure path.
+
+Monitor anomalous queries, unusual export volume, failed logins, privilege changes, and patch status. **CloudWatch, Splunk, or the Elastic Stack** can centralize appropriate database logs. Restrict who can read them and decide how much query text is safe to retain. [PostgreSQL encryption options](https://www.postgresql.org/docs/current/encryption-options.html) · [PostgreSQL continuous archiving](https://www.postgresql.org/docs/current/continuous-archiving.html) · [pgAudit](https://github.com/pgaudit/pgaudit) · [MySQL encryption](https://dev.mysql.com/doc/refman/en/innodb-data-encryption.html) · [SQL Server TDE](https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/transparent-data-encryption) · [Oracle TDE](https://docs.oracle.com/en/database/oracle/oracle-database/19/asoag/introduction-to-transparent-data-encryption.html) · [RDS backups](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html) · [CloudTrail scope for RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/logging-using-cloudtrail.html) · [RDS database activity streams](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/DBActivityStreams.html)
+
+### Network and Infrastructure Security
+
+| Concern | Design choices |
+| --- | --- |
+| **Unneeded network exposure** | Close unused ports. Use **VPCs**, **subnets**, security groups, network ACLs, and equivalent cloud controls to limit allowed paths. Apply microsegmentation where finer workload boundaries matter. |
+| **DDoS and resource exhaustion** | Use appropriate edge and DNS protection, CDN capacity, WAF rules, and rate limits. **Cloudflare** and **Akamai** illustrate edge protection. **Auto Scaling** can help absorb legitimate bursts. Backend protection and capacity limits still matter. |
+| **Interception and remote access** | Verify TLS peers and use mTLS where client authentication is required. Use VPNs or secure tunnels for appropriate remote paths. A VPN protects transport while service and resource policies govern access. |
+| **Cloud configuration errors and lateral movement** | Limit IAM roles, protect S3 buckets and Azure Blob containers, encrypt data, use MFA for appropriate human access, and apply **Zero Trust Network Access (ZTNA)** decisions to workloads and requests. |
+| **Drift, patching, and response** | Review changes to **Terraform** or **AWS CloudFormation**, check configuration with **Checkov**, **tfsec**, or **Trivy**, patch supported versions, and route findings to a responsible team. |
+| **Insider misuse and suspicious activity** | Use an **intrusion detection system (IDS)** and security logs appropriate to the environment. **Security information and event management (SIEM)** correlates events and supports investigation. **Cloud security posture management (CSPM)** finds cloud configuration issues. |
+
+| Service or tool | Role |
+| --- | --- |
+| [AWS security groups](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-security-groups.html) and [Azure network security groups](https://learn.microsoft.com/en-us/azure/virtual-network/network-security-groups-overview) | Apply network access policies for supported resources |
+| [AWS Client VPN](https://docs.aws.amazon.com/vpn/latest/clientvpn-admin/what-is.html) and [Azure VPN Gateway](https://learn.microsoft.com/en-us/azure/vpn-gateway/vpn-gateway-about-vpngateways) | Managed encrypted access and connectivity options |
+| [Cloudflare DDoS protection](https://developers.cloudflare.com/ddos-protection/) and [Akamai Prolexic](https://www.akamai.com/products/prolexic-solutions) | Edge and network mitigation capabilities |
+| [Amazon EC2 Auto Scaling](https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html), [Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/security.html), and [Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/security-recommendations) | Elastic application capacity and protected object storage |
+| [AWS Security Hub CSPM](https://docs.aws.amazon.com/securityhub/latest/userguide/what-is-securityhub.html), [GuardDuty](https://docs.aws.amazon.com/guardduty/latest/ug/what-is-guardduty.html), and [AWS Config](https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html) | Posture checks and findings, threat detection, and configuration history or evaluation, respectively |
+| [Amazon CloudWatch](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html) and [AWS X-Ray](https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html) | Operational telemetry and tracing. For X-Ray, follow the SDK and daemon support timeline separately from the service. |
+| [Microsoft Defender for Cloud](https://learn.microsoft.com/en-us/azure/defender-for-cloud/defender-for-cloud-introduction) and [Microsoft Sentinel](https://learn.microsoft.com/en-us/azure/sentinel/overview) | Cloud security posture and protection, and SIEM and security operations. Older material may use **Azure Security Center** and **Azure Sentinel**. |
+| [Google Cloud Security Command Center](https://docs.cloud.google.com/security-command-center/docs/security-command-center-overview) and [Forseti Security](https://github.com/forseti-security/forseti-security) | Google Cloud findings and posture. The Forseti repository is archived and remains useful as historical context. |
+| [Terraform](https://developer.hashicorp.com/terraform/intro), [AWS CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html), [Checkov](https://www.checkov.io/), [tfsec](https://github.com/aquasecurity/tfsec), and [Trivy](https://trivy.dev/latest/) | Infrastructure as code and checks for unsafe configurations. The upstream tfsec project directs new scanning development toward Trivy. |
+| [Splunk](https://www.splunk.com/en_us/products/enterprise-security.html) and [Elastic Security](https://www.elastic.co/security) | Examples of security analytics and SIEM implementations |
+
+The **Mirai** incident illustrates why connected devices need secure defaults, patching, limited management exposure, and network visibility. DDoS controls are layered across the edge, origin, and dependencies. Apply the same approach to the refund-review service. Limit external entry points, allow only intended service-to-database paths, and require a verified identity and authorization for every protected action. [U.S. Department of Justice account of the Mirai cases](https://www.justice.gov/usao-ak/pr/justice-department-announces-charges-and-guilty-pleas-three-computer-crime-cases) · [NIST Zero Trust Architecture](https://csrc.nist.gov/pubs/sp/800/207/final) · [X-Ray SDK and daemon support timeline](https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-daemon-timeline.html)
+
+## Distributed Logging
+
+A **log** records something that happened. On one machine, log files can be searched locally. Across several services, **centralized logging** collects records into a shared place so the team can correlate them, search across hosts, and retain useful history.
+
+![Support, Evidence, and the API gateway send logs to Logstash for collection and transformation. Elasticsearch stores and indexes the records. Kibana searches and visualizes them through Elasticsearch.](assets/distributed-logging-pipeline.svg)
+
+| Stage | What it does | Example |
+| --- | --- | --- |
+| **Collect and transform** | Read events, parse their format, normalize fields, and remove sensitive values | [Logstash](https://www.elastic.co/guide/en/logstash/current/introduction.html) or [Fluentd](https://docs.fluentd.org/) |
+| **Store, index, and search** | Make records queryable by fields and time | [Elasticsearch](https://www.elastic.co/elasticsearch) |
+| **Explore and visualize** | Query the indexed records and show trends | [Kibana](https://www.elastic.co/kibana) |
+| **Integrated log management** | Offer a combined path for collection, search, and operational review | [Graylog](https://go2docs.graylog.org/), [Splunk](https://www.splunk.com/en_us/products/splunk-enterprise.html), or [Amazon CloudWatch Logs](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/WhatIsCloudWatchLogs.html) |
+
+The **Elastic Stack**, often called **ELK** for Elasticsearch, Logstash, and Kibana, is one implementation. In the diagram, Kibana queries Elasticsearch. Keep log collection and storage independent enough that a downstream interruption has a defined outcome. Use bounded buffering, monitor lost records, and define retention based on operational and audit needs.
+
+A log for the Evidence Service might look like this:
+
+```json
+{
+  "timestamp": "2026-11-06T10:08:00.280Z",
+  "service": "evidence",
+  "severity": "WARN",
+  "message": "Album lookup exceeded its target",
+  "route": "GET /api/v1/albums/{id}",
+  "review_id": "req-481-1",
+  "trace_id": "48100000000000000000000000000001",
+  "span_id": "0000000000000481",
+  "datastore_ms": 180
+}
+```
+
+Use consistent field names, UTC timestamps, and severity levels such as `INFO`, `WARN`, and `ERROR`. Attach request, transaction, or trace identifiers where useful. Handle exceptions with actionable context and protected stack traces. Rotate files and expire or archive indexed logs by policy. Protect archive access and filter credentials, tokens, sensitive payment data, and customer evidence before export. Treat audit records according to their integrity, access, and retention requirements. Timestamps help order a search, and shared identifiers help correlate records when clocks or ingestion timing differ. [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) · [Audit and SIEM in IAM](Identity-and-Access-Management.md#audit-events-and-siem)
+
+## Metrics in a Distributed System
+
+A **metric** is a numerical measurement you can track over time. Use metrics to detect changes in system health, see bottlenecks, and decide when to investigate or add capacity.
+
+| Category | Examples | Question it answers |
+| --- | --- | --- |
+| **System metrics** | CPU, memory, disk I/O, network I/O | Is an underlying resource saturated? |
+| **Application metrics** | Requests per second, failed requests, latency distribution | Is the album API healthy from the caller’s point of view? |
+| **Business metrics** | Sign-ups, placed orders, opened refund reviews | Is the system completing the work users expect? |
+
+A **counter** accumulates events and can reset when the process restarts. A **gauge** reports a value that can move up or down, such as queue depth. A **histogram** counts observations across buckets and can support estimates such as p95 latency. A p95 of 400 ms means about 95% of the measured requests finished in 400 ms or less. Avoid averaging percentiles from separate instances. Use compatible distributions and aggregation suited to the metric.
+
+A **service level indicator (SLI)** is what you measure, such as the fraction of album requests that succeed. A **service level objective (SLO)** sets a target for that indicator over a period, such as 99.9% successful requests over 30 days. A **service level agreement (SLA)** defines service expectations and terms between parties. Decide which statuses and traffic count before comparing the measurement against a target.
+
+Define metric names and units consistently and use low-cardinality labels such as route templates, status classes, and service names. Keep unique order IDs or trace IDs in logs or traces. Create dashboards that show request rate, errors, latency, and saturation together. The following **PromQL** expression gives requests per second for an illustrative counter, grouped by route:
+
+```promql
+sum by (route) (
+  rate(http_requests_total{service="support"}[5m])
+)
+```
+
+| Technology | Role |
+| --- | --- |
+| [Prometheus and PromQL](https://prometheus.io/docs/introduction/overview/) | Collect and query labeled metrics and evaluate rules |
+| [Graphite and Graphite-web](https://graphite.readthedocs.io/en/latest/overview.html) | Store numeric time series and provide graphing and query tools |
+| [Grafana](https://grafana.com/docs/grafana/latest/) | Build dashboards across supported data sources and define alerts |
+| [Datadog](https://docs.datadoghq.com/metrics/) | Managed monitoring and analysis across applications and infrastructure |
+
+[Prometheus metric types](https://prometheus.io/docs/concepts/metric_types/) · [Prometheus naming practices](https://prometheus.io/docs/practices/naming/) · [Google SRE guidance on service level objectives](https://sre.google/workbook/implementing-slos/)
+
+## Alerting in a Distributed System
+
+An **alert** asks someone to take action when a measured condition or an operational event needs attention. Choose severity by user impact and urgency. A short CPU spike can be useful on a dashboard. Sustained errors on a critical route can warrant an on-call page.
+
+```mermaid
+flowchart LR
+    M["Album request metrics"] --> R["Evaluate error-rate and duration rule"]
+    R --> G["Group, deduplicate, route"]
+    G --> N["Notify the responsible on-call"]
+    N --> B["Open dashboard and runbook"]
+```
+
+For the study example, page when the album route’s **5xx rate exceeds 2% for five consecutive minutes** and the measured traffic is large enough to support the signal. A rolling five-minute sample with 60 server errors among 1,000 requests gives **6%**. Page only if the condition has remained true for the configured duration. This is an illustrative rule. For SLO-driven production alerts, consider how fast the system is consuming its error budget and use signals that match user experience.
+
+- **Make it actionable.** Include affected service and route, start time, impact, owner, escalation path, and links to a dashboard and runbook.
+- **Reduce noise.** Group related failures, deduplicate repeats, suppress symptoms that are already explained by a known incident where appropriate, and distinguish pages from tickets or warnings.
+- **Test the response.** Exercise rules against synthetic data and rehearse receiving, acknowledging, escalating, and resolving an alert. Incident drills or controlled fault tests let the team verify the entire path.
+
+| Technology | Role |
+| --- | --- |
+| [Prometheus Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/) | Receives alerts from rule evaluation, groups and deduplicates them, and routes them to receivers |
+| [Grafana Alerting](https://grafana.com/docs/grafana/latest/alerting/) | Evaluates supported data and routes notifications through contact points such as email, Slack, and webhooks |
+| [PagerDuty](https://support.pagerduty.com/main/docs/expected-notification-behavior) | Manages incident notifications and escalation, with contacts such as email, SMS, phone calls, and push |
+
+[Prometheus alerting overview](https://prometheus.io/docs/alerting/latest/overview/) · [Google SRE guidance on alerting on SLOs](https://sre.google/workbook/alerting-on-slos/)
+
+## Distributed Tracing
+
+A **trace** follows one request across components. A **span** records one operation, such as handling an HTTP request or waiting for a database. Spans have start and end times and may have a parent. Their positions on a **waterfall** show order, overlap, and which operations dominate the request.
+
+![Waterfall for a 360 ms request. Nested spans show the browser root, API gateway entry, Support Service work and outgoing RPC, Evidence Service entry, and its datastore call. The datastore client span runs from 70 to 250 ms.](assets/distributed-trace-waterfall.svg)
+
+| Example span | Time from browser start | What to read from it |
+| --- | --- | --- |
+| **Browser request** | 0–360 ms | Root span and visible request duration in this example |
+| **Gateway handler** | 8–345 ms | Entry to the gateway process |
+| **Support handler** | 20–330 ms | Entry to the Support Service and the support backend interval |
+| **Order authorization** | 26–42 ms | In-process work inside Support |
+| **Support call to Evidence** | 45–290 ms | Outgoing client span across a process boundary |
+| **Evidence handler** | 55–280 ms | Receive and handle the call in the receiving service |
+| **Evidence datastore call** | 70–250 ms | Outgoing datastore span, 180 ms in this trace |
+| **Build response** | 254–271 ms | In-process work inside Evidence |
+
+The trace covers each instrumented operation. The root span happens to enclose the complete example. Background spans can have separate timing and may be linked instead of nested. Parent and child durations overlap. Summing them would count time more than once.
+
+**Context propagation** carries an ID across requests so spans can be connected. For HTTP, W3C **`traceparent`** carries the trace ID, parent span ID, and flags. SDKs can propagate context through supported RPC or message metadata. Use clear span names such as `EvidenceService.GetAlbum` and bounded attributes such as operation and result. Correlate logs with the trace ID. Control collection volume with a sampling policy and avoid sensitive payloads in attributes. A sample helps diagnose a case, while metrics help estimate how often it happens. [W3C Trace Context](https://www.w3.org/TR/trace-context/) · [OpenTelemetry traces](https://opentelemetry.io/docs/concepts/signals/traces/)
+
+| Technology | Role |
+| --- | --- |
+| [OpenTelemetry](https://opentelemetry.io/docs/concepts/signals/) and its [Collector](https://opentelemetry.io/docs/collector/) | Instrument applications and collect, process, and export traces, metrics, and logs to selected backends |
+| [Jaeger](https://www.jaegertracing.io/docs/2.dev/) | Trace collection, querying, and visualization. Supported deployments use backends such as Elasticsearch or Cassandra, with Kafka available as a pipeline buffer. |
+| [Zipkin](https://zipkin.io/pages/architecture.html) | Trace collection and visualization. Deployments can use storage including in-memory storage, MySQL, Cassandra, or Elasticsearch as documented by the project. |
+| [New Relic distributed tracing](https://docs.newrelic.com/docs/distributed-tracing/concepts/introduction-distributed-tracing/) | Managed tracing and waterfall analysis |
+| [Google Dapper](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/) | Historical large-scale tracing design that influenced systems such as Jaeger and Zipkin |
+
+**OpenTelemetry emits and moves telemetry.** Products such as Jaeger and New Relic can serve as destinations where operators query or inspect traces. A Kafka buffer can decouple ingestion from storage in a supported pipeline. [Jaeger storage backends](https://www.jaegertracing.io/docs/2.dev/storage/) · [Zipkin storage options](https://zipkin.io/pages/extensions_choices)
+
+## Worked Incident and Recall
+
+1. **See the impact.** The alert reports a sustained 5xx increase on the album route. Check request volume and latency on the dashboard to confirm which route and time window are affected.
+2. **Find where a request waited.** Open a slow successful album trace for order #481. The root took 360 ms. The Evidence datastore call alone took 180 ms. Compare more traces, including failed requests, before attributing the alert to the same dependency.
+3. **Read the matching log.** Search the Evidence Service logs by trace ID. The warning records the datastore duration and a request context that can be shared safely with the incident team.
+4. **Check the cause.** Compare datastore spans, connection wait, query timing, and storage metrics across the affected interval. A long client span identifies where time was spent from the client’s view. More evidence is needed to distinguish a slow query, connection wait, or network delay.
+5. **Close the loop.** Verify recovery in the same user-facing signals, record the outcome, and update alert rules or the runbook if the response exposed a gap.
+
+> **Metrics show how often. Logs describe what happened. Traces show where one request spent its time. Alerts bring an actionable signal to the people who can respond.**
+
+Use these questions to review the design.
+
+1. Can clients explain the contract, failure outcomes, and safe retry behavior?
+2. Which layer authenticates the caller, and which layer checks access to the resource?
+3. How do service discovery, rate limits, timeouts, and backpressure behave during partial failure?
+4. Can the team correlate one request across services without disclosing sensitive data?
+5. Can the team restore data and test alert routing in a controlled exercise?
+
+## Related Notes and Source Coverage
+
+| Source chapter | Where its material is covered |
+| --- | --- |
+| **System Design Guide for Software Professionals**, chapter 8, *Design and Implementation of System Components* | API styles and security, the authentication illustration, centralized logging, metrics, alerting, and the trace waterfall |
+| **System Design: A Guide to Building Scalable, Reliable, and High-Performance Systems**, chapter 6, *API Design and Microservices Architecture* | REST, GraphQL, gRPC, gateways, discovery, architecture choices, communication patterns, and rate limits |
+| **System Design: A Guide to Building Scalable, Reliable, and High-Performance Systems**, chapter 8, *Security in System Design* | OWASP, authentication, authorization, encryption, API/browser controls, database security, and network and infrastructure defenses |
+
+Some technology examples describe products that change over time. The service names, lifecycle notes, documented quotas, and versioned references in this chapter were reviewed on **30 November 2026**. Examples use the study application and synthetic data.
+
+| Source example | Teaching connection |
+| --- | --- |
+| [Uber](https://www.uber.com/us/en/ride/how-it-works/) and [Google Maps Platform](https://developers.google.com/maps) | A ride request illustrates several API operations, such as finding a nearby ride and showing a route. Google Maps Platform illustrates mapping and routing APIs. |
+| [Netflix](https://netflixtechblog.com/) and [Amazon](https://aws.amazon.com/builders-library/) | Large teams can distribute ownership across services. Playback, search, and checkout are examples of separable responsibilities. |
+| [Google sign-in](https://developers.google.com/identity/gsi/web) and [Facebook Login](https://developers.facebook.com/docs/facebook-login/) | Examples of provider sign-in. Apply the documented identity and token flow for the provider. |
+| [Microsoft 365](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/what-is-single-sign-on) and [Salesforce](https://help.salesforce.com/s/articleView?id=xcloud.sso_about.htm&type=5) | Examples of enterprise SSO settings across applications |
+| [Google Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth) and [Google Docs sharing](https://support.google.com/docs/answer/2494822) | Drive scopes illustrate delegated access. Document viewer and editor permissions illustrate resource-level rights. |
+| [Chase](https://www.chase.com/digital) and [HSBC](https://www.hsbc.com/) | Online banking as a context for the illustrative customer, teller, and administrator roles |
+| [GitHub](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api), [X/Twitter](https://docs.x.com/x-api/fundamentals/rate-limits), and [Stripe](https://docs.stripe.com/api/payment_methods/object) | API budgets vary by provider and endpoint. Stripe’s card `last4` field illustrates returning only selected payment information. |
+
+- [Digital identity, tokens, permissions, and audit](Identity-and-Access-Management.md)
+- [TLS termination, gateways, and service discovery](Distributed-Systems-Building-Blocks.md)
+- [HTTP connection reuse](Networking-Fundamentals-for-System-Design.md#http-connection-reuse-and-the-ai-gateway-example)
+- [Distributed cache and freshness](Distributed-Cache.md)
+- [Messaging and event-driven workflows](Distributed-Messaging-and-Event-Driven-Architecture.md)
+- [Database architecture, failure handling, and storage](Databases-and-Storage.md)
+- [AI evaluation and observability](AI-Systems-Design.md#evaluation-and-observability)

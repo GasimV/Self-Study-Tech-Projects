@@ -574,6 +574,8 @@ APIs define how components communicate and help keep modularity by separating re
 
 Stable API contracts make systems easier to integrate and evolve while preserving backward compatibility. Define how clients handle timeouts and retries, especially for operations that change data.
 
+For a worked example of API styles, gateway routing, access controls, and production telemetry, see [API Design, Microservices, Security, and Observability](API-Design-Microservices-Security-and-Observability.md).
+
 ### Code Optimization
 
 Optimization should target measured bottlenecks while preserving correctness and readability. Useful techniques include:

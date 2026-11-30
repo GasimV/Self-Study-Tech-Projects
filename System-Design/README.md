@@ -17,6 +17,7 @@ This repository documents my self-study journey in system design. It contains no
 - Load balancing, caching, CDNs, traffic routing, and auto-scaling
 - Microservices, asynchronous messaging, event-driven systems, and resilience patterns
 - Security, fault tolerance, observability, incident response, and production operations
+- [API design, microservices, security, and observability](API-Design-Microservices-Security-and-Observability.md)
 - End-to-end design of real-time, high-throughput, and distributed applications
 
 > This repository is for personal learning and reference.

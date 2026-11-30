@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="281" viewBox="0 0 800 281" role="img" aria-labelledby="title description">
+  <title id="title">Centralized logging for the support system</title>
+  <desc id="description">The API gateway, Support Service, and Evidence Service send structured logs to Logstash. Logstash collects and transforms events, Elasticsearch stores and indexes them, and Kibana queries Elasticsearch for search and visualization.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; text-anchor: middle; fill: #142d45; }
+    .title { font-size: 23px; font-weight: 700; }
+    .label { font-size: 16px; font-weight: 700; }
+    .detail { font-size: 14px; fill: #384d63; }
+    .small { font-size: 13px; fill: #384d63; }
+    .code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px; fill: #233f59; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .card { fill: #fff; stroke: #c7d5e4; }
+    .blue { fill: #dbeafe; stroke: #95b8e2; }
+    .gold { fill: #fef3c7; stroke: #d4b964; }
+    .mint { fill: #dcfce7; stroke: #8dc2a1; }
+    .red { fill: #fce6e6; stroke: #dbabab; }
+    .violet { fill: #ede9fe; stroke: #b6a6dd; }
+    .line, .arrow, .dashed, .query { fill: none; stroke: #53657a; stroke-width: 1.6; }
+    .arrow, .query { marker-end: url(#arrow); }
+    .dashed, .query { stroke-dasharray: 4 4; }
+    .grid { fill: none; stroke: #d9e2ee; stroke-width: 1; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#53657a"/>
+    </marker>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="798" height="279" rx="16"/>
+  <text class="title" x="400" y="34">Centralized logging</text>
+  <text class="detail" x="400" y="59">Collect from several services and search the records together.</text>
+
+  <rect class="card" x="22" y="79" width="155" height="41" rx="10"/>
+  <text class="detail" x="99.5" y="105">API gateway</text>
+  <rect class="card" x="22" y="135" width="155" height="41" rx="10"/>
+  <text class="detail" x="99.5" y="161">Support Service</text>
+  <rect class="card" x="22" y="191" width="155" height="41" rx="10"/>
+  <text class="detail" x="99.5" y="217">Evidence Service</text>
+  <path class="line" d="M178 99.5H199V211.5H178M178 155.5H199"/>
+  <path class="arrow" d="M200 155.5H223"/>
+  <rect class="blue" x="226" y="108" width="159" height="95" rx="10"/>
+  <text class="label" x="305.5" y="137">Logstash</text>
+  <text class="detail" x="305.5" y="161">Collect and parse</text>
+  <text class="small" x="305.5" y="183">Transform and route</text>
+  <path class="arrow" d="M387 155.5H416"/>
+  <rect class="gold" x="419" y="108" width="168" height="95" rx="10"/>
+  <text class="label" x="503" y="137">Elasticsearch</text>
+  <text class="detail" x="503" y="161">Store and index</text>
+  <text class="small" x="503" y="183">Serve searches</text>
+  <path class="query" d="M617 155.5H590"/>
+  <rect class="mint" x="620" y="108" width="157" height="95" rx="10"/>
+  <text class="label" x="698.5" y="137">Kibana</text>
+  <text class="detail" x="698.5" y="161">Query and explore</text>
+  <text class="small" x="698.5" y="183">Build visualizations</text>
+  <text class="small" x="496" y="244">Solid arrows carry logs. The dashed arrow shows Kibana querying Elasticsearch.</text>
+</svg>

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="458" viewBox="0 0 800 458" role="img" aria-labelledby="title description">
+  <title id="title">Trace waterfall for the evidence request</title>
+  <desc id="description">Over a 360 millisecond browser request, nested server and client spans show gateway, Support, and Evidence work. The Evidence datastore call runs from 70 to 250 milliseconds and lasts 180 milliseconds. Spans overlap with their parents.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; text-anchor: middle; fill: #142d45; }
+    .title { font-size: 23px; font-weight: 700; }
+    .label { font-size: 16px; font-weight: 700; }
+    .detail { font-size: 14px; fill: #384d63; }
+    .small { font-size: 13px; fill: #384d63; }
+    .code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px; fill: #233f59; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .card { fill: #fff; stroke: #c7d5e4; }
+    .blue { fill: #dbeafe; stroke: #95b8e2; }
+    .gold { fill: #fef3c7; stroke: #d4b964; }
+    .mint { fill: #dcfce7; stroke: #8dc2a1; }
+    .red { fill: #fce6e6; stroke: #dbabab; }
+    .violet { fill: #ede9fe; stroke: #b6a6dd; }
+    .line, .arrow, .dashed, .query { fill: none; stroke: #53657a; stroke-width: 1.6; }
+    .arrow, .query { marker-end: url(#arrow); }
+    .dashed, .query { stroke-dasharray: 4 4; }
+    .grid { fill: none; stroke: #d9e2ee; stroke-width: 1; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#53657a"/>
+    </marker>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="798" height="456" rx="16"/>
+  <text class="title" x="400" y="34">Trace waterfall for the evidence request</text>
+  <text class="detail" x="400" y="59">Elapsed time from browser start · milliseconds</text>
+
+  <text class="label" x="25" y="87" style="text-anchor: start">Span</text>
+  <text class="small" x="758" y="87">Duration</text>
+  <text class="small" x="225" y="87">0</text>
+  <path class="grid" d="M225 98V377"/>
+  <text class="small" x="306" y="87">60</text>
+  <path class="grid" d="M306 98V377"/>
+  <text class="small" x="387" y="87">120</text>
+  <path class="grid" d="M387 98V377"/>
+  <text class="small" x="468" y="87">180</text>
+  <path class="grid" d="M468 98V377"/>
+  <text class="small" x="549" y="87">240</text>
+  <path class="grid" d="M549 98V377"/>
+  <text class="small" x="630" y="87">300</text>
+  <path class="grid" d="M630 98V377"/>
+  <text class="small" x="711" y="87">360</text>
+  <path class="grid" d="M711 98V377"/>
+  <text class="small" x="25" y="126" style="text-anchor: start">Browser request</text>
+  <rect class="blue" x="225" y="112" width="486.00000000000006" height="20" rx="4"/>
+  <text class="small" x="758" y="126">360 ms</text>
+  <text class="small" x="30" y="158" style="text-anchor: start">Gateway handler</text>
+  <rect class="blue" x="235.8" y="144" width="454.95000000000005" height="20" rx="4"/>
+  <text class="small" x="758" y="158">337 ms</text>
+  <text class="small" x="35" y="190" style="text-anchor: start">Support handler</text>
+  <rect class="blue" x="252" y="176" width="418.5" height="20" rx="4"/>
+  <text class="small" x="758" y="190">310 ms</text>
+  <text class="small" x="40" y="222" style="text-anchor: start">Order authorization</text>
+  <rect class="mint" x="260.1" y="208" width="21.6" height="20" rx="4"/>
+  <text class="small" x="758" y="222">16 ms</text>
+  <text class="small" x="40" y="254" style="text-anchor: start">Support call to Evidence</text>
+  <rect class="gold" x="285.75" y="240" width="330.75" height="20" rx="4"/>
+  <text class="small" x="758" y="254">245 ms</text>
+  <text class="small" x="45" y="286" style="text-anchor: start">Evidence handler</text>
+  <rect class="blue" x="299.25" y="272" width="303.75" height="20" rx="4"/>
+  <text class="small" x="758" y="286">225 ms</text>
+  <text class="small" x="50" y="318" style="text-anchor: start">Evidence datastore call</text>
+  <rect class="gold" x="319.5" y="304" width="243.00000000000003" height="20" rx="4"/>
+  <text class="small" x="758" y="318">180 ms</text>
+  <text class="small" x="50" y="350" style="text-anchor: start">Build response</text>
+  <rect class="mint" x="567.9000000000001" y="336" width="22.950000000000003" height="20" rx="4"/>
+  <text class="small" x="758" y="350">17 ms</text>
+  <rect class="blue" x="150" y="400" width="18" height="12" rx="3"/>
+  <text class="small" x="176" y="410" style="text-anchor: start">Browser or server entry</text>
+  <rect class="mint" x="353" y="400" width="18" height="12" rx="3"/>
+  <text class="small" x="379" y="410" style="text-anchor: start">In-process work</text>
+  <rect class="gold" x="544" y="400" width="18" height="12" rx="3"/>
+  <text class="small" x="570" y="410" style="text-anchor: start">Outgoing client call</text>
+  <text class="detail" x="400" y="439">The 180 ms datastore span is part of the 360 ms browser request.</text>
+</svg>
