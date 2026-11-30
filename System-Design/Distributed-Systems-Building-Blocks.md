@@ -1647,6 +1647,8 @@ In the food-delivery application, **Order Service** needs to call **Payment Serv
 
 For example, an intention can allow `order → payment` while denying `reporting → payment`. Payment Service still checks whether the requested payment operation is valid and authorized. [Service discovery](https://developer.hashicorp.com/consul/docs/discover), [mesh intentions](https://developer.hashicorp.com/consul/docs/secure-mesh/intention)
 
+**Who issues the mesh certificates?** Consul uses its built-in certificate authority (CA) by default. You can configure Vault as the CA provider instead. In the Order and Payment example, the configured CA supplies service identity certificates used by the proxies for mTLS. Assign ownership for certificate renewal and monitor expiry for the chosen CA setup. [Consul certificate authorities](https://developer.hashicorp.com/consul/docs/secure-mesh/certificate)
+
 **Identity, encryption, and authorization are separate responsibilities:**
 
 | Mechanism | Question answered |

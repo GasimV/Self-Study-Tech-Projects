@@ -16,6 +16,7 @@
   - [Service Meshes and Proxies](#service-meshes-and-proxies)
     - [Worked Example: Istio Sidecars in Kubernetes](#worked-example-istio-sidecars-in-kubernetes)
     - [How to Choose a Mesh or Proxy](#how-to-choose-a-mesh-or-proxy)
+    - [How to Validate a Mesh Choice](#how-to-validate-a-mesh-choice)
   - [Synchronous and Asynchronous Communication](#synchronous-and-asynchronous-communication)
 - [Rate Limiting and Throttling](#rate-limiting-and-throttling)
 - [Security Across the Request Path](#security-across-the-request-path)
@@ -497,9 +498,25 @@ These are starting candidates with overlapping capabilities. A mesh adds proxies
 
 **Worked choice.** The AI Agent → RAG call needs workload mTLS and a canary that sends about 5% of HTTP requests to the new RAG version. Evaluate Istio because it can provide both on that path. In a trial, measure the request share under representative traffic, verify the expected workload identities, compare p95 latency with the baseline, and test routing all requests back to the stable version. [Istio traffic shifting](https://istio.io/latest/docs/tasks/traffic-management/traffic-shifting/)
 
+If you shortlist Consul, include the certificate authority and its renewal ownership in the design. [Consul certificate example](Distributed-Systems-Building-Blocks.md#example-order-service-calls-payment-service)
+
 > **Kubernetes runs the pods. Kafka carries asynchronous messages. The mesh applies network policy to service traffic. The proxy handles the traffic it receives.**
 
 See [Kafka on Kubernetes](Distributed-Messaging-and-Event-Driven-Architecture.md#kafka-on-kubernetes-one-order-three-messaging-concepts) for the asynchronous path.
+
+#### How to Validate a Mesh Choice
+
+Use the same **AI Agent → RAG Service** call for a small trial. Agree on acceptable latency, errors, resource use, and recovery before expanding the rollout.
+
+**Measure the cost on the request path.** Compare with your current setup at normal and peak traffic. Record **p95 and p99 latency, error rate, CPU, and memory**. When comparing meshes, keep request rates, payloads, protocols, and enabled security and telemetry comparable. Check control-plane CPU and memory separately during deployments and policy updates. [Istio performance and scalability](https://istio.io/latest/docs/ops/deployment/performance-and-scalability/)
+
+**Use mesh telemetry to find the affected call.** Track request rate, success or error rate, and latency. With Istio, Prometheus can collect metrics and Kiali can show service dependencies and traffic health. Linkerd Viz offers a dashboard for these traffic signals. If Agent → RAG latency rises, use application spans to see how much time was spent retrieving documents, querying a database, or calling a model. The application or its instrumentation propagates trace context so the spans can be joined. [Istio observability](https://istio.io/latest/docs/concepts/observability/) · [Kiali](https://istio.io/latest/docs/ops/integrations/kiali/) · [Linkerd Viz](https://linkerd.io/docs/features/dashboard/) · [Distributed tracing](#distributed-tracing)
+
+**Rehearse day-to-day operations.**
+
+- **Upgrade and roll back.** The application canary routes some requests to a new RAG version. An Istio sidecar mesh upgrade canary runs a new control-plane revision alongside the current one, then moves selected workloads to the new revision first. Check traffic and policy before expanding, and practice returning those workloads to the original revision. Linkerd's `linkerd check --pre` checks cluster readiness before installation. [Istio canary upgrades](https://istio.io/latest/docs/setup/upgrade/canary/) · [Linkerd preflight checks](https://linkerd.io/docs/tasks/install/)
+- **Renew certificates.** Test that the same workloads can still connect after certificate renewal and that policy still rejects an unauthorized workload. Linkerd automatically renews workload certificates. The issuer certificate and trust anchor have their own renewal procedures. [Linkerd automatic mTLS](https://linkerd.io/docs/features/automatic-mtls/) · [Linkerd credential rotation](https://linkerd.io/docs/tasks/manually-rotating-control-plane-tls-credentials/)
+- **Assign a failure owner.** Decide who investigates failed calls, stale proxy configuration, and certificate problems. Rehearse a control-plane failure and check whether existing calls and new policy updates behave as expected. For Consul, include server quorum in that exercise. [Consul quorum and recovery considerations](Distributed-Systems-Building-Blocks.md#responsibilities-and-practical-limits)
 
 ### Synchronous and Asynchronous Communication
 
