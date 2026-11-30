@@ -27,6 +27,7 @@
     - [Demilitarized Zone and Private Services](#demilitarized-zone-and-private-services)
 - [Distributed Logging](#distributed-logging)
 - [Metrics in a Distributed System](#metrics-in-a-distributed-system)
+  - [SLIs, SLOs, and SLAs](#slis-slos-and-slas)
 - [Alerting in a Distributed System](#alerting-in-a-distributed-system)
 - [Distributed Tracing](#distributed-tracing)
   - [Langfuse for AI and Agent Traces](#langfuse-for-ai-and-agent-traces)
@@ -724,10 +725,6 @@ A **metric** is a numerical measurement you can track over time. Use metrics to 
 
 A **counter** accumulates events and can reset when the process restarts. A **gauge** reports a value that can move up or down, such as queue depth. A **histogram** counts observations across buckets and can support estimates such as p95 latency. A p95 of 400 ms means about 95% of the measured requests finished in 400 ms or less. Avoid averaging percentiles from separate instances. Use compatible distributions and aggregation suited to the metric.
 
-**SLI, SLO, SLA**
-
-> A **service level indicator (SLI)** is what you measure, such as the fraction of album requests that succeed. A **service level objective (SLO)** sets a target for that indicator over a period, such as 99.9% successful requests over 30 days. A **service level agreement (SLA)** defines service expectations and terms between parties. Decide which statuses and traffic count before comparing the measurement against a target.
-
 Define metric names and units consistently and use low-cardinality labels such as route templates, status classes, and service names. Keep unique order IDs or trace IDs in logs or traces. Create dashboards that show request rate, errors, latency, and saturation together. The following **PromQL** expression gives requests per second for an illustrative counter, grouped by route:
 
 ```promql
@@ -743,7 +740,25 @@ sum by (route) (
 | [Grafana](https://grafana.com/docs/grafana/latest/) | Build dashboards across supported data sources and define alerts |
 | [Datadog](https://docs.datadoghq.com/metrics/) | Managed monitoring and analysis across applications and infrastructure |
 
-[Prometheus metric types](https://prometheus.io/docs/concepts/metric_types/) · [Prometheus naming practices](https://prometheus.io/docs/practices/naming/) · [Google SRE guidance on service level objectives](https://sre.google/workbook/implementing-slos/)
+[Prometheus metric types](https://prometheus.io/docs/concepts/metric_types/) · [Prometheus naming practices](https://prometheus.io/docs/practices/naming/)
+
+### SLIs, SLOs, and SLAs
+
+> **SLI** measures what users experience. **SLO** sets a target. **SLA** states what customers are promised and what happens if the agreement is missed.
+
+For the evidence album API, count an eligible request as **good** when it succeeds within **200 ms**. Count server errors, timeouts, and slower successful responses as bad. Define which requests count up front, including any exclusions for invalid requests.
+
+| Term | Question | Album API example |
+| --- | --- | --- |
+| **Service level indicator (SLI)** | What did users experience? | Good requests ÷ all eligible requests. In the last 30 days, 9,980 of 10,000 were good (**99.8%**). |
+| **Service level objective (SLO)** | What is our reliability target? | Aim for at least **99.9%** good requests over a rolling 30-day window. |
+| **Service level agreement (SLA)** | What terms apply to customers? | In this example, customers may qualify for a service credit if good requests fall below **99.5%** over the same window, under the agreement’s terms. |
+
+At **99.8%**, the team misses its internal target and still meets the example SLA threshold. The **error budget** for the 99.9% SLO allows 10 bad requests out of 10,000. The 20 observed bad requests have used twice that budget. [Google SRE on objectives and agreements](https://sre.google/sre-book/service-level-objectives/) · [Checkout error-budget example](Understanding-System-Design.md#error-budgets-and-incident-learning)
+
+**Automate tracking.** Prometheus can calculate the rolling SLI from request metrics, and Grafana can show it alongside the target and remaining error budget. Configure an alert for a sustained high **burn rate**, meaning bad requests are using the budget quickly. This gives the team time to act while the 30-day SLI may still be above target. Datadog and New Relic also support burn-rate alerts. [Google SRE on SLO alerting](https://sre.google/workbook/alerting-on-slos/) · [Datadog burn-rate alerts](https://docs.datadoghq.com/service_level_objectives/burn_rate/) · [New Relic service-level alerts](https://docs.newrelic.com/docs/service-level-management/alerts-slm/)
+
+**Choose a realistic target.** Start with what customers need, compare it with measured performance, and weigh the cost of improving reliability. A **100%** target leaves zero room for failures, so it is rarely a practical operating goal. [Google SRE on choosing SLOs](https://sre.google/workbook/implementing-slos/)
 
 ## Alerting in a Distributed System
 
