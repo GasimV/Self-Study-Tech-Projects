@@ -5,6 +5,7 @@
 - [Overview and the Whole Request](#overview-and-the-whole-request)
 - [REST, GraphQL, and gRPC](#rest-graphql-and-grpc)
   - [REST and HTTP Semantics](#rest-and-http-semantics)
+    - [Designing the Contract with OpenAPI and Swagger](#designing-the-contract-with-openapi-and-swagger)
   - [GraphQL and Field Selection](#graphql-and-field-selection)
   - [gRPC and Typed Remote Calls](#grpc-and-typed-remote-calls)
   - [One Album, Three API Designs](#one-album-three-api-designs)
@@ -12,6 +13,7 @@
   - [Monoliths, Microservices, and Serverless](#monoliths-microservices-and-serverless)
   - [API Gateway](#api-gateway)
   - [Service Discovery](#service-discovery)
+  - [Service Meshes and Proxies](#service-meshes-and-proxies)
   - [Synchronous and Asynchronous Communication](#synchronous-and-asynchronous-communication)
 - [Rate Limiting and Throttling](#rate-limiting-and-throttling)
 - [Security Across the Request Path](#security-across-the-request-path)
@@ -20,11 +22,14 @@
   - [Encryption and Data Protection](#encryption-and-data-protection)
   - [API and Browser Security](#api-and-browser-security)
   - [Database Security](#database-security)
+    - [Vault and Leased Database Credentials](#vault-and-leased-database-credentials)
   - [Network and Infrastructure Security](#network-and-infrastructure-security)
+    - [Demilitarized Zone and Private Services](#demilitarized-zone-and-private-services)
 - [Distributed Logging](#distributed-logging)
 - [Metrics in a Distributed System](#metrics-in-a-distributed-system)
 - [Alerting in a Distributed System](#alerting-in-a-distributed-system)
 - [Distributed Tracing](#distributed-tracing)
+  - [Langfuse for AI and Agent Traces](#langfuse-for-ai-and-agent-traces)
 - [Worked Incident and Recall](#worked-incident-and-recall)
 - [Related Notes and Source Coverage](#related-notes-and-source-coverage)
 
@@ -101,6 +106,113 @@ Accept: application/json
 ```
 
 **cURL** can inspect headers and status in a terminal. **Postman** can save an equivalent request and show its response. The example host is illustrative. REST is often a good fit for public APIs, CRUD, admin tools, and content-management systems. A granular contract may require several round trips for a nested screen. A larger representation can deliver unused fields. [cURL documentation](https://curl.se/docs/) · [Postman request guide](https://learning.postman.com/docs/sending-requests/requests/)
+
+#### Designing the Contract with OpenAPI and Swagger
+
+> **OpenAPI describes the HTTP API contract. Swagger UI turns that description into interactive documentation.**
+
+In **design-first** work, the system architect or designer leads the contract design with the teams building and using the API. Agree on the operations, data shapes, access requirements, and expected failures before implementing the handlers. Review changes with API consumers and test that the implementation still matches the contract.
+
+An OpenAPI document can be written in YAML or JSON. **Swagger Editor** helps author and validate it, and **Swagger UI** displays the operations, schemas, and examples for readers. Swagger UI can also send requests when an endpoint is configured and reachable. Design-first projects often use the document for review, documentation, mocks, or code generation. In a code-first project, the API framework can generate the document from the implementation. Both workflows need compatibility checks as the API evolves. [OpenAPI 3.1 specification](https://spec.openapis.org/oas/v3.1.0.html) · [Swagger Editor](https://swagger.io/open-source/swagger-editor/) · [Swagger UI](https://swagger.io/open-source/swagger-ui/)
+
+This OpenAPI 3.1 example describes the aggregate album read from order #481. The `id` path parameter selects the album. A successful response returns its assets and their comments. The common error body uses the HTTP Problem Details format.
+
+```yaml
+openapi: 3.1.0
+info:
+  title: Support Evidence API
+  version: 1.0.0
+paths:
+  /api/v1/albums/{id}:
+    get:
+      operationId: getAlbum
+      summary: Read an evidence album
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          example: alb-481
+      responses:
+        '200':
+          description: Album and its evidence assets
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Album'}
+              example:
+                id: alb-481
+                assets:
+                  - id: a-1
+                    comments: [{text: Receipt checked}]
+                  - id: a-2
+                    comments: [{text: Delivery photo checked}]
+        '401':
+          description: Valid authentication credentials are required
+          headers:
+            WWW-Authenticate:
+              schema: {type: string}
+              example: Bearer
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '403':
+          description: The caller lacks permission to read this album
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '404':
+          description: Album not found
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '429':
+          description: Request budget exceeded
+          headers:
+            Retry-After:
+              schema: {type: string}
+              example: '30'
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Album:
+      type: object
+      required: [id, assets]
+      properties:
+        id: {type: string}
+        assets:
+          type: array
+          items: {$ref: '#/components/schemas/Asset'}
+    Asset:
+      type: object
+      required: [id, comments]
+      properties:
+        id: {type: string}
+        comments:
+          type: array
+          items: {$ref: '#/components/schemas/Comment'}
+    Comment:
+      type: object
+      required: [text]
+      properties:
+        text: {type: string}
+    Problem:
+      type: object
+      required: [title, status]
+      properties:
+        title: {type: string}
+        status: {type: integer}
+```
+
+The gateway and service implement the behaviors described by this document. The gateway validates the token and applies the request budget. Support checks whether the caller may read the album for order #481. Contract tests can check the successful response and the expected `401`, `403`, `404`, and `429` cases. [Gateway request flow](#api-gateway) · [HTTP Problem Details](https://www.rfc-editor.org/rfc/rfc9457.html)
 
 ### GraphQL and Field Selection
 
@@ -337,6 +449,21 @@ Client-side selection offers control over which endpoint to call and puts discov
 
 See the [worked Consul example](Distributed-Systems-Building-Blocks.md#consul-service-discovery-and-service-mesh) and the [Kubernetes gateways and Ingress notes](Distributed-Systems-Building-Blocks.md#kubernetes-gateways-and-ingress). For lifecycle details, see the [Kubernetes statement on ingress-nginx](https://kubernetes.io/blog/2026/01/29/ingress-nginx-statement/).
 
+### Service Meshes and Proxies
+
+A **service mesh** manages how services communicate. Its **control plane** distributes settings and policies. Its **data plane** carries actual calls and applies the settings, often through proxies. **Envoy** is one proxy that can be used in a mesh or on its own.
+
+| Technology | Who configures communication? | What handles the call? | When to evaluate it |
+| --- | --- | --- | --- |
+| [Istio](https://istio.io/latest/docs/ops/deployment/architecture/) | Istio’s control plane distributes traffic and security configuration. | Sidecar mode uses Envoy. Ambient mode uses [ztunnel and optional Envoy waypoints](https://istio.io/latest/docs/ambient/architecture/data-plane/) for different layers. | A Kubernetes mesh where you need traffic routing, mTLS, and policy with a choice of data-plane models |
+| [HashiCorp Consul service mesh](https://developer.hashicorp.com/consul/docs/architecture/data-plane) | Consul supplies discovery information, identities, and configured connection rules called **intentions**. | Envoy proxies handle traffic in the illustrated Consul mesh, using the configuration they receive. | Service discovery and a mesh across environments such as VMs and Kubernetes |
+| [Linkerd](https://linkerd.io/docs/reference/architecture/) | Linkerd’s Kubernetes control plane supplies identity, discovery, and policy information. | Linkerd’s own Rust-based proxy carries the calls. | A Kubernetes mesh where automatic mTLS and service telemetry are central requirements |
+| [Envoy](https://www.envoyproxy.io/docs/envoy/latest/intro/what_is_envoy.html) | Operators can supply configuration directly or through a compatible control plane. | Envoy itself proxies traffic and applies the configured routing, TLS, and filters. | A standalone edge or service proxy, or a data-plane component in a larger system |
+
+For the **Support → Evidence** call, suppose the deployment uses Consul mesh. The operator defines an intention that permits the Support service identity to connect to Evidence. Consul distributes the configuration, and the Envoy data plane handles the connection and applies the applicable mesh policy. mTLS verifies the service identities. Support still checks whether the signed-in agent may read order #481. [Consul intentions](https://developer.hashicorp.com/consul/docs/secure-mesh/intention) · [Consul discovery and mesh walkthrough](Distributed-Systems-Building-Blocks.md#consul-service-discovery-and-service-mesh)
+
+> **Discovery finds the endpoint. The control plane supplies the rules. The data plane handles the traffic. Application authorization checks the business action.**
+
 ### Synchronous and Asynchronous Communication
 
 **Synchronous** calls wait for a result. Read a profile or the evidence album through HTTP or gRPC when the page needs it now. Each dependency adds latency and can exhaust the caller’s deadline. **Asynchronous** messaging lets the caller hand off work and continue. Accept an uploaded photo, publish an event, and let workers resize it later. Ordering, duplicate handling, backlog, and expected completion time become part of the design.
@@ -501,6 +628,16 @@ A storage-layer encryption control reduces exposure from stolen media and copies
 
 Monitor anomalous queries, unusual export volume, failed logins, privilege changes, and patch status. **CloudWatch, Splunk, or the Elastic Stack** can centralize appropriate database logs. Restrict who can read them and decide how much query text is safe to retain. [PostgreSQL encryption options](https://www.postgresql.org/docs/current/encryption-options.html) · [PostgreSQL continuous archiving](https://www.postgresql.org/docs/current/continuous-archiving.html) · [pgAudit](https://github.com/pgaudit/pgaudit) · [MySQL encryption](https://dev.mysql.com/doc/refman/en/innodb-data-encryption.html) · [SQL Server TDE](https://learn.microsoft.com/en-us/sql/relational-databases/security/encryption/transparent-data-encryption) · [Oracle TDE](https://docs.oracle.com/en/database/oracle/oracle-database/19/asoag/introduction-to-transparent-data-encryption.html) · [RDS backups](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_WorkingWithAutomatedBackups.html) · [CloudTrail scope for RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/logging-using-cloudtrail.html) · [RDS database activity streams](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/DBActivityStreams.html)
 
+#### Vault and Leased Database Credentials
+
+In the album example, Evidence needs a database identity to read the album. **HashiCorp Vault** can supply that identity through its database secrets engine. Give Evidence permission to request only its read-only database role.
+
+1. **Authenticate the workload.** Evidence proves its workload identity to Vault using a supported authentication method.
+2. **Request a scoped credential.** Vault’s database secrets engine issues a username and password from the configured read-only role and returns a **lease**. The lease tracks how long the credential is valid under the configuration.
+3. **Use and replace it.** Evidence connects over TLS and manages renewal or replacement before expiry. Its connection pool needs a plan to open fresh connections with the new credential and retire old ones. Vault can revoke a leased credential according to the configured backend.
+
+Support uses the agent’s access token when checking permission for the application action. The database credential belongs to Evidence and limits what it can do in the database. The Evidence Service keeps that credential out of responses and logs. [Vault database secrets engine](https://developer.hashicorp.com/vault/docs/secrets/databases) · [Vault leases](https://developer.hashicorp.com/vault/docs/concepts/lease) · [IAM walkthrough](Identity-and-Access-Management.md#example-vault-supplies-database-credentials)
+
 ### Network and Infrastructure Security
 
 | Concern | Design choices |
@@ -526,6 +663,21 @@ Monitor anomalous queries, unusual export volume, failed logins, privilege chang
 | [Splunk](https://www.splunk.com/en_us/products/enterprise-security.html) and [Elastic Security](https://www.elastic.co/security) | Examples of security analytics and SIEM implementations |
 
 The **Mirai** incident illustrates why connected devices need secure defaults, patching, limited management exposure, and network visibility. DDoS controls are layered across the edge, origin, and dependencies. Apply the same approach to the refund-review service. Limit external entry points, allow only intended service-to-database paths, and require a verified identity and authorization for every protected action. [U.S. Department of Justice account of the Mirai cases](https://www.justice.gov/usao-ak/pr/justice-department-announces-charges-and-guilty-pleas-three-computer-crime-cases) · [NIST Zero Trust Architecture](https://csrc.nist.gov/pubs/sp/800/207/final) · [X-Ray SDK and daemon support timeline](https://docs.aws.amazon.com/xray/latest/devguide/xray-sdk-daemon-timeline.html)
+
+#### Demilitarized Zone and Private Services
+
+A **demilitarized zone (DMZ)** is a network zone that sits between an untrusted network and a private network. Put the public-facing entry points that need to accept external traffic in this zone. Allow only required connections from those entry points to private services.
+
+![The Internet reaches an API gateway in the DMZ over HTTPS. The gateway can route to the Support Service in the private application zone. Support calls Evidence over gRPC with TLS, and Evidence connects over TLS to a database in the restricted data zone.](assets/api-dmz-trust-boundaries.svg)
+
+| Allowed connection in the example | Purpose |
+| --- | --- |
+| **Internet → DMZ gateway** over HTTPS | Give the browser a public entry point. |
+| **DMZ gateway → private Support Service** over HTTPS | Forward the intended request to the application. |
+| **Support → Evidence** over gRPC with TLS | Pass the request to the service that reads the album. |
+| **Evidence → restricted database** over TLS | Read evidence with its scoped database credential. |
+
+Network rules deny other inbound paths by default in this design. The database accepts the intended connection from Evidence. The gateway still authenticates the caller, and Support still checks the order-level permission. In a cloud VPC, subnets, routing, and access controls can implement the zones. A public subnet describes routing. A DMZ describes the role of the zone and the boundaries enforced around it. [NIST DMZ definition](https://csrc.nist.gov/glossary/term/demilitarized_zone) · [AWS VPC subnet types](https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html)
 
 ## Distributed Logging
 
@@ -647,6 +799,10 @@ The trace covers each instrumented operation. The root span happens to enclose t
 | [Google Dapper](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/) | Historical large-scale tracing design that influenced systems such as Jaeger and Zipkin |
 
 **OpenTelemetry emits and moves telemetry.** Products such as Jaeger and New Relic can serve as destinations where operators query or inspect traces. A Kafka buffer can decouple ingestion from storage in a supported pipeline. [Jaeger storage backends](https://www.jaegertracing.io/docs/2.dev/storage/) · [Zipkin storage options](https://zipkin.io/pages/extensions_choices)
+
+### Langfuse for AI and Agent Traces
+
+For an AI assistant handling order #481, **Langfuse** can show a request as separate observations for document retrieval, a model call, and a tool call such as reading the order status. That view helps diagnose an agent’s behavior alongside infrastructure telemetry such as gateway latency and database spans. Instrument the steps you need and redact sensitive prompts, tool arguments, and results before exporting them. [Langfuse observability](https://langfuse.com/docs/observability/overview) · [Langfuse in the AI systems notes](AI-Systems-Design.md#langfuse-tracing-and-evaluating-llm-applications)
 
 ## Worked Incident and Recall
 

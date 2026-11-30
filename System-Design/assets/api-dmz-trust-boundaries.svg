@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="432" viewBox="0 0 780 432" role="img" aria-labelledby="title description">
+  <title id="title">From the Internet through a DMZ to private services</title>
+  <desc id="description">The browser reaches the API gateway in the DMZ over HTTPS. The gateway reaches the private Support Service over HTTPS. Support calls Evidence over gRPC with TLS. Evidence alone can connect over TLS to the restricted evidence database in this example.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; fill: #142d45; text-anchor: middle; }
+    .title { font-size: 22px; font-weight: 700; }
+    .zone { font-size: 16px; font-weight: 700; }
+    .label { font-size: 15px; font-weight: 650; }
+    .detail { font-size: 13px; fill: #384d63; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .external { fill: #eaf0f7; stroke: #bbcbe0; }
+    .dmz { fill: #fef3c7; stroke: #d4b964; }
+    .application { fill: #dbeafe; stroke: #95b8e2; }
+    .data { fill: #ede9fe; stroke: #b6a6dd; }
+    .component { fill: #fff; stroke: #c7d5e4; }
+    .arrow { fill: none; stroke: #53657a; stroke-width: 1.6; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#53657a"/>
+    </marker>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="778" height="430" rx="16"/>
+  <text class="title" x="390" y="34">The evidence request crosses four network zones</text>
+
+  <rect class="external" x="24" y="53" width="732" height="47" rx="9"/>
+  <text class="zone" x="144" y="82">Internet</text>
+  <rect class="component" x="335" y="63" width="264" height="27" rx="5"/>
+  <text class="label" x="467" y="82">Browser</text>
+
+  <rect class="dmz" x="24" y="124" width="732" height="54" rx="9"/>
+  <text class="zone" x="144" y="146">DMZ</text>
+  <text class="detail" x="144" y="165">Public entry zone</text>
+  <rect class="component" x="335" y="134" width="264" height="34" rx="5"/>
+  <text class="label" x="467" y="156">API gateway</text>
+
+  <rect class="application" x="24" y="203" width="732" height="113" rx="9"/>
+  <text class="zone" x="144" y="265">Private app zone</text>
+  <rect class="component" x="335" y="213" width="264" height="31" rx="5"/>
+  <text class="label" x="467" y="234">Support Service</text>
+  <rect class="component" x="335" y="273" width="264" height="31" rx="5"/>
+  <text class="label" x="467" y="294">Evidence Service</text>
+
+  <rect class="data" x="24" y="341" width="732" height="55" rx="9"/>
+  <text class="zone" x="144" y="375">Restricted data zone</text>
+  <rect class="component" x="335" y="351" width="264" height="35" rx="5"/>
+  <text class="label" x="467" y="374">Evidence database</text>
+
+  <path class="arrow" d="M467 92V132"/>
+  <text class="detail" x="480" y="117" style="text-anchor: start">HTTPS</text>
+  <path class="arrow" d="M467 170V211"/>
+  <text class="detail" x="480" y="196" style="text-anchor: start">HTTPS</text>
+  <path class="arrow" d="M467 246V271"/>
+  <text class="detail" x="480" y="263" style="text-anchor: start">gRPC with TLS</text>
+  <path class="arrow" d="M467 306V349"/>
+  <text class="detail" x="480" y="334" style="text-anchor: start">Database connection over TLS</text>
+  <text class="detail" x="390" y="418">Arrows show the connections allowed in this design.</text>
+</svg>
