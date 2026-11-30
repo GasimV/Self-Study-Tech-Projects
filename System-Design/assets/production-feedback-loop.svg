@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="302" viewBox="0 0 780 302" role="img" aria-labelledby="title description">
+  <title id="title">The production feedback loop</title>
+  <desc id="description">Design sets assumptions. Test checks load and failure. Release puts changes in front of users in stages. Observe measures user outcomes. Learn reviews the evidence. Revise changes the design or its controls and returns to Design.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; text-anchor: middle; fill: #17283a; }
+    .title { font-size: 23px; font-weight: 700; }
+    .label { font-size: 18px; font-weight: 700; }
+    .detail { font-size: 14px; fill: #405267; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .prepare { fill: #dbeafe; stroke: #95b8e2; }
+    .release { fill: #fef3c7; stroke: #d4b964; }
+    .observe { fill: #dcfce7; stroke: #8dc2a1; }
+    .revise { fill: #ede9fe; stroke: #b6a6dd; }
+    .arrow { fill: none; stroke: #53657a; stroke-width: 1.7; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#53657a"/>
+    </marker>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="778" height="300" rx="16"/>
+  <text class="title" x="390" y="40">From design to production</text>
+
+  <rect class="prepare" x="40" y="70" width="205" height="70" rx="10"/>
+  <text class="label" x="142.5" y="98">Design</text>
+  <text class="detail" x="142.5" y="122">State the assumptions</text>
+  <path class="arrow" d="M248 105H284"/>
+
+  <rect class="prepare" x="287.5" y="70" width="205" height="70" rx="10"/>
+  <text class="label" x="390" y="98">Test</text>
+  <text class="detail" x="390" y="122">Check load and failure</text>
+  <path class="arrow" d="M496 105H531"/>
+
+  <rect class="release" x="535" y="70" width="205" height="70" rx="10"/>
+  <text class="label" x="637.5" y="98">Release</text>
+  <text class="detail" x="637.5" y="122">Ship in stages</text>
+  <path class="arrow" d="M637.5 143V200"/>
+
+  <rect class="observe" x="535" y="204" width="205" height="70" rx="10"/>
+  <text class="label" x="637.5" y="232">Observe</text>
+  <text class="detail" x="637.5" y="256">Measure user outcomes</text>
+  <path class="arrow" d="M532 239H497"/>
+
+  <rect class="observe" x="287.5" y="204" width="205" height="70" rx="10"/>
+  <text class="label" x="390" y="232">Learn</text>
+  <text class="detail" x="390" y="256">Review the evidence</text>
+  <path class="arrow" d="M284 239H249"/>
+
+  <rect class="revise" x="40" y="204" width="205" height="70" rx="10"/>
+  <text class="label" x="142.5" y="232">Revise</text>
+  <text class="detail" x="142.5" y="256">Change design or controls</text>
+  <path class="arrow" d="M142.5 201V144"/>
+
+  <text class="detail" x="390" y="176">Use production evidence to revisit assumptions.</text>
+</svg>

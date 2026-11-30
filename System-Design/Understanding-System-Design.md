@@ -67,6 +67,13 @@
   - [Required Depth of Knowledge](#required-depth-of-knowledge)
   - [Recommended Learning Order](#recommended-learning-order)
   - [AI Architect's Defining Capability](#ai-architects-defining-capability)
+- [From Design to Production](#from-design-to-production)
+  - [Production Readiness](#production-readiness)
+  - [Safe Releases and GitOps](#safe-releases-and-gitops)
+  - [Error Budgets and Incident Learning](#error-budgets-and-incident-learning)
+  - [Cost per Successful Order](#cost-per-successful-order)
+  - [Evolving the Design](#evolving-the-design)
+  - [Lessons from Production Case Studies](#lessons-from-production-case-studies)
 - [References](#references)
 
 ## Overview
@@ -477,6 +484,8 @@ A typical design process includes:
 The result includes architecture diagrams, API contracts, data models, and decision records explaining the choices and alternatives considered.
 
 > Design is iterative. A failed load test or a changed requirement can send you back to an earlier decision; revisit assumptions as evidence improves.
+
+See [From Design to Production](#from-design-to-production) for how the online store tests its capacity, releases safely, and improves after an incident.
 
 ## High-Level System Design
 
@@ -1004,6 +1013,85 @@ For someone who already has an AI or data-science background:
 The knowledge areas above form a comprehensive technical foundation. The additional competencies that must remain explicit are **security**, **AI governance**, **business requirements**, **architectural decision-making**, and **stakeholder communication**.
 
 > **Bottom line:** An AI Architect is defined not by knowing every technology in depth, but by the ability to translate business requirements into secure, reliable, scalable, and cost-effective AI solutions—and to justify the architectural decisions behind them.
+
+## From Design to Production
+
+> **Production turns design assumptions into evidence. Test the design, release it in stages, and use what you learn to change it.**
+
+Return to the [online-store flash sale](Distributed-Systems-Building-Blocks.md#worked-example-flash-sale). Browsing and recommendations may degrade during a surge. Checkout must still preserve accepted orders and prevent double charges. That distinction guides what to test, what to monitor, and which changes to stop.
+
+![Production feedback loop. Design sets the assumptions. Test checks expected load and failures. Release puts the change in front of users in stages. Observe measures user outcomes. Learn reviews the evidence. Revise changes the design or its controls and starts the loop again.](assets/production-feedback-loop.svg)
+
+### Production Readiness
+
+Turn a capacity estimate into a testable claim. For the sale, record the peak request rate, the expected mix of browsing and checkout, the data volume, and latency and success targets. Test with realistic concurrency, payloads, and dependency behavior. Include a warm cache, a cold cache, and a failure scenario. The result says what the system handled **under those conditions**.
+
+| Readiness question | Flash-sale example |
+| --- | --- |
+| **What must keep working?** | Preserve order and payment correctness. Recommendations can be temporarily unavailable. |
+| **What will saturate first?** | Watch database connections, queue backlog, and checkout latency as traffic rises. Keep capacity available for checkout. |
+| **How will we recover?** | Name the owner of each critical dependency. Rehearse the failover or restore and verify that the restored system can serve the required workload. |
+
+**Fault-testing example.** In staging with synthetic orders, simulate a slow Recommendations dependency during representative checkout traffic. Expect Recommendations to time out within its budget and the page to continue without suggestions. Check checkout success, latency, and order correctness. Stop the exercise if it affects components outside its agreed scope, breaches the test's checkout limit, or produces a duplicate order. Remove the fault and verify recovery. If a cache failure is tested separately, cap fallback traffic to what the database can handle. [Fault tolerance patterns](Distributed-System-Attributes.md#fault-tolerance) · [Cache failure and recovery](Distributed-Cache.md#failures-security-and-operations) · [Chaos Mesh experiment scope](https://chaos-mesh.org/docs/define-chaos-experiment-scope/)
+
+### Safe Releases and GitOps
+
+| Practice | Job in the release |
+| --- | --- |
+| **CI/CD** | Run tests, validate configuration, build the artifact, and automate approved release steps. |
+| **Infrastructure as code** | Define and provision infrastructure through tools such as Terraform or CloudFormation. |
+| **GitOps** | Declare the desired deployment state in version control. A controller such as Argo CD or Flux pulls the desired state and reconciles the running environment toward it. |
+| **Progressive delivery** | Control how traffic reaches the new version. Argo Rollouts can stage a Kubernetes release and evaluate configured promotion or rollback signals. |
+
+[OpenGitOps principles](https://opengitops.dev/) · [Argo CD](https://argo-cd.readthedocs.io/en/stable/) · [Flux](https://fluxcd.io/flux/) · [Argo Rollouts](https://argoproj.github.io/argo-rollouts/)
+
+- **Canary.** Send an illustrative 5% of recommendation traffic to the new version. Compare its errors, latency, and recommendation quality with the stable version using enough observations to make a decision. Promote in stages if the checks pass. Stop and route traffic back when the release exceeds its limits.
+- **Blue-green.** Keep two deployable environments. Verify the new one and switch traffic to it. Keep the previous environment available for a switch back, with the capacity and data compatibility that requires.
+
+Traffic rollback changes which application version serves requests. Handle persisted writes and database schema changes separately. For example, add a compatible field first so both versions can read and write during the rollout. Delay removing the old field until the rollback window is closed. A controller can replace an unhealthy pod, while recovery of incorrect data needs its own plan. [Weighted traffic and canaries](Distributed-Systems-Building-Blocks.md#worked-example-flash-sale)
+
+### Error Budgets and Incident Learning
+
+An **error budget** tells you how much user-visible failure the SLO allows over its measurement window. For a checkout target of **99.9% successful requests over 30 days**, suppose there were **100,000 eligible requests**. The allowed failure rate is **0.1%**, so the budget is **100 failures**. With **40 failures**, **40%** of the budget is used and **60 failures** remain at that request volume. Define eligible requests and failure classifications before interpreting the number.
+
+A team can agree in advance to slow risky releases when the budget burns quickly and prioritize reliability work if it is exhausted. An incident page can use short-window signals to catch an active failure. The longer-window budget helps decide what to do next about releases and reliability. [SLIs, SLOs, and SLAs](API-Design-Microservices-Security-and-Observability.md#metrics-in-a-distributed-system) · [Google SRE error-budget policy](https://sre.google/workbook/error-budget-policy/)
+
+**Worked incident.** Checkout latency rises while recommendations wait on a slow dependency. The on-call team pauses recommendations, checks checkout recovery in the user-facing metrics, and records the timeline. A **blameless postmortem** explains the customer impact and the conditions that let the problem spread. For example, the page waited for an optional response and the release tests covered only healthy dependencies. The Storefront team assigns an owner and due date to add a timeout and a degradation test. The owner reruns the same staging scenario to confirm checkout stays within its target. [Worked telemetry investigation](API-Design-Microservices-Security-and-Observability.md#worked-incident-and-recall) · [Google SRE postmortem practices](https://sre.google/workbook/postmortem-culture/)
+
+### Cost per Successful Order
+
+**FinOps** connects spending with the work the system delivers. Divide the cost attributable to the order workload by its successfully completed orders over the same interval. Compare like-for-like cost categories, such as compute, database, cache, telemetry, and network costs.
+
+| Sales period | Attributable spend | Successful orders | Cost per successful order |
+| --- | --- | --- | --- |
+| Before | $120 | 10,000 | $0.012, or 1.2¢ |
+| After | $180 | 20,000 | $0.009, or 0.9¢ |
+
+Total spending rose while each completed order cost less. Review both measures alongside the checkout SLO. Right-size services from measured load and keep enough minimum capacity for startup time and failure recovery. Consider interruptible capacity for workers that can retry safely. Shared resources can lower per-tenant costs when isolation, quotas, and capacity accounting protect tenants from one another. [FinOps Foundation unit economics](https://www.finops.org/framework/capabilities/unit-economics/) · [Designing for scale](Distributed-System-Attributes.md#designing-for-scale)
+
+### Evolving the Design
+
+- **Change the architecture when evidence warrants it.** Keep module boundaries clear early. Consider extracting Recommendations when it repeatedly needs independent scaling or releases and the team can operate the new service. If cache misses drive database load, compare cache policies under a representative workload and check whether database traffic and latency actually improve. [Monoliths, microservices, and serverless](API-Design-Microservices-Security-and-Observability.md#monoliths-microservices-and-serverless) · [CDNs and origin traffic](Distributed-Systems-Building-Blocks.md#cdns-and-origin-traffic)
+- **Match scaling to the demand pattern.** Reactive scaling responds to observed metrics, scheduled scaling adds capacity before a known sale, and predictive scaling uses historical patterns to forecast demand. Compare startup time, forecast errors, headroom, and fallback behavior. Anomaly detectors and AI-assisted diagnosis can surface unusual patterns or likely causes. Engineers check those suggestions against telemetry and release history before making changes. [AWS predictive scaling](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-predictive-scaling.html)
+- **Pilot changes with a clear outcome.** Start with a lower-risk workload, such as a serverless report job or an [event-driven](Distributed-Messaging-and-Event-Driven-Architecture.md#work-queues-pubsub-and-retained-logs) notification path. State what should improve, who will operate it, and what would trigger a rollback or a decision to stop the pilot.
+
+### Lessons from Production Case Studies
+
+| Case | What the source documents | Design lesson |
+| --- | --- | --- |
+| **Netflix** | Chaos Monkey exercises resilience by terminating instances. [Netflix Chaos Monkey](https://netflix.github.io/chaosmonkey/) | Verify that the service continues to work when an instance disappears. |
+| **Uber** | Uber moved selected data-lake ingestion from batch jobs to Flink-based streaming and reported fresher data. [Uber Engineering](https://www.uber.com/us/en/blog/from-batch-to-streaming-accelerating-data-freshness-in-ubers-data-lake/) | Measure data freshness where people use the data. Downstream processing can still add delay. |
+| **Twitter** | Twitter described front-end servers at interconnection points close to customers as part of its infrastructure at scale. [Twitter Engineering](https://blog.x.com/en/engineering/the-infrastructure-behind-twitter-scale) | Use measurements of geography, traffic paths, and latency to decide where to place capacity. |
+| **Equifax** | The GAO account identifies problems in finding and patching vulnerable assets, detecting activity, segmenting access, and governing data. [U.S. GAO report](https://www.gao.gov/products/gao-18-559) | Keep an asset inventory, verify that patches landed, and test the controls that limit the impact of a missed patch. |
+
+**Production review checklist**
+
+- Is the capacity claim tied to a representative workload, a user-facing SLO, and a reproducible test?
+- Have we tested dependency failures, safe fallbacks, and recovery, with an owner for each critical system?
+- Can we stop a rollout and recover application traffic and stored data as needed?
+- Can we see user impact and unit cost, and will someone check that incident follow-ups worked?
+
+> **Use measured workload, failure, and cost evidence to decide what to change next.**
 
 ## References
 
