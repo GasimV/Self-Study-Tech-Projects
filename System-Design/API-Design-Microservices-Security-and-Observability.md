@@ -724,7 +724,9 @@ A **metric** is a numerical measurement you can track over time. Use metrics to 
 
 A **counter** accumulates events and can reset when the process restarts. A **gauge** reports a value that can move up or down, such as queue depth. A **histogram** counts observations across buckets and can support estimates such as p95 latency. A p95 of 400 ms means about 95% of the measured requests finished in 400 ms or less. Avoid averaging percentiles from separate instances. Use compatible distributions and aggregation suited to the metric.
 
-A **service level indicator (SLI)** is what you measure, such as the fraction of album requests that succeed. A **service level objective (SLO)** sets a target for that indicator over a period, such as 99.9% successful requests over 30 days. A **service level agreement (SLA)** defines service expectations and terms between parties. Decide which statuses and traffic count before comparing the measurement against a target.
+**SLI, SLO, SLA**
+
+> A **service level indicator (SLI)** is what you measure, such as the fraction of album requests that succeed. A **service level objective (SLO)** sets a target for that indicator over a period, such as 99.9% successful requests over 30 days. A **service level agreement (SLA)** defines service expectations and terms between parties. Decide which statuses and traffic count before comparing the measurement against a target.
 
 Define metric names and units consistently and use low-cardinality labels such as route templates, status classes, and service names. Keep unique order IDs or trace IDs in logs or traces. Create dashboards that show request rate, errors, latency, and saturation together. The following **PromQL** expression gives requests per second for an illustrative counter, grouped by route:
 
