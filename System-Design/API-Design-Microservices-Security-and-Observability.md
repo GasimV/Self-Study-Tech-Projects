@@ -14,6 +14,8 @@
   - [API Gateway](#api-gateway)
   - [Service Discovery](#service-discovery)
   - [Service Meshes and Proxies](#service-meshes-and-proxies)
+    - [Worked Example: Istio Sidecars in Kubernetes](#worked-example-istio-sidecars-in-kubernetes)
+    - [How to Choose a Mesh or Proxy](#how-to-choose-a-mesh-or-proxy)
   - [Synchronous and Asynchronous Communication](#synchronous-and-asynchronous-communication)
 - [Rate Limiting and Throttling](#rate-limiting-and-throttling)
 - [Security Across the Request Path](#security-across-the-request-path)
@@ -461,9 +463,43 @@ A **service mesh** manages how services communicate. Its **control plane** distr
 | [Linkerd](https://linkerd.io/docs/reference/architecture/) | Linkerd’s Kubernetes control plane supplies identity, discovery, and policy information. | Linkerd’s own Rust-based proxy carries the calls. | A Kubernetes mesh where automatic mTLS and service telemetry are central requirements |
 | [Envoy](https://www.envoyproxy.io/docs/envoy/latest/intro/what_is_envoy.html) | Operators can supply configuration directly or through a compatible control plane. | Envoy itself proxies traffic and applies the configured routing, TLS, and filters. | A standalone edge or service proxy, or a data-plane component in a larger system |
 
+![Proxy map for three service meshes. Istio sidecar mode uses Envoy in each pod. Ambient mode uses ztunnel on each node for Layer 4 and optional Envoy waypoints for Layer 7. Consul mesh uses Envoy. Linkerd uses its own Rust-based Linkerd2-proxy.](assets/service-mesh-proxy-map.svg)
+
+Istio ambient mode puts the Layer 4 (transport) proxy on the node. Add an Envoy waypoint when the traffic needs Layer 7 processing, such as HTTP routing. Consul can provide discovery on its own, and Envoy can run as a standalone proxy. [Istio ambient architecture](https://istio.io/latest/docs/ambient/overview/) · [Consul service discovery](https://developer.hashicorp.com/consul/docs/discover) · [Envoy overview](https://www.envoyproxy.io/docs/envoy/latest/intro/what_is_envoy.html)
+
 For the **Support → Evidence** call, suppose the deployment uses Consul mesh. The operator defines an intention that permits the Support service identity to connect to Evidence. Consul distributes the configuration, and the Envoy data plane handles the connection and applies the applicable mesh policy. mTLS verifies the service identities. Support still checks whether the signed-in agent may read order #481. [Consul intentions](https://developer.hashicorp.com/consul/docs/secure-mesh/intention) · [Consul discovery and mesh walkthrough](Distributed-Systems-Building-Blocks.md#consul-service-discovery-and-service-mesh)
 
 > **Discovery finds the endpoint. The control plane supplies the rules. The data plane handles the traffic. Application authorization checks the business action.**
+
+#### Worked Example: Istio Sidecars in Kubernetes
+
+An AI Agent calls a retrieval-augmented generation (RAG) service to retrieve documents for an answer. Both pods are enrolled in Istio sidecar mode and the mesh policy permits the call. Each pod runs its application and an Envoy sidecar. [Istio architecture](https://istio.io/latest/docs/ops/deployment/architecture/)
+
+![Istio sidecar mode for an AI Agent calling a RAG Service. Dashed arrows show istiod sending configuration to the Envoy proxy in each pod. The request travels from the agent to its local Envoy, across mTLS to the RAG pod's Envoy, and on to the service. The response travels back along the same path.](assets/istio-sidecar-request-flow.svg)
+
+1. **Configure.** The Istio control plane, `istiod`, distributes routing and security settings to both proxies.
+2. **Call.** The agent sends its HTTP request. Its local Envoy forwards it to the destination Envoy, which passes it to the RAG Service. The response travels back along the same path.
+3. **Check access.** Mutual TLS (mTLS) authenticates the workloads and encrypts traffic between the proxies. The RAG application still checks which documents the requesting user may access. [Istio mTLS](https://istio.io/latest/docs/concepts/security/#mutual-tls-authentication) · [TLS vs. mTLS](Distributed-Systems-Building-Blocks.md#tls-vs-mtls-who-authenticates-whom)
+
+#### How to Choose a Mesh or Proxy
+
+Start with the communication requirement. Use this map to choose what to evaluate first and what evidence would justify adopting it.
+
+| Requirement | Evaluate first | Why it fits | What to verify |
+| --- | --- | --- | --- |
+| Existing controls meet discovery, routing, and security needs | Kubernetes Services and existing application or gateway controls | Keeps the deployment simpler | Confirm that the controls cover the required internal calls. |
+| One boundary needs a programmable reverse proxy or load balancer | Standalone Envoy | Adds traffic processing at that boundary | Test routing, TLS, and failure behavior. |
+| Kubernetes workloads need mTLS and per-service traffic metrics | Linkerd | Provides both through its mesh proxies | Test workload coverage, certificate rotation, and resource use. |
+| Kubernetes workloads need advanced HTTP routing, such as a weighted canary | Istio | Supports traffic splitting and a choice of data-plane modes | Test the traffic split and rollback. In ambient mode, verify that the waypoint handles the relevant calls. |
+| Services on Kubernetes and VMs need shared discovery and optional mesh policy | Consul | Supports discovery and mesh across those environments | Test discovery and connectivity across both runtimes. If the mesh is enabled, also test workload identity and policy enforcement. |
+
+These are starting candidates with overlapping capabilities. A mesh adds proxies and policies to operate. Weigh that cost against the need for consistent workload identity, routing, or telemetry across services. [Kubernetes Services](https://kubernetes.io/docs/concepts/services-networking/service/) · [Linkerd automatic mTLS](https://linkerd.io/docs/features/automatic-mtls/) · [Istio traffic management](https://istio.io/latest/docs/concepts/traffic-management/) · [Consul overview](https://developer.hashicorp.com/consul/docs/intro)
+
+**Worked choice.** The AI Agent → RAG call needs workload mTLS and a canary that sends about 5% of HTTP requests to the new RAG version. Evaluate Istio because it can provide both on that path. In a trial, measure the request share under representative traffic, verify the expected workload identities, compare p95 latency with the baseline, and test routing all requests back to the stable version. [Istio traffic shifting](https://istio.io/latest/docs/tasks/traffic-management/traffic-shifting/)
+
+> **Kubernetes runs the pods. Kafka carries asynchronous messages. The mesh applies network policy to service traffic. The proxy handles the traffic it receives.**
+
+See [Kafka on Kubernetes](Distributed-Messaging-and-Event-Driven-Architecture.md#kafka-on-kubernetes-one-order-three-messaging-concepts) for the asynchronous path.
 
 ### Synchronous and Asynchronous Communication
 

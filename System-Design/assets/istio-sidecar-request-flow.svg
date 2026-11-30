@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="370" viewBox="0 0 780 370" role="img" aria-labelledby="title description">
+  <title id="title">An Istio sidecar call in Kubernetes</title>
+  <desc id="description">The istiod control plane configures the Envoy proxies in two pods. The AI Agent calls its local Envoy, which sends the request over mutual TLS to the destination Envoy. That Envoy forwards the request to the RAG Service. The response returns along the same path.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; text-anchor: middle; fill: #17283a; }
+    .title { font-size: 23px; font-weight: 700; }
+    .label { font-size: 16px; font-weight: 700; }
+    .detail { font-size: 14px; fill: #405267; }
+    .legend { text-anchor: start; }
+    .secure { fill: #145b44; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .plane { fill: #ede9fe; stroke: #b6a6dd; }
+    .pod { fill: #edf4fc; stroke: #95b8e2; }
+    .app { fill: #fff; stroke: #c7d5e4; }
+    .proxy { fill: #dbeafe; stroke: #95b8e2; }
+    .config { fill: none; stroke: #6d568a; stroke-width: 1.8; stroke-dasharray: 5 4; marker-end: url(#config); }
+    .traffic { fill: none; stroke: #37536b; stroke-width: 1.8; marker-end: url(#traffic); }
+    .mtls { fill: none; stroke: #23775b; stroke-width: 2.2; marker-end: url(#mtls); }
+  </style>
+  <defs>
+    <marker id="config" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#6d568a"/>
+    </marker>
+    <marker id="traffic" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#37536b"/>
+    </marker>
+    <marker id="mtls" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#23775b"/>
+    </marker>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="778" height="368" rx="16"/>
+  <text class="title" x="390" y="39">An Istio sidecar call in Kubernetes</text>
+  <rect class="plane" x="244" y="62" width="292" height="66" rx="11"/>
+  <text class="label" x="390" y="88">Istio control plane · istiod</text>
+  <text class="detail" x="390" y="110">Routing and security settings</text>
+
+  <rect class="pod" x="26" y="176" width="294" height="137" rx="12"/>
+  <rect class="pod" x="460" y="176" width="294" height="137" rx="12"/>
+  <text class="label" x="100" y="204">Pod A</text>
+  <text class="label" x="680" y="204">Pod B</text>
+
+  <path class="config" d="M350 128V151H253V219"/>
+  <path class="config" d="M430 128V151H527V219"/>
+
+  <rect class="app" x="42" y="224" width="126" height="66" rx="8"/>
+  <rect class="proxy" x="202" y="224" width="102" height="66" rx="8"/>
+  <rect class="proxy" x="476" y="224" width="102" height="66" rx="8"/>
+  <rect class="app" x="612" y="224" width="126" height="66" rx="8"/>
+  <text class="label" x="105" y="254">AI Agent</text>
+  <text class="detail" x="105" y="275">Application</text>
+  <text class="label" x="253" y="254">Envoy</text>
+  <text class="detail" x="253" y="275">Sidecar</text>
+  <text class="label" x="527" y="254">Envoy</text>
+  <text class="detail" x="527" y="275">Sidecar</text>
+  <text class="label" x="675" y="254">RAG Service</text>
+  <text class="detail" x="675" y="275">Application</text>
+
+  <text class="label secure" x="390" y="231">mTLS</text>
+  <path class="traffic" d="M170 248H198"/>
+  <path class="mtls" d="M306 248H472"/>
+  <path class="traffic" d="M580 248H608"/>
+  <path class="traffic" d="M610 269H582"/>
+  <path class="mtls" d="M474 269H308"/>
+  <path class="traffic" d="M200 269H172"/>
+
+  <path class="config" d="M114 341H151"/>
+  <text class="detail legend" x="164" y="346">Proxy configuration</text>
+  <path class="traffic" d="M422 341H459"/>
+  <text class="detail legend" x="472" y="346">Request and response</text>
+</svg>

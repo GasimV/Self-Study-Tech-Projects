@@ -33,6 +33,8 @@
 !assets/distributed-logging-pipeline.svg
 !assets/distributed-trace-waterfall.svg
 !assets/api-dmz-trust-boundaries.svg
+!assets/service-mesh-proxy-map.svg
+!assets/istio-sidecar-request-flow.svg
 !assets/production-feedback-loop.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
