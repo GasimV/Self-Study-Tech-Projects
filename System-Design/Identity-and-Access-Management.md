@@ -299,11 +299,21 @@ For this learning example, a support agent may request a refund of **up to $50**
 
 These approaches can combine: a role allows a type of action, while attributes or an ACL restrict the affected resources. See [NIST RBAC material](https://csrc.nist.gov/projects/role-based-access-control) and [ABAC guidance](https://csrc.nist.gov/pubs/sp/800/162/upd2/final).
 
+In the refund workflow, three roles give employees different permissions.
+
+| Role | What the employee can do |
+| --- | --- |
+| **Support agent** | Request a refund of up to $50 for an eligible order assigned to them. |
+| **Refund approver** | Approve eligible refund requests submitted by other employees. |
+| **Auditor** | Read audit records within their granted access. |
+
 ### Enforcing Access to Real Resources
 
 The service handling Sarah's refund must validate her authority and the order's eligibility, amount, assignment, and tenant or restaurant boundary where applicable. A valid token and a broad role alone are insufficient. Do not trust an order identifier, group name, or tenant supplied in request parameters without validating the relationship.
 
 The organization may map directory group `support-employees` to application role `support-agent`. Define the mapping's owner and propagation behavior, and remove it when no longer appropriate.
+
+In this example, Sarah gets the `support-agent` role through that mapping. The role permits her to request a refund, and the service checks the order and amount. The service denies requests for orders outside her assignment, even when the amount is within her limit.
 
 Apply **least privilege**: give Sarah the access required for her duties, deny operations without a valid grant, and enforce relevant permissions on each protected operation. A gateway can validate credentials or coarse scopes; services still enforce resource-level and business rules. Central policy evaluation is possible, with enforcement at the protected action. See [OWASP authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) and [gateway capabilities](Distributed-Systems-Building-Blocks.md#features-and-capabilities).
 
@@ -588,6 +598,7 @@ Then explain why a restaurant's accounting integration needs delegated API acces
 
 ## Related Notes
 
+- [API authentication and authorization for an evidence request](API-Design-Microservices-Security-and-Observability.md#authentication-and-authorization)
 - [System design and related engineering disciplines](Understanding-System-Design.md#system-design-and-related-engineering-disciplines)
 - [Application gateway capabilities and AuthN/AuthZ](Distributed-Systems-Building-Blocks.md#features-and-capabilities)
 - [TLS, certificate authorities, and connection verification](Distributed-Systems-Building-Blocks.md#certificate-issuance-vs-connection-verification)

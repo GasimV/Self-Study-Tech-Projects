@@ -694,6 +694,8 @@ An access token can be opaque or a JWT. Use maintained validation libraries, ver
 | **OAuth scopes** | What has this client been granted? | An `album:read` scope limits the client. Support also checks the agent’s access to the order. |
 | **Access control list (ACL)** | Which principals have which rights on this resource? | The case album grants read access to its assigned review group. |
 
+**From sign-in to API access.** Sarah signs in through Keycloak, which can use LDAP to look up her directory account and group memberships. When she opens another integrated app, she can reuse her sign-in session through SSO if policy allows it. When she requests the evidence for order #481, the Support API checks whether her role permits reading evidence and whether she has access to that order. [LDAP and directory records](Identity-and-Access-Management.md#what-a-directory-contains) · [SSO and federation](Identity-and-Access-Management.md#sso-and-federation) · [Mapping directory groups to application roles](Identity-and-Access-Management.md#enforcing-access-to-real-resources)
+
 A gateway can return `401` for an invalid credential. Support still checks the particular order and can return `403` even for a valid identity. For a bank, a customer can read an account they own, a teller can process permitted requests, and a security administrator can manage policies. This is **separation of duties**. Review access regularly, revoke unneeded privileges, and audit the decision. See the existing [IAM walkthrough](Identity-and-Access-Management.md#authorization-in-practice) for user lifecycle, access enforcement, OAuth delegation, and workload identities.
 
 ### Encryption and Data Protection
