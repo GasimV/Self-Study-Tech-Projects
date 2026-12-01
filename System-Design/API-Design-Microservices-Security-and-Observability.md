@@ -27,6 +27,7 @@
   - [Security Foundations and OWASP](#security-foundations-and-owasp)
   - [Authentication and Authorization](#authentication-and-authorization)
     - [Choose Access Controls by Requirement](#choose-access-controls-by-requirement)
+    - [Implementing the Access Controls](#implementing-the-access-controls)
   - [Encryption and Data Protection](#encryption-and-data-protection)
   - [API and Browser Security](#api-and-browser-security)
   - [Database Security](#database-security)
@@ -713,6 +714,21 @@ A gateway can return `401` for an invalid credential. Support still checks the p
 | Limit an integration to reading albums | **AuthZ:** Require an OAuth scope such as `album:read` and check access to the specific order. |
 
 **Sarah's evidence request.** SSO lets Sarah reuse her Keycloak sign-in session. RBAC gives the Support Reviewer role permission to read evidence. ABAC checks whether the order is in Sarah's assigned region. The API requires both authorization checks to pass. [SSO and federation](Identity-and-Access-Management.md#sso-and-federation) · [IAM authorization examples](Identity-and-Access-Management.md#rbac-abac-and-acls-compared) · [TLS and mTLS](Distributed-Systems-Building-Blocks.md#tls-vs-mtls-who-authenticates-whom)
+
+#### Implementing the Access Controls
+
+Once you choose a control, name the component that enforces it. The following examples use Keycloak, Istio, and a Java API to show what the delivery team would configure or write.
+
+| Design choice | Example technology | What the delivery team implements |
+| --- | --- | --- |
+| **Employee SSO with MFA** | Keycloak + OIDC | Register the app and set the MFA policy in Keycloak. The app uses an OIDC library to handle sign-in and establish a local session. [OIDC login walkthrough](Identity-and-Access-Management.md#oidc-login-walkthrough) · [Keycloak guide](https://www.keycloak.org/docs/latest/server_admin/index.html) |
+| **Service identity with mTLS** | Istio + Envoy | Configure Istio to require mTLS on the internal service. The proxies verify workload certificates on the connection. [Istio sidecar walkthrough](#worked-example-istio-sidecars-in-kubernetes) · [Istio security](https://istio.io/latest/docs/concepts/security/) |
+| **RBAC** | Java + Spring Security | Map the trusted reviewer role claim to the Spring authority `ROLE_SUPPORT_REVIEWER`. Use `hasRole('SUPPORT_REVIEWER')` in the evidence operation's authorization rule. [Spring method security](https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html) |
+| **ABAC** | Application policy code | Look up the reviewer's assigned region and the order's region from trusted data. Check that the two regions match. |
+| **ACL** | PostgreSQL + application code | Store case-specific read grants for users or groups. The API looks up whether the caller or one of their groups has a read grant for that case. |
+| **OAuth scopes** | Spring Security resource server | Validate the JWT access token, including its issuer and audience. Require `hasAuthority('SCOPE_album:read')` and check access to the specific order. [Spring JWT validation](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html) |
+
+> **Architect's handoff.** A support reviewer can read evidence for orders in their assigned region. For an authenticated caller, test that a reviewer assigned to the matching region is allowed, a reviewer assigned to another region is denied, and a caller assigned to the matching region without the reviewer role is denied. The team can implement the same rule with ASP.NET Core authorization policies in C# or security dependencies in Python with FastAPI. [ASP.NET Core authorization](https://learn.microsoft.com/en-us/aspnet/core/security/authorization/policies) · [FastAPI security dependencies](https://fastapi.tiangolo.com/advanced/security/oauth2-scopes/)
 
 ### Encryption and Data Protection
 
