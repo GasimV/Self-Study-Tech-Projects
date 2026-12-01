@@ -358,6 +358,13 @@ When the deadline expires, the caller can see `DEADLINE_EXCEEDED`. When the RPC 
 | [`grpcui`](https://github.com/fullstorydev/grpcui) | Open a browser form generated from the service definition and call methods interactively. |
 | [`grpcdebug`](https://grpc.io/docs/guides/debugging/) | Inspect channel statistics and diagnose connection or routing problems when the relevant gRPC diagnostic services are enabled. |
 
+**Which tool is like Swagger UI?** For browsing an API and trying calls in a browser, **`grpcui` is the closest counterpart**. It reads the gRPC service definition from `.proto` files or discovers it through server reflection when enabled. [OpenAPI and Swagger](#designing-the-contract-with-openapi-and-swagger) · [grpcui documentation](https://github.com/fullstorydev/grpcui)
+
+| Role | REST over HTTP | gRPC |
+| --- | --- | --- |
+| API contract | OpenAPI document | `.proto` file |
+| Interactive browser tool | Swagger UI | `grpcui` |
+
 To test the album call in `grpcurl` or Postman, use the `GetAlbum` method on `EvidenceService` and enter `{"id":"alb-481"}`. The tool encodes that input as binary Protobuf and displays the decoded reply. A successful call returns an `Album` and gRPC status `OK`. Supply the `.proto` file or use **server reflection**, which lets the server share its service and message definitions with the tool when enabled. [grpcurl schema support](https://github.com/fullstorydev/grpcurl) · [Postman service definitions](https://learning.postman.com/docs/use/send-requests/protocols/grpc/grpc-request-interface/)
 
 ### One Album, Three API Designs
