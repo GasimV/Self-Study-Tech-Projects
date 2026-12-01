@@ -9,6 +9,7 @@
   - [GraphQL and Field Selection](#graphql-and-field-selection)
   - [gRPC and Typed Remote Calls](#grpc-and-typed-remote-calls)
     - [Follow One gRPC Call](#follow-one-grpc-call)
+    - [Testing and Debugging gRPC](#testing-and-debugging-grpc)
   - [One Album, Three API Designs](#one-album-three-api-designs)
   - [How to Choose an API Style](#how-to-choose-an-api-style)
 - [Architecture, Gateways, and Service Communication](#architecture-gateways-and-service-communication)
@@ -348,6 +349,17 @@ sequenceDiagram
 
 When the deadline expires, the caller can see `DEADLINE_EXCEEDED`. When the RPC is cancelled, the handler should stop its local and downstream work where possible. If a write times out, the server may already have committed it. Retry a write only under an idempotency contract that makes repeated attempts safe. [gRPC cancellation](https://grpc.io/docs/guides/cancellation/) · [Refund-review retry example](Distributed-Messaging-and-Event-Driven-Architecture.md#worked-design-refund-review-for-order-481)
 
+#### Testing and Debugging gRPC
+
+| Tool | Use it to |
+| --- | --- |
+| [`grpcurl`](https://github.com/fullstorydev/grpcurl) | Invoke a gRPC method from the terminal, enter the request as JSON, and read the decoded response. |
+| [Postman](https://learning.postman.com/docs/use/send-requests/protocols/grpc/grpc-request-interface/) | Send gRPC requests in a graphical interface and inspect replies, gRPC status codes, and metadata. |
+| [`grpcui`](https://github.com/fullstorydev/grpcui) | Open a browser form generated from the service definition and call methods interactively. |
+| [`grpcdebug`](https://grpc.io/docs/guides/debugging/) | Inspect channel statistics and diagnose connection or routing problems when the relevant gRPC diagnostic services are enabled. |
+
+To test the album call in `grpcurl` or Postman, use the `GetAlbum` method on `EvidenceService` and enter `{"id":"alb-481"}`. The tool encodes that input as binary Protobuf and displays the decoded reply. A successful call returns an `Album` and gRPC status `OK`. Supply the `.proto` file or use **server reflection**, which lets the server share its service and message definitions with the tool when enabled. [grpcurl schema support](https://github.com/fullstorydev/grpcurl) · [Postman service definitions](https://learning.postman.com/docs/use/send-requests/protocols/grpc/grpc-request-interface/)
+
 ### One Album, Three API Designs
 
 ![The same album can be retrieved as REST resources, as a GraphQL field selection, or as a typed gRPC GetAlbum call. All three show two evidence assets and their comments.](assets/api-styles-album-comparison.svg)
@@ -388,7 +400,7 @@ query EvidenceAlbum {
 | --- | --- | --- | --- |
 | **What does the caller specify?** | Resource and HTTP method | Operation and selected fields | Named typed method and request |
 | **Common representation** | JSON is common. HTTP supports other formats. | JSON responses over HTTP are common. | Protobuf binary is the usual encoding. |
-| **Browser and tooling** | Native HTTP, cURL, Postman | Native HTTP for queries and mutations, plus schema tooling | Compatible gRPC-Web path for browsers and generated clients for services |
+| **Browser and tooling** | Native HTTP, cURL, Postman | Native HTTP for queries and mutations, plus schema tooling | gRPC-Web for browsers, generated clients for services, and [gRPC-aware test tools](#testing-and-debugging-grpc) |
 | **Caching** | Resource responses can use HTTP cache rules | Often varies by selection, variables, and identity | Commonly handled by application or proxy policy |
 | **Streaming** | An HTTP design can expose a stream, for example server-sent events. | Subscriptions can deliver ongoing updates. | The four RPC shapes have explicit stream contracts. |
 | **Good fit to evaluate** | Public APIs, CRUD, admin views, broad compatibility | Complex UI views and client-selected data | Typed service APIs and streaming calls |
