@@ -297,6 +297,8 @@ For this learning example, a support agent may request a refund of **up to $50**
 | **Attribute-Based Access Control (ABAC)** | Evaluate subject, resource, action, and environment attributes | Check Sarah's assigned region, the order's region, and relevant device policy. | Contextual, but depends on reliable attributes and clear evaluation. |
 | **Access Control List (ACL)** | A resource lists permitted subjects/groups and actions | Investigation C lists Sarah's support group as readers. | Direct resource control; many lists can become difficult to maintain. |
 
+**How ABAC applies to individual requests.** One ABAC rule can cover all support reviewers. When a reviewer requests evidence, the service checks whether their assigned region matches the order's region. Two reviewers with the same role can get different results for the same order. For a direct grant that names Sarah or a group, an ACL can record who may read that specific case.
+
 These approaches can combine: a role allows a type of action, while attributes or an ACL restrict the affected resources. See [NIST RBAC material](https://csrc.nist.gov/projects/role-based-access-control) and [ABAC guidance](https://csrc.nist.gov/pubs/sp/800/162/upd2/final).
 
 In the refund workflow, three roles give employees different permissions.

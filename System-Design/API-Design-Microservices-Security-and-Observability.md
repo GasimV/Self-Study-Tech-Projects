@@ -26,6 +26,7 @@
 - [Security Across the Request Path](#security-across-the-request-path)
   - [Security Foundations and OWASP](#security-foundations-and-owasp)
   - [Authentication and Authorization](#authentication-and-authorization)
+    - [Choose Access Controls by Requirement](#choose-access-controls-by-requirement)
   - [Encryption and Data Protection](#encryption-and-data-protection)
   - [API and Browser Security](#api-and-browser-security)
   - [Database Security](#database-security)
@@ -697,6 +698,21 @@ An access token can be opaque or a JWT. Use maintained validation libraries, ver
 **From sign-in to API access.** Sarah signs in through Keycloak, which can use LDAP to look up her directory account and group memberships. When she opens another integrated app, she can reuse her sign-in session through SSO if policy allows it. When she requests the evidence for order #481, the Support API checks whether her role permits reading evidence and whether she has access to that order. [LDAP and directory records](Identity-and-Access-Management.md#what-a-directory-contains) · [SSO and federation](Identity-and-Access-Management.md#sso-and-federation) · [Mapping directory groups to application roles](Identity-and-Access-Management.md#enforcing-access-to-real-resources)
 
 A gateway can return `401` for an invalid credential. Support still checks the particular order and can return `403` even for a valid identity. For a bank, a customer can read an account they own, a teller can process permitted requests, and a security administrator can manage policies. This is **separation of duties**. Review access regularly, revoke unneeded privileges, and audit the decision. See the existing [IAM walkthrough](Identity-and-Access-Management.md#authorization-in-practice) for user lifecycle, access enforcement, OAuth delegation, and workload identities.
+
+#### Choose Access Controls by Requirement
+
+**Authentication (AuthN)** verifies the caller's identity. **Authorization (AuthZ)** decides what that caller may do. A single request can require several of these controls.
+
+| Requirement | Control to evaluate |
+| --- | --- |
+| Employees sign in across company apps | **AuthN:** Use OIDC or SAML through the identity provider for single sign-on (SSO), with MFA as required. |
+| Verify which service is calling an internal API | **AuthN:** Use workload identity with mutual TLS (mTLS). |
+| Give employees with the same job the same basic permissions | **AuthZ:** Use RBAC to assign permissions through a role. |
+| Decide access based on the order's region or the caller's device | **AuthZ:** Use ABAC to evaluate those attributes against a rule. |
+| Share one case with specific people or groups | **AuthZ:** Use an ACL to record the grants for that case. |
+| Limit an integration to reading albums | **AuthZ:** Require an OAuth scope such as `album:read` and check access to the specific order. |
+
+**Sarah's evidence request.** SSO lets Sarah reuse her Keycloak sign-in session. RBAC gives the Support Reviewer role permission to read evidence. ABAC checks whether the order is in Sarah's assigned region. The API requires both authorization checks to pass. [SSO and federation](Identity-and-Access-Management.md#sso-and-federation) · [IAM authorization examples](Identity-and-Access-Management.md#rbac-abac-and-acls-compared) · [TLS and mTLS](Distributed-Systems-Building-Blocks.md#tls-vs-mtls-who-authenticates-whom)
 
 ### Encryption and Data Protection
 
