@@ -280,16 +280,20 @@ For order 481, a worker can save a case and crash before acknowledging the comma
 
 After the live status check, the shopper asks the assistant to hand the issue to support. The app saves the review request and a **transactional outbox** record in one local database transaction. The outbox is a table of messages to publish. The app can now say **“Review request received”** and return a tracking ID, even if the broker is temporarily unavailable. [Transactional outbox pattern](https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html)
 
+**Accept and track the review.** In this illustrative API, the caller sends `POST /api/v1/orders/481/refund-reviews`. After the request and outbox transaction commits, the store returns `202 Accepted` with `Location: /api/v1/orders/481/refund-reviews/req-481-1`. The caller can later `GET` that URL to check the status. It can show `pending` while the review is waiting to open, then show that the case has opened once that outcome is available. Refund approval is a later business step. The status endpoint checks the caller's access to the review. [HTTP 202](https://www.rfc-editor.org/rfc/rfc9110.html#name-202-accepted) · [Asynchronous request–reply](https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply)
+
 ```mermaid
 sequenceDiagram
+    participant C as Caller
     participant A as Store app
     participant D as App database
     participant R as Outbox relay
     participant Q as Review queue
     participant W as Review worker
+    C->>A: Request refund review
     A->>D: Commit request and outbox row
     D-->>A: Commit succeeds
-    Note over A: Return tracking ID
+    A-->>C: 202 Accepted with status URL
     R->>D: Read unpublished row
     R->>Q: Publish command
     Q-->>R: Confirm publication
@@ -321,7 +325,11 @@ An illustrative command envelope:
 
 **Serialization** turns the producer’s in-memory command into bytes it can send. Here the relay encodes the `CreateRefundReview` envelope as UTF-8 JSON. **Deserialization** turns those bytes back into a command the worker can use. The worker parses the JSON, verifies that it supports schema version 1, and checks that the command has all required fields before opening the case.
 
+**Choose a format and a compatibility policy.** JSON is readable text and can be validated against an agreed schema. Protobuf uses numbered fields in its binary encoding, so preserve field numbers and reserve those you remove. An Avro decoder uses the writer's schema for the encoded data and applies schema resolution when the reader expects a different schema. For any format, test that the producer and consumer versions that can overlap during a rollout can exchange messages successfully. [Protobuf schema evolution](https://protobuf.dev/programming-guides/proto3/#updating) · [Avro schema resolution](https://avro.apache.org/docs/1.12.0/specification/#schema-resolution)
+
 The `messageId` identifies the envelope, the `correlationId` follows the work across services, and the `reviewRequestId` identifies the business operation across retries. A new event such as `RefundReviewOpened` has its own message ID and can carry the same correlation and review-request IDs. Validate schemas and keep only the information each consumer needs.
+
+In a broker-based request–reply design, the requester can provide a reply destination and match the worker's reply using a correlation ID. The HTTP status lookup above uses the review request ID to find the work. [RabbitMQ request–reply](https://www.rabbitmq.com/tutorials/tutorial-six-ruby) · [Interaction choice guide](API-Design-Microservices-Security-and-Observability.md#choose-an-interaction-style)
 
 | Failure | What happens in this design |
 | --- | --- |

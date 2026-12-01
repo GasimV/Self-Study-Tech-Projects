@@ -8,6 +8,7 @@
     - [Designing the Contract with OpenAPI and Swagger](#designing-the-contract-with-openapi-and-swagger)
   - [GraphQL and Field Selection](#graphql-and-field-selection)
   - [gRPC and Typed Remote Calls](#grpc-and-typed-remote-calls)
+    - [Follow One gRPC Call](#follow-one-grpc-call)
   - [One Album, Three API Designs](#one-album-three-api-designs)
   - [How to Choose an API Style](#how-to-choose-an-api-style)
 - [Architecture, Gateways, and Service Communication](#architecture-gateways-and-service-communication)
@@ -19,6 +20,7 @@
     - [How to Choose a Mesh or Proxy](#how-to-choose-a-mesh-or-proxy)
     - [How to Validate a Mesh Choice](#how-to-validate-a-mesh-choice)
   - [Synchronous and Asynchronous Communication](#synchronous-and-asynchronous-communication)
+    - [Choose an Interaction Style](#choose-an-interaction-style)
 - [Rate Limiting and Throttling](#rate-limiting-and-throttling)
 - [Security Across the Request Path](#security-across-the-request-path)
   - [Security Foundations and OWASP](#security-foundations-and-owasp)
@@ -319,6 +321,31 @@ For example, the Support Service creates a `GetAlbumRequest` with ID `alb-481` a
 
 HTTP/2 can multiplex calls on a connection. Protobuf gives a compact typed encoding. End-to-end latency still depends on payloads, the contract shape, processing, connections, and infrastructure. Configure deadlines, cancellation, TLS and call credentials as needed, and use a compatible load-balancing setup. Generated types help polyglot teams, such as a Java service calling a Node.js service, while binary payloads and contract rollout add debugging and tooling work. Browsers usually use **gRPC-Web** through compatible infrastructure, with streaming capabilities that depend on the client and transport. Typed internal services and some interactive or device workloads are common fits. [gRPC core concepts](https://grpc.io/docs/what-is-grpc/core-concepts/) · [gRPC-Web](https://github.com/grpc/grpc-web) · [Protobuf schema evolution](https://protobuf.dev/programming-guides/proto3/#updating)
 
+#### Follow One gRPC Call
+
+The Support Service calls `GetAlbum` for `alb-481` using a stub attached to a **channel**. A channel is the reusable client-side connection abstraction for a service target. The gRPC runtime resolves the target as needed and uses the configured load-balancing policy to pick an endpoint. It can reuse an existing connection and multiplex concurrent calls on it. Each attempt in native gRPC uses an HTTP/2 stream. [gRPC lifecycle](https://grpc.io/docs/what-is-grpc/core-concepts/) · [gRPC service configuration](https://grpc.io/docs/guides/service-config/)
+
+```mermaid
+sequenceDiagram
+    participant S as Support app
+    participant G as Generated stub
+    participant C as gRPC channel
+    participant E as Evidence handler
+    S->>G: GetAlbum for alb-481
+    G->>C: Start RPC with typed request
+    Note over C: Resolve as needed and select endpoint
+    C->>E: Send request on HTTP/2 stream
+    E-->>C: Album response and OK status
+    C-->>G: Decode response and report status
+    G-->>S: Return typed Album
+```
+
+**Interceptors** are hooks that run around RPCs on the client or server. For example, a client interceptor can attach trace context and a server interceptor can record the call's latency and status. [gRPC interceptors](https://grpc.io/docs/guides/interceptors/) · [Distributed tracing](#distributed-tracing)
+
+**Deadline and retry example.** Suppose the incoming request has a **250 ms** budget. If Support spends **60 ms** before calling Evidence, at most **190 ms** remains. Pass the remaining budget to Evidence, leaving room for any work Support still needs to do. A retry of `GetAlbum` may be appropriate after a transient failure if the retry policy allows it and enough time remains. Waiting, backoff, and all attempts use the same budget. [gRPC deadlines](https://grpc.io/docs/guides/deadlines/) · [gRPC retries](https://grpc.io/docs/guides/retry/)
+
+When the deadline expires, the caller can see `DEADLINE_EXCEEDED`. When the RPC is cancelled, the handler should stop its local and downstream work where possible. If a write times out, the server may already have committed it. Retry a write only under an idempotency contract that makes repeated attempts safe. [gRPC cancellation](https://grpc.io/docs/guides/cancellation/) · [Refund-review retry example](Distributed-Messaging-and-Event-Driven-Architecture.md#worked-design-refund-review-for-order-481)
+
 ### One Album, Three API Designs
 
 ![The same album can be retrieved as REST resources, as a GraphQL field selection, or as a typed gRPC GetAlbum call. All three show two evidence assets and their comments.](assets/api-styles-album-comparison.svg)
@@ -369,6 +396,8 @@ REST and GraphQL can use HTTP/1.1, HTTP/2, or HTTP/3 where supported by the stac
 > **Count the work done for the screen, including backend calls. An API style alone cannot predict request count, payload size, or latency.**
 
 ### How to Choose an API Style
+
+First decide whether the caller needs the result now, can check it later, or is informing other services. See the [interaction choice guide](#choose-an-interaction-style).
 
 Choose for each caller and boundary. For **synchronous service-to-service calls**, evaluate **gRPC first** when your team controls both ends and needs a shared typed RPC contract, generated stubs across languages, or streaming. Check client and proxy support before choosing it. REST clients can also be generated from an OpenAPI contract. [gRPC core concepts](https://grpc.io/docs/what-is-grpc/core-concepts/) · [OpenAPI Specification](https://spec.openapis.org/oas/v3.1.1.html#introduction)
 
@@ -552,6 +581,20 @@ Use **timeouts** to bound waiting, **retry budgets** with backoff and jitter to 
 - **Event sourcing.** Use retained domain events as the authoritative history for reconstructing state. A subscription or analytics event stream can also be used with a database that holds current state. [Event sourcing and CQRS](Distributed-Messaging-and-Event-Driven-Architecture.md#cqrs-and-event-sourcing)
 
 > **Waiting for a reply is a user-experience decision. Durability, retries, and safe repeat processing are system-design decisions.**
+
+#### Choose an Interaction Style
+
+Ask when the caller needs the result, how many services should act, and whether the caller expects a business reply. A business reply reports the result of the work. An acknowledgment can simply confirm that the work was accepted.
+
+| Caller need | Services involved | Interaction | Example |
+| --- | --- | --- | --- |
+| Continue after receiving the result or an error | One service answers | **Immediate request–reply** | Support reads the evidence album before completing the page response. |
+| Continue now and check the result later | One service handles the work | **Deferred request–reply** | The store accepts a refund-review request and gives the shopper a status link. |
+| Hand off a task without expecting a business reply | One logical consumer handles each task | **One-way command** | A worker generates a thumbnail and acknowledges processing to the broker. |
+| Inform independent services about a change | Multiple subscribers may act | **Publish/subscribe** | Notification and Reporting react to `RefundReviewOpened`. |
+| Combine replies from multiple services | Multiple responders send results | **Scatter–gather** | Ask several carriers for quotes and compare the replies received before a deadline. Define how to handle missing replies. |
+
+A nonblocking gRPC client can do other work while the RPC is in flight and still need its result to finish the workflow. An HTTP endpoint can return `202 Accepted` while a worker finishes the business operation later. A caller that sends through a broker and waits for a reply still depends on that reply. Use the interaction requirement to guide the [API style choice](#how-to-choose-an-api-style). [Asynchronous request–reply](https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply) · [Scatter–gather](https://www.enterpriseintegrationpatterns.com/patterns/messaging/BroadcastAggregate.html)
 
 ## Rate Limiting and Throttling
 
