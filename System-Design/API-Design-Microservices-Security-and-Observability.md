@@ -717,18 +717,80 @@ A gateway can return `401` for an invalid credential. Support still checks the p
 
 #### Implementing the Access Controls
 
-Once you choose a control, name the component that enforces it. The following examples use Keycloak, Istio, and a Java API to show what the delivery team would configure or write.
+> **Architect's handoff for order #481.** Employees sign in through the company identity provider and complete MFA when policy requires it. Support and Evidence authenticate each other using workload certificates over mTLS. Evidence accepts this call from the authorized Support workload. The Support API lets a support reviewer read evidence for orders in their assigned region. Restricted cases also require an explicit read grant for the user or one of their groups. A delegated integration needs the `album:read` scope and permission to access the specific order.
 
-| Design choice | Example technology | What the delivery team implements |
+**Acceptance checks.** Confirm that a new sign-in prompts for MFA when required and that an authorized, same-region reviewer can read an ordinary case. Verify that a wrong region, missing reviewer role, missing restricted-case grant, or missing integration scope blocks the relevant request. Check that Evidence rejects the call from an unauthorized workload.
+
+| Platform requirement | Choices | What the platform team configures |
 | --- | --- | --- |
-| **Employee SSO with MFA** | Keycloak + OIDC | Register the app and set the MFA policy in Keycloak. The app uses an OIDC library to handle sign-in and establish a local session. [OIDC login walkthrough](Identity-and-Access-Management.md#oidc-login-walkthrough) · [Keycloak guide](https://www.keycloak.org/docs/latest/server_admin/index.html) |
-| **Service identity with mTLS** | Istio + Envoy | Configure Istio to require mTLS on the internal service. The proxies verify workload certificates on the connection. [Istio sidecar walkthrough](#worked-example-istio-sidecars-in-kubernetes) · [Istio security](https://istio.io/latest/docs/concepts/security/) |
-| **RBAC** | Java + Spring Security | Map the trusted reviewer role claim to the Spring authority `ROLE_SUPPORT_REVIEWER`. Use `hasRole('SUPPORT_REVIEWER')` in the evidence operation's authorization rule. [Spring method security](https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html) |
-| **ABAC** | Application policy code | Look up the reviewer's assigned region and the order's region from trusted data. Check that the two regions match. |
-| **ACL** | PostgreSQL + application code | Store case-specific read grants for users or groups. The API looks up whether the caller or one of their groups has a read grant for that case. |
-| **OAuth scopes** | Spring Security resource server | Validate the JWT access token, including its issuer and audience. Require `hasAuthority('SCOPE_album:read')` and check access to the specific order. [Spring JWT validation](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html) |
+| **Employee SSO with MFA** | Keycloak, Microsoft Entra ID, or Okta as the identity provider | Register each app and configure MFA at the identity provider. Use OIDC for this example. Use SAML for an integrated app that requires it. [OIDC login walkthrough](Identity-and-Access-Management.md#oidc-login-walkthrough) · [Keycloak](https://www.keycloak.org/docs/latest/server_admin/index.html) · [Microsoft Entra SSO](https://learn.microsoft.com/en-us/entra/identity/enterprise-apps/understand-microsoft-sso-model) · [Okta sign-in policies](https://developer.okta.com/docs/guides/configure-signon-policy/main/) |
+| **Service identity with mTLS** | Istio with Envoy sidecars, Consul with Envoy, or Linkerd with Linkerd2-proxy | Enroll the workloads, configure trust and certificate renewal, and verify that mTLS applies to the Support → Evidence path. Set a service authorization policy that permits the expected Support identity. [Istio sidecar walkthrough](#worked-example-istio-sidecars-in-kubernetes) · [Istio security](https://istio.io/latest/docs/concepts/security/) · [Consul mesh walkthrough](Distributed-Systems-Building-Blocks.md#consul-service-discovery-and-service-mesh) · [Linkerd mTLS](https://linkerd.io/docs/features/automatic-mtls/) |
 
-> **Architect's handoff.** A support reviewer can read evidence for orders in their assigned region. For an authenticated caller, test that a reviewer assigned to the matching region is allowed, a reviewer assigned to another region is denied, and a caller assigned to the matching region without the reviewer role is denied. The team can implement the same rule with ASP.NET Core authorization policies in C# or security dependencies in Python with FastAPI. [ASP.NET Core authorization](https://learn.microsoft.com/en-us/aspnet/core/security/authorization/policies) · [FastAPI security dependencies](https://fastapi.tiangolo.com/advanced/security/oauth2-scopes/)
+The application team integrates sign-in and enforces access at the evidence operation. For case-specific grants, an application can use a shared relational design such as a PostgreSQL table of cases, users or groups, and permissions.
+
+| Application control | Example technology | Java with Spring Security | C# with ASP.NET Core | Python with FastAPI |
+| --- | --- | --- | --- | --- |
+| **OIDC sign-in** | OIDC client library | Use Spring Security OAuth2 Login. | Configure `AddOpenIdConnect` for the web app. | Use Authlib's Starlette integration to handle the OIDC callback and establish the app session. |
+| **RBAC** · What does the role allow? | Application security framework, such as Spring Security | Map the trusted reviewer role to `ROLE_SUPPORT_REVIEWER` and require `hasRole('SUPPORT_REVIEWER')`. | Check `IsInRole("SUPPORT_REVIEWER")` in the authorization policy. | Check the caller's verified roles in `require_evidence_access`. |
+| **ABAC** · Do the regions match? | Application policy code | Compare the reviewer's assigned region with the order's region in the service. | Compare the regions in the resource-based `ReadEvidence` policy. | Compare the regions in `require_evidence_access`. |
+| **ACL** · Who has a read grant? | PostgreSQL + application code | Query the case's read grants from an application repository. | Query case grants from the resource authorization handler. | Query case grants in the access dependency. |
+| **OAuth scope** | OAuth resource server library | Validate the access token as a resource server and require `hasAuthority('SCOPE_album:read')`. | Use `AddJwtBearer` for JWT access tokens and check for `album:read` among the token's scopes. | Use `Security(require_integration, scopes=["album:read"])` with a dependency that validates the token and checks the requested scopes. |
+
+For JWT access tokens, configure validation for the trusted issuer, expected audience, signature, and validity times. Apply the integration's order-access rule after the scope check. [Spring OIDC login](https://docs.spring.io/spring-security/reference/servlet/oauth2/login/index.html) · [Spring JWT validation](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html) · [ASP.NET Core OIDC](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-oidc-web-authentication) · [ASP.NET Core JWT authentication](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/configure-jwt-bearer-authentication) · [Authlib](https://docs.authlib.org/en/stable/oauth2/client/web/index.html) · [FastAPI scopes](https://fastapi.tiangolo.com/advanced/security/oauth2-scopes/)
+
+**One evidence-read rule in three languages.** These fragments show the employee role and region checks for an ordinary case. The API has authenticated the caller and resolved the order from the requested album ID. Load role and region information from validated claims or trusted application records. Run the checks before reading the evidence.
+
+**Java with Spring Security.** Enable method security and call this public service method from another bean through Spring's proxy. Resolve `reviewer` from the authenticated caller. [Spring method security](https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html)
+
+```java
+@PreAuthorize("hasRole('SUPPORT_REVIEWER')")
+public void requireEvidenceRead(Reviewer reviewer, Order order) {
+    String region = reviewer.assignedRegion();
+    if (region == null || region.isBlank() || !region.equals(order.region())) {
+        throw new AccessDeniedException("Evidence access denied");
+    }
+}
+```
+
+**C# with ASP.NET Core.** Register a policy that receives the loaded order as its resource. This example uses an `assigned_region` claim from the validated identity. [ASP.NET Core resource-based authorization](https://learn.microsoft.com/en-us/aspnet/core/security/authorization/resource-based)
+
+```csharp
+options.AddPolicy("ReadEvidence", policy => policy
+    .RequireAuthenticatedUser()
+    .RequireAssertion(context =>
+        context.User.IsInRole("SUPPORT_REVIEWER") &&
+        context.Resource is Order order &&
+        context.User.FindFirst("assigned_region")?.Value is string region &&
+        !string.IsNullOrWhiteSpace(region) &&
+        string.Equals(region, order.Region, StringComparison.Ordinal)));
+
+// In the authenticated endpoint, after loading the order.
+var decision = await authorizationService.AuthorizeAsync(User, order, "ReadEvidence");
+if (!decision.Succeeded)
+{
+    return Forbid();
+}
+```
+
+**Python with FastAPI.** Declare the access check as a dependency. The route can use an `order: Annotated[Order, Depends(require_evidence_access)]` parameter to receive the authorized order. [FastAPI dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/)
+
+```python
+def require_evidence_access(
+    reviewer: Annotated[Reviewer, Depends(get_verified_reviewer)],
+    order: Annotated[Order, Depends(load_order_for_album)],
+) -> Order:
+    region = reviewer.assigned_region
+    if (
+        "SUPPORT_REVIEWER" not in reviewer.roles
+        or not region
+        or not region.strip()
+        or region != order.region
+    ):
+        raise HTTPException(status_code=403)
+    return order
+```
+
+The handoff is **language-agnostic**. The same policy and acceptance checks apply in Java, C#, Python, Go, TypeScript, or another stack.
 
 ### Encryption and Data Protection
 
