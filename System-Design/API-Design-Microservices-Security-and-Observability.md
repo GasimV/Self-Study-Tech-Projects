@@ -9,6 +9,7 @@
   - [GraphQL and Field Selection](#graphql-and-field-selection)
   - [gRPC and Typed Remote Calls](#grpc-and-typed-remote-calls)
   - [One Album, Three API Designs](#one-album-three-api-designs)
+  - [How to Choose an API Style](#how-to-choose-an-api-style)
 - [Architecture, Gateways, and Service Communication](#architecture-gateways-and-service-communication)
   - [Monoliths, Microservices, and Serverless](#monoliths-microservices-and-serverless)
   - [API Gateway](#api-gateway)
@@ -305,6 +306,10 @@ message Comment {
 }
 ```
 
+**What is a generated client?** It is code that a tool creates from an API contract so the calling application can use the API. Here, the Protobuf compiler and gRPC plugin use the `.proto` file to generate the message types and a client **stub**, a local object with methods for calling the remote service. [gRPC core concepts](https://grpc.io/docs/what-is-grpc/core-concepts/)
+
+For example, the Support Service creates a `GetAlbumRequest` with ID `alb-481` and calls the stub method for `GetAlbum`. The stub and gRPC runtime encode and send the request to Evidence and decode the reply as an `Album`. The Support application's own code decides when to call, which album to request, and what to do if the call times out. The Evidence application implements the server handler. [gRPC core concepts](https://grpc.io/docs/what-is-grpc/core-concepts/)
+
 | Call shape | What flows | Example |
 | --- | --- | --- |
 | **Unary** | One request and one response | Get the evidence album |
@@ -362,6 +367,18 @@ query EvidenceAlbum {
 REST and GraphQL can use HTTP/1.1, HTTP/2, or HTTP/3 where supported by the stack. Standard native gRPC uses HTTP/2. Compare the application contracts separately from the transport and its version.
 
 > **Count the work done for the screen, including backend calls. An API style alone cannot predict request count, payload size, or latency.**
+
+### How to Choose an API Style
+
+Choose for each caller and boundary. For **synchronous service-to-service calls**, evaluate **gRPC first** when your team controls both ends and needs a shared typed RPC contract, generated stubs across languages, or streaming. Check client and proxy support before choosing it. REST clients can also be generated from an OpenAPI contract. [gRPC core concepts](https://grpc.io/docs/what-is-grpc/core-concepts/) · [OpenAPI Specification](https://spec.openapis.org/oas/v3.1.1.html#introduction)
+
+| Requirement | Evaluate first | Why it fits | What to verify |
+| --- | --- | --- | --- |
+| Public resource API, broad client compatibility, or cacheable reads | **REST** | Standard HTTP methods, status codes, and cache controls | Test client and intermediary support. Verify which responses may be cached and whether a shared cache may reuse them across users. |
+| Web or mobile screens need different fields from related data | **GraphQL** | Clients select the fields they need from a shared schema | Check field-level authorization, resolver work and batching, and latency for representative queries. |
+| Internal services need a typed RPC contract with generated stubs or typed streaming | **gRPC** | A shared service definition gives callers typed methods and messages, with explicit streaming contracts | Verify client and proxy support, mixed-version compatibility, and deadline and latency behavior under load. |
+
+**Worked choice for order #481.** The browser needs a predictable album view with broad client support, so expose a **REST** album resource. Support and Evidence are under the same team's control and share the typed `GetAlbum` contract, so use **gRPC** for that internal call. Verify the browser's access checks and cache policy, then test the RPC through the production-style proxy with a deadline and mixed client/server versions. If web and mobile screens later need substantially different fields from the album and related data, evaluate **GraphQL** for the client-facing boundary and measure the resolver workload. [HTTP Caching](https://www.rfc-editor.org/rfc/rfc9111.html) · [GraphQL field selection](https://graphql.org/learn/queries/) · [Protobuf schema evolution](https://protobuf.dev/programming-guides/proto3/#updating)
 
 ## Architecture, Gateways, and Service Communication
 
