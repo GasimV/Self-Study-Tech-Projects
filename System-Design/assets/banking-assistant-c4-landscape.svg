@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="568" viewBox="0 0 880 568" role="img" aria-labelledby="title description">
+  <title id="title">C4 System Landscape for digital banking</title>
+  <desc id="description">The banking customer uses the new AI Banking Assistant and existing Internet Banking. Both channels use Core Banking for account information and Identity Management for sign-in. The assistant opens cases in the purchased CRM system, and bank support staff manage them there.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; fill: #18283a; text-anchor: middle; }
+    .title { font-size: 24px; font-weight: 700; }
+    .scope-label { font-size: 16px; font-weight: 650; fill: #43546a; }
+    .name { font-size: 16px; font-weight: 700; }
+    .detail { font-size: 13px; }
+    .edge-label { font-size: 14px; }
+    .type { font-size: 12px; fill: #43546a; }
+    .start { text-anchor: start; }
+    .end { text-anchor: end; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .scope { fill: #fff; stroke: #879bb0; stroke-width: 1.5; stroke-dasharray: 6 5; }
+    .person { fill: #e7f6f1; stroke: #6ca791; }
+    .system { fill: #eaf0f9; stroke: #89a6cc; }
+    .edge { fill: none; stroke: #53657a; stroke-width: 1.7; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#53657a"/>
+    </marker>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="878" height="566" rx="15"/>
+  <text class="title" x="440" y="38">C4 System Landscape</text>
+  <rect class="scope" x="16" y="180" width="848" height="372" rx="12"/>
+  <text class="scope-label" x="440" y="205">Bank’s digital banking area</text>
+
+  <path id="customer-to-assistant" class="edge" d="M376 136V165H126V230"/>
+  <path id="customer-to-internet-banking" class="edge" d="M504 136V165H754V230"/>
+  <text class="edge-label" x="241" y="155">Asks banking questions</text>
+  <text class="edge-label" x="637" y="155">Uses online banking</text>
+
+  <path id="assistant-to-core" class="edge" d="M225 254H339"/>
+  <path id="internet-banking-to-core" class="edge" d="M655 254H541"/>
+  <text class="edge-label" x="282" y="232">Reads balances</text>
+  <text class="edge-label" x="282" y="248">and fee details</text>
+  <text class="edge-label" x="598" y="232">Reads account</text>
+  <text class="edge-label" x="598" y="248">data</text>
+
+  <path id="assistant-to-identity" class="edge" d="M225 283H280V381H339"/>
+  <path id="internet-banking-to-identity" class="edge" d="M655 283H600V381H541"/>
+  <text class="edge-label end" x="268" y="340">Uses for sign-in</text>
+  <text class="edge-label start" x="612" y="340">Uses for sign-in</text>
+
+  <path id="assistant-to-crm" class="edge" d="M126 310V449"/>
+  <text class="edge-label start" x="139" y="405">Opens a support case</text>
+  <path id="staff-to-crm" class="edge" d="M339 489H225"/>
+  <text class="edge-label" x="282" y="479">Manages cases</text>
+
+  <g id="customer">
+    <rect class="person" x="326" y="70" width="228" height="66" rx="9"/>
+    <text class="name" x="440" y="98">Banking Customer</text>
+    <text class="type" x="440" y="120">Person</text>
+  </g>
+  <g id="assistant">
+    <rect class="system" x="27" y="230" width="198" height="80" rx="9"/>
+    <text class="name" x="126" y="254">AI Banking Assistant</text>
+    <text class="type" x="126" y="274">Software system · new</text>
+    <text class="detail" x="126" y="295">Answers banking questions</text>
+  </g>
+  <g id="internet-banking">
+    <rect class="system" x="655" y="230" width="198" height="80" rx="9"/>
+    <text class="name" x="754" y="254">Internet Banking</text>
+    <text class="type" x="754" y="274">Software system · existing</text>
+    <text class="detail" x="754" y="295">Provides account access</text>
+  </g>
+  <g id="core-banking">
+    <rect class="system" x="339" y="222" width="202" height="73" rx="9"/>
+    <text class="name" x="440" y="245">Core Banking</text>
+    <text class="type" x="440" y="265">Software system · existing</text>
+    <text class="detail" x="440" y="285">Owns live account records</text>
+  </g>
+  <g id="identity-management">
+    <rect class="system" x="339" y="346" width="202" height="73" rx="9"/>
+    <text class="name" x="440" y="369">Identity Management</text>
+    <text class="type" x="440" y="389">Software system · existing</text>
+    <text class="detail" x="440" y="409">Authenticates customers</text>
+  </g>
+  <g id="crm">
+    <rect class="system" x="27" y="449" width="198" height="78" rx="9"/>
+    <text class="name" x="126" y="474">CRM</text>
+    <text class="type" x="126" y="494">Software system · purchased</text>
+    <text class="detail" x="126" y="515">Tracks support cases</text>
+  </g>
+  <g id="support-staff">
+    <rect class="person" x="339" y="451" width="202" height="76" rx="9"/>
+    <text class="name" x="440" y="483">Support Staff</text>
+    <text class="type" x="440" y="505">Person · bank employee</text>
+  </g>
+</svg>

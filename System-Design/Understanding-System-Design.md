@@ -102,11 +102,17 @@ The bank builds the **AI Assistant System** and connects it to three other syste
 
 ![AI-powered banking solution with four systems. The custom-developed AI Assistant is highlighted alongside the existing Core Banking System, purchased CRM System, and existing Identity Management System.](assets/banking-assistant-solution-architecture.svg)
 
-High-level design (HLD) defines which systems are involved, what each is responsible for, and how they connect. A C4 **System Landscape** can show the systems together. A C4 **System Context** view can show the assistant with its users and external dependencies. [C4 System Landscape](https://c4model.com/diagrams/system-landscape) · [C4 System Context](https://c4model.com/diagrams/system-context)
+High-level design (HLD) defines which systems are involved, what each is responsible for, and how they connect.
 
-Follow the custom assistant in the [C4 walkthrough](#c4-views-of-the-ai-banking-assistant) below.
+> A C4 **System Landscape** is a good fit for solution architecture when several systems work together. It maps the people and systems across a chosen scope, such as a business area, department, or enterprise. A C4 **System Context** diagram focuses on one system and shows the people and systems it directly interacts with. Both views can support HLD. [C4 System Landscape](https://c4model.com/diagrams/system-landscape) · [C4 System Context](https://c4model.com/diagrams/system-context)
 
-**C4 System Landscape example.** In Simon Brown’s fictional Big Bank, customers use ATMs and Internet Banking. Both connect to Core Banking, and Internet Banking also relies on an email service outside the bank’s boundary.
+**C4 System Landscape for digital banking.** In this example, customers can use the new AI Assistant or the existing Internet Banking channel. Both use the bank’s Core Banking and Identity Management systems. The assistant opens support cases in CRM, where support staff manage them.
+
+![C4 System Landscape for the bank’s digital banking area. Customers use the AI Banking Assistant and Internet Banking. Both channels use Core Banking and Identity Management. The assistant opens cases in CRM, and support staff manage those cases.](assets/banking-assistant-c4-landscape.svg)
+
+Follow the assistant from [System Context to containers and components](#c4-views-of-the-ai-banking-assistant).
+
+**C4 System Landscape reference.** In Simon Brown’s fictional Big Bank, customers use ATMs and Internet Banking. Both connect to Core Banking, and Internet Banking also relies on an email service outside the bank’s boundary.
 
 [![C4 System Landscape for Big Bank showing customers, bank staff, ATMs, Internet Banking, Core Banking, and an external email service connected by labeled arrows. Select the image to see it at full size.](assets/c4-big-bank-system-landscape.png)](assets/c4-big-bank-system-landscape.png)
 
@@ -140,7 +146,7 @@ Follow the same balance-and-fee question as each view zooms in. Blue boxes mark 
 
 ![C4 Component view of the AI Service. The Backend API requests a fee explanation. Inside the AI Service, a handler calls a policy retriever, an explanation generator, and a citation check. The retriever reads the approved-policy index, and the generator invokes an LLM endpoint.](assets/banking-assistant-c4-ai-service-component.svg)
 
-> **C4 recall.** Context shows the whole system and its surroundings. A container is an application or data store inside that system. A component is a part inside one container.
+> **C4 recall.** Landscape shows the systems across a chosen area. Context shows one system and its surroundings. A container is an application or data store inside that system. A component is a part inside one container.
 
 **4. System Design Considerations**
 
