@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="780" height="373" viewBox="0 0 780 373" role="img" aria-labelledby="title description">
+  <title id="title">Leaky bucket with five waiting slots</title>
+  <desc id="description">In second one, four requests fill four of five waiting slots. Two are forwarded. In second two, four more arrive while two are waiting. Three fit and one is rejected. The five waiting requests drain to three, one, and zero by the end of second four. The limiter forwards up to two requests per second.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; text-anchor: middle; fill: #17283a; }
+    .title { font-size: 23px; font-weight: 700; }
+    .stage { font-size: 19px; font-weight: 700; }
+    .label { font-size: 15px; font-weight: 650; }
+    .detail { font-size: 14px; fill: #405267; }
+    .start { text-anchor: start; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .panel { fill: #fff; stroke: #cdd7e2; }
+    .bucket { stroke: #53657a; stroke-width: 3; stroke-linecap: round; fill: none; }
+    .slot { fill: #f8fafc; stroke: #9dafc1; }
+    .occupied { fill: #93c5ed; stroke: #4687b5; }
+    .tap { fill: none; stroke: #2d719e; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .drop { fill: #2d719e; }
+    .drain { fill: none; stroke: #2d719e; stroke-width: 2; marker-end: url(#forward); }
+    .spill { fill: none; stroke: #a63622; stroke-width: 2; marker-end: url(#reject); }
+    .reject-pill { fill: #fff0e9; stroke: #d59381; }
+    .rejected { fill: #8e2c1b; }
+  </style>
+  <defs>
+    <marker id="forward" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#2d719e"/>
+    </marker>
+    <marker id="reject" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#a63622"/>
+    </marker>
+    <g id="tap">
+      <path class="tap" d="M1 14H15V8H23Q30 8 30 15V20M19 3V8M13 3H25"/>
+      <path class="drop" d="M30 23C28 26 27 28 27 30A3 3 0 1 0 33 30C33 28 32 26 30 23Z"/>
+    </g>
+    <path id="bucket" class="bucket" d="M36 110L47 182H111M129 182H193L204 110"/>
+    <rect id="slot" y="127" width="22" height="32" rx="4"/>
+    <path id="drain" class="drain" d="M120 176V200"/>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="778" height="371" rx="15"/>
+  <text class="title" x="390" y="38">Leaky bucket with five waiting slots</text>
+
+  <g id="fill" transform="translate(18 60)">
+    <rect class="panel" width="240" height="266" rx="12"/>
+    <text class="stage" x="120" y="32">Fill</text>
+    <text class="detail" x="120" y="55">Start of second 1</text>
+    <use xlink:href="#tap" x="50" y="71"/>
+    <text class="label start" x="94" y="89">4 new arrivals</text>
+    <use xlink:href="#bucket"/>
+    <use xlink:href="#slot" class="occupied" x="53"/>
+    <use xlink:href="#slot" class="occupied" x="81"/>
+    <use xlink:href="#slot" class="occupied" x="109"/>
+    <use xlink:href="#slot" class="occupied" x="137"/>
+    <use xlink:href="#slot" class="slot" x="165"/>
+    <use xlink:href="#drain"/>
+    <text class="label" x="120" y="225">4 of 5 slots occupied</text>
+    <text class="detail" x="120" y="247">Forward 2, leave 2 waiting</text>
+  </g>
+
+  <g id="overflow" transform="translate(270 60)">
+    <rect class="panel" width="240" height="266" rx="12"/>
+    <text class="stage" x="120" y="32">Overflow</text>
+    <text class="detail" x="120" y="55">Start of second 2</text>
+    <use xlink:href="#tap" x="22" y="71"/>
+    <text class="label start" x="65" y="89">2 waiting + 4 arrivals</text>
+    <use xlink:href="#bucket"/>
+    <use xlink:href="#slot" class="occupied" x="53"/>
+    <use xlink:href="#slot" class="occupied" x="81"/>
+    <use xlink:href="#slot" class="occupied" x="109"/>
+    <use xlink:href="#slot" class="occupied" x="137"/>
+    <use xlink:href="#slot" class="occupied" x="165"/>
+    <path class="spill" d="M188 117Q210 97 223 129"/>
+    <use xlink:href="#drain"/>
+    <text class="label" x="120" y="222">5 of 5 slots occupied</text>
+    <rect class="reject-pill" x="51" y="231" width="138" height="25" rx="8"/>
+    <text class="detail rejected" x="120" y="249">1 request rejected</text>
+  </g>
+
+  <g id="draining" transform="translate(522 60)">
+    <rect class="panel" width="240" height="266" rx="12"/>
+    <text class="stage" x="120" y="32">Drain</text>
+    <text class="detail" x="120" y="55">After the second burst</text>
+    <text class="label" x="120" y="89">Forward oldest first</text>
+    <use xlink:href="#bucket"/>
+    <use xlink:href="#slot" class="slot" x="53"/>
+    <use xlink:href="#slot" class="slot" x="81"/>
+    <use xlink:href="#slot" class="slot" x="109"/>
+    <use xlink:href="#slot" class="slot" x="137"/>
+    <use xlink:href="#slot" class="slot" x="165"/>
+    <text class="label" x="120" y="225">5 → 3 → 1 → 0 waiting</text>
+    <text class="detail" x="120" y="247">Queue empty by second 4</text>
+  </g>
+
+  <text class="label" x="390" y="354">Drain rate · Up to 2 requests per second</text>
+</svg>

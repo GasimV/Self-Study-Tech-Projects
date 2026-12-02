@@ -23,6 +23,7 @@
   - [Synchronous and Asynchronous Communication](#synchronous-and-asynchronous-communication)
     - [Choose an Interaction Style](#choose-an-interaction-style)
 - [Rate Limiting and Throttling](#rate-limiting-and-throttling)
+  - [Leaky Bucket Worked Example](#leaky-bucket-worked-example)
 - [Security Across the Request Path](#security-across-the-request-path)
   - [Security Foundations and OWASP](#security-foundations-and-owasp)
   - [Authentication and Authorization](#authentication-and-authorization)
@@ -629,7 +630,7 @@ Use the same arrivals to compare the algorithms. At **12:00:09.9** two requests 
 | --- | --- | --- | --- |
 | **Fixed-window counter** | Count in the current aligned ten-second window | All four pass with a limit of two per window. The counter resets at 12:00:10. | Simple and small state. Bursts can cross the window boundary. |
 | **Sliding-window log** | Request timestamps in the preceding ten seconds | The first two pass. The next two are rejected because the first pair is still in the window. | Precise rolling limit with storage and cleanup for timestamps |
-| **Leaky bucket** | A bounded queue that drains at a steady rate in this design | Two requests fill the queue at 12:00:09.9. The first departure is at 12:00:10.9, so the second pair is rejected. | Smooths bursts and trades queue delay for a steady output rate. |
+| [**Leaky bucket**](#leaky-bucket-worked-example) | A bounded queue that drains at a steady rate in this design | Two requests fill the queue at 12:00:09.9. The first departure is at 12:00:10.9, so the second pair is rejected. | Smooths bursts and trades queue delay for a steady output rate. |
 | **Token bucket** | Up to two tokens refilled at 0.2 tokens per second here | The first pair uses both tokens. After 0.2 seconds, only 0.04 token has accrued, so neither later request can spend a whole token. | Allows a burst up to the saved balance and a lower sustained rate. |
 
 ```mermaid
@@ -645,6 +646,27 @@ Define the key, time window, units, burst allowance, and behavior on failure. A 
 When rejecting because a client has exhausted its allowance, use **`429 Too Many Requests`**, and send `Retry-After` when an appropriate delay is known. Clients should back off, add jitter, and retry unsafe writes only under the API’s idempotency contract. Track rates, rejections, queue delay, and affected routes. Decide how admission behaves when the limiter is unavailable and choose stricter behavior for operations that must preserve a quota or security boundary.
 
 GitHub documents a primary REST API limit of **60 requests per hour** for unauthenticated traffic per originating IP and **5,000 per hour** for many authenticated requests. Exceptions and secondary limits apply. Its response includes headers such as `X-RateLimit-Remaining`. AWS API Gateway can return `429` when it throttles REST requests. [GitHub REST API rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) · [AWS API Gateway throttling](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html) · [HTTP 429](https://www.rfc-editor.org/rfc/rfc6585.html#section-4)
+
+### Leaky Bucket Worked Example
+
+The tap represents incoming requests. The bucket is a **first-in, first-out (FIFO) queue with five waiting slots**. The drain forwards up to **two requests per second** while the queue has work, oldest first. When all five slots are occupied, an additional arrival is rejected.
+
+![Leaky bucket with five waiting slots. Four requests arrive in the first second. At the start of the second second, two requests are still waiting and four more arrive. Three fit and one is rejected. The queue reaches five and drains to three, one, and then zero as requests are forwarded at up to two per second.](assets/leaky-bucket-rate-limiting.svg)
+
+For this walkthrough, the queue starts empty. Each second's arrivals are handled before that second's forwarding slots are used.
+
+| Second | Already waiting | New arrivals | Admitted | Rejected | Forwarded | Still waiting |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0 | 4 | 4 | 0 | 2 | 2 |
+| 2 | 2 | 4 | 3 | 1 | 2 | 3 |
+| 3 | 3 | 0 | 0 | 0 | 2 | 1 |
+| 4 | 1 | 0 | 0 | 0 | 1 | 0 |
+
+In second 2, the two waiting requests leave room for only three of the four new arrivals. One request is rejected. By the end, **seven of the eight arrivals have been forwarded**.
+
+During a flash sale, a queue like this can smooth bursts sent to a backend that can tolerate a short wait. The forwarding rate controls when work reaches the backend. The backend determines how long each request takes to complete. [NGINX leaky-bucket rate limiting](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html)
+
+> **A leaky bucket smooths the forwarding rate. Requests may wait in the queue, and new arrivals are rejected when it fills.**
 
 ## Security Across the Request Path
 
