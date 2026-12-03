@@ -24,6 +24,7 @@
     - [Choose an Interaction Style](#choose-an-interaction-style)
 - [Rate Limiting and Throttling](#rate-limiting-and-throttling)
   - [Leaky Bucket Worked Example](#leaky-bucket-worked-example)
+  - [Token Bucket Worked Example](#token-bucket-worked-example)
 - [Security Across the Request Path](#security-across-the-request-path)
   - [Security Foundations and OWASP](#security-foundations-and-owasp)
   - [Authentication and Authorization](#authentication-and-authorization)
@@ -631,7 +632,7 @@ Use the same arrivals to compare the algorithms. At **12:00:09.9** two requests 
 | **Fixed-window counter** | Count in the current aligned ten-second window | All four pass with a limit of two per window. The counter resets at 12:00:10. | Simple and small state. Bursts can cross the window boundary. |
 | **Sliding-window log** | Request timestamps in the preceding ten seconds | The first two pass. The next two are rejected because the first pair is still in the window. | Precise rolling limit with storage and cleanup for timestamps |
 | [**Leaky bucket**](#leaky-bucket-worked-example) | A bounded queue that drains at a steady rate in this design | Two requests fill the queue at 12:00:09.9. The first departure is at 12:00:10.9, so the second pair is rejected. | Smooths bursts and trades queue delay for a steady output rate. |
-| **Token bucket** | Up to two tokens refilled at 0.2 tokens per second here | The first pair uses both tokens. After 0.2 seconds, only 0.04 token has accrued, so neither later request can spend a whole token. | Allows a burst up to the saved balance and a lower sustained rate. |
+| [**Token bucket**](#token-bucket-worked-example) | Up to two tokens refilled at 0.2 tokens per second here | The first pair uses both tokens. After 0.2 seconds, only 0.04 token has accrued, so neither later request can spend a whole token. | Allows a burst up to the saved balance and a lower sustained rate. |
 
 ```mermaid
 flowchart TD
@@ -667,6 +668,27 @@ In second 2, the two waiting requests leave room for only three of the four new 
 During a flash sale, a queue like this can smooth bursts sent to a backend that can tolerate a short wait. The forwarding rate controls when work reaches the backend. The backend determines how long each request takes to complete. [NGINX leaky-bucket rate limiting](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html)
 
 > **A leaky bucket smooths the forwarding rate. Requests may wait in the queue, and new arrivals are rejected when it fills.**
+
+### Token Bucket Worked Example
+
+A **token** is permission to admit a request. Each request spends one token and can go through immediately if a token is available. In this API example, a request that finds an empty bucket receives `429 Too Many Requests`.
+
+The bucket starts empty and holds up to **five tokens**. At the start of each second, before requests arrive, the limiter adds up to **three tokens**. The balance stops at five, so only two of the three refill tokens fit in second 4.
+
+![Four token-bucket snapshots. The balances after refill are 3, 4, 3, and 5. After requests, the balances are 1, 0, 3, and 5. One request is rejected in second 2. In second 4, only two of the three refill tokens fit.](assets/token-bucket-rate-limiting.svg)
+
+| Second | Starting tokens | Tokens added | Available | Requests | Admitted | Rejected | Tokens left |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 0 | 3 | 3 | 2 | 2 | 0 | 1 |
+| 2 | 1 | 3 | 4 | 5 | 4 | 1 | 0 |
+| 3 | 0 | 3 | 3 | 0 | 0 | 0 | 3 |
+| 4 | 3 | 2 | 5 | 0 | 0 | 0 | 5 |
+
+The token saved from second 1 lets the limiter admit **four requests in second 2**. Across the four seconds, it admits **six of seven requests** and ends with a full bucket.
+
+> **Capacity controls the burst. Refill rate controls sustained admission.** A full five-token bucket can admit five requests together, so downstream traffic can still be bursty.
+
+This fits a public API that allows short bursts per client. Each independently limited client needs its own balance and refill state. Size the bucket for the bursts the backend can absorb and set the refill rate for the load it can sustain. Amazon API Gateway and the Amazon EC2 API document token-bucket throttling. API Gateway treats its rate and burst settings as best-effort targets. [Amazon API Gateway throttling](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html) · [Amazon EC2 API throttling](https://docs.aws.amazon.com/ec2/latest/devguide/ec2-api-throttling.html)
 
 ## Security Across the Request Path
 
