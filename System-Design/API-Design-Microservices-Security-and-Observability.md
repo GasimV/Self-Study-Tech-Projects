@@ -764,7 +764,7 @@ In `1 - x`, the `1` represents **100%**. Subtract the fraction of the current wi
 
 At `10 s`, no part of the previous window overlaps. The request is admitted exactly at the limit and brings the second window's count to three. After `10 s`, that count becomes the previous count, and the third window starts with a current count of zero. At `11 s`, 80% of the previous window still overlaps, so the new request is rejected even though the current count is zero.
 
-At `7 s`, the estimate including the new request is **2.8**, while the actual interval `(2, 7]` contains **four admissions** at `3`, `4`, `5`, and `7 s`. The [sliding-window log](#sliding-window-log-worked-example) would count the three earlier admissions still in that interval and reject the fourth. Keeping two counters reduces per-client state, but clustering can make the estimate too high or too low.
+> <u>Important</u>: At `7 s`, the estimate including the new request is **2.8**, while the actual interval `(2, 7]` contains **four admissions** at `3`, `4`, `5`, and `7 s`. The [sliding-window log](#sliding-window-log-worked-example) would count the three earlier admissions still in that interval and reject the fourth. Keeping two counters reduces per-client state, but clustering can make the estimate too high or too low.
 
 ### Choose a Rate Limiting Algorithm
 
