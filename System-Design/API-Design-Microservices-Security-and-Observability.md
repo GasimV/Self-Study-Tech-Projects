@@ -746,6 +746,11 @@ Each client has a current counter and a previous counter. When a new window star
 
 Follow one client with a limit of **three requests per five seconds**. In this example, a request exactly on a boundary belongs to the window ending there. The first window, `(0, 5]`, admits requests at `3`, `4`, and `5 s`. The next window, `(5, 10]`, starts with a previous count of three and a current count of zero.
 
+In `1 - x`, the `1` represents **100%**. Subtract the fraction of the current window that has elapsed to find how much of the previous window still falls within the last five seconds.
+
+- At **6 s**, 1 of 5 seconds has elapsed since `5 s`. That is `x = 1/5 = 0.2` (20%), so `1 - 0.2 = 0.8` (**80% overlap**).
+- At **7 s**, 2 of 5 seconds have elapsed since `5 s`. That is `x = 2/5 = 0.4` (40%), so `1 - 0.4 = 0.6` (**60% overlap**).
+
 ![Requests at 3, 4, and 5 seconds are admitted in the first window. At 6 seconds the preceding five seconds overlap 80% of the previous window, giving an estimate of 3.4 with the new request, which is rejected. At 7 seconds the overlap is 60%, giving 2.8, so the request is admitted.](assets/sliding-window-counter-rate-limiting.svg)
 
 | Arrival | Previous window overlap | Previous count | Current count before | Estimate with new request | Decision | Current count after |
