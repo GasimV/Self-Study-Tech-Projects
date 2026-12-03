@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="336" viewBox="0 0 800 336" role="img" aria-labelledby="title description">
+  <title id="title">Fixed-window counter with a quota of five requests per minute</title>
+  <desc id="description">Three clock-aligned minutes admit five, four, and four requests. Two excess requests are rejected at 00:40. The highlighted span crosses the 02:00 reset and contains eight admitted requests between 01:40 and 02:10.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; text-anchor: middle; fill: #17283a; }
+    .title { font-size: 23px; font-weight: 700; }
+    .label { font-size: 15px; font-weight: 650; }
+    .detail { font-size: 15px; fill: #405267; }
+    .time { font-size: 14px; font-variant-numeric: tabular-nums; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .window { fill: #fff; }
+    .middle-window { fill: #eef5fc; }
+    .axis { fill: none; stroke: #53657a; stroke-width: 1.5; }
+    .boundary { stroke: #6b8297; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .admitted { fill: #93c5ed; stroke: #39749e; stroke-width: 1.2; }
+    .rejected { fill: #fff0e9; stroke: #a24935; stroke-width: 1.4; }
+    .highlight { fill: #fff5d9; stroke: #aa7a32; stroke-dasharray: 4 3; }
+    .bracket { fill: none; stroke: #946424; stroke-width: 1.5; }
+    .callout { fill: #754a17; }
+    .legend { text-anchor: start; }
+  </style>
+  <defs>
+    <circle id="admitted-request" class="admitted" r="7.5"/>
+    <g id="rejected-request">
+      <rect class="rejected" x="-7" y="-7" width="14" height="14" rx="2"/>
+      <path class="rejected" d="M -3,-3 L 3,3 M -3,3 L 3,-3"/>
+    </g>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="798" height="334" rx="15"/>
+  <text class="title" x="400" y="32">Fixed-window counter</text>
+  <text class="detail" x="400" y="54">Up to 5 requests per clock minute for one client</text>
+
+  <rect class="window" x="52" y="94" width="696" height="112"/>
+  <rect class="middle-window" x="284" y="94" width="232" height="112"/>
+  <rect class="highlight" x="419" y="120" width="156" height="133" rx="8"/>
+  <path class="boundary" d="M52 94V206M284 94V206M516 94V206M748 94V206"/>
+  <path class="axis" d="M52 206H758M751 201L758 206L751 211"/>
+  <text class="time" x="52" y="86">00:00</text>
+  <text class="time" x="284" y="86">01:00</text>
+  <text class="time" x="516" y="86">02:00</text>
+  <text class="time" x="748" y="86">03:00</text>
+  <text class="label" x="168" y="113">5 admitted</text>
+  <text class="label" x="400" y="113">4 admitted</text>
+  <text class="label" x="632" y="113">4 admitted</text>
+
+  <g id="arrival-00-10" transform="translate(90.67 0)">
+    <use xlink:href="#admitted-request" y="176"/>
+    <use xlink:href="#admitted-request" y="195"/>
+    <text class="time" y="229">00:10</text>
+  </g>
+  <g id="arrival-00-30" transform="translate(168 0)">
+    <use xlink:href="#admitted-request" y="157"/>
+    <use xlink:href="#admitted-request" y="176"/>
+    <use xlink:href="#admitted-request" y="195"/>
+    <text class="time" y="229">00:30</text>
+  </g>
+  <g id="arrival-00-40" transform="translate(206.67 0)">
+    <use xlink:href="#rejected-request" y="176"/>
+    <use xlink:href="#rejected-request" y="195"/>
+    <path class="axis" d="M0 206V229"/>
+    <text class="time" y="245">00:40</text>
+  </g>
+  <g id="arrival-01-40" transform="translate(438.67 0)">
+    <use xlink:href="#admitted-request" y="195"/>
+    <text class="time" y="229">01:40</text>
+  </g>
+  <g id="arrival-01-50" transform="translate(477.33 0)">
+    <use xlink:href="#admitted-request" y="157"/>
+    <use xlink:href="#admitted-request" y="176"/>
+    <use xlink:href="#admitted-request" y="195"/>
+    <path class="axis" d="M0 206V229"/>
+    <text class="time" y="245">01:50</text>
+  </g>
+  <g id="arrival-02-10" transform="translate(554.67 0)">
+    <use xlink:href="#admitted-request" y="138"/>
+    <use xlink:href="#admitted-request" y="157"/>
+    <use xlink:href="#admitted-request" y="176"/>
+    <use xlink:href="#admitted-request" y="195"/>
+    <text class="time" y="229">02:10</text>
+  </g>
+
+  <path class="bracket" d="M438.67 259V267H554.67V259"/>
+  <text class="label callout" x="496.67" y="288">8 admitted in 30 seconds</text>
+  <use xlink:href="#admitted-request" x="237" y="312"/>
+  <text class="detail legend" x="252" y="317">Admitted request</text>
+  <use xlink:href="#rejected-request" x="437" y="312"/>
+  <text class="detail legend" x="452" y="317">Rejected request</text>
+</svg>

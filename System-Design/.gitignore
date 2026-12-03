@@ -32,6 +32,7 @@
 !assets/api-styles-album-comparison.svg
 !assets/leaky-bucket-rate-limiting.svg
 !assets/token-bucket-rate-limiting.svg
+!assets/fixed-window-counter-rate-limiting.svg
 !assets/api-authentication-authorization.svg
 !assets/distributed-logging-pipeline.svg
 !assets/distributed-trace-waterfall.svg

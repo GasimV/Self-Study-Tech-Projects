@@ -25,6 +25,7 @@
 - [Rate Limiting and Throttling](#rate-limiting-and-throttling)
   - [Leaky Bucket Worked Example](#leaky-bucket-worked-example)
   - [Token Bucket Worked Example](#token-bucket-worked-example)
+  - [Fixed-Window Counter Worked Example](#fixed-window-counter-worked-example)
   - [Choose a Rate Limiting Algorithm](#choose-a-rate-limiting-algorithm)
 - [Security Across the Request Path](#security-across-the-request-path)
   - [Security Foundations and OWASP](#security-foundations-and-owasp)
@@ -630,7 +631,7 @@ Use the same arrivals to compare the algorithms. At **12:00:09.9** two requests 
 
 | Algorithm | What it remembers | What happens in this example | Cost and fit |
 | --- | --- | --- | --- |
-| **Fixed-window counter** | Count in the current aligned ten-second window | All four pass with a limit of two per window. The counter resets at 12:00:10. | Simple and small state. Bursts can cross the window boundary. |
+| [**Fixed-window counter**](#fixed-window-counter-worked-example) | Count in the current aligned ten-second window | All four pass with a limit of two per window. The counter resets at 12:00:10. | Simple and small state. Bursts can cross the window boundary. |
 | **Sliding-window log** | Request timestamps in the preceding ten seconds | The first two pass. The next two are rejected because the first pair is still in the window. | Precise rolling limit with storage and cleanup for timestamps |
 | [**Leaky bucket**](#leaky-bucket-worked-example) | A bounded queue that drains at a steady rate in this design | Two requests fill the queue at 12:00:09.9. The first departure is at 12:00:10.9, so the second pair is rejected. | Smooths bursts and trades queue delay for a steady output rate. |
 | [**Token bucket**](#token-bucket-worked-example) | Up to two tokens refilled at 0.2 tokens per second here | The first pair uses both tokens. After 0.2 seconds, only 0.04 token has accrued, so neither later request can spend a whole token. | Allows a burst up to the saved balance and a lower sustained rate. |
@@ -691,13 +692,34 @@ The token saved from second 1 lets the limiter admit **four requests in second 2
 
 This fits a public API that allows short bursts per client. Each independently limited client needs its own balance and refill state. Size the bucket for the bursts the backend can absorb and set the refill rate for the load it can sustain. Amazon API Gateway and the Amazon EC2 API document token-bucket throttling. API Gateway treats its rate and burst settings as best-effort targets. [Amazon API Gateway throttling](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html) · [Amazon EC2 API throttling](https://docs.aws.amazon.com/ec2/latest/devguide/ec2-api-throttling.html)
 
+### Fixed-Window Counter Worked Example
+
+> **Each clock window starts with a fresh quota. Once it runs out, the limiter rejects additional requests in that window.**
+
+Each client gets a quota of **five requests per clock-aligned minute**. The example follows one client. The first window starts at `00:00` and ends just before `01:00`, when a new counter starts at zero. Each admitted request adds one to the current counter. Excess requests receive `429 Too Many Requests` immediately and leave the count unchanged. [Redis fixed-window rate limiting](https://www.redis.io/learn/develop/java/spring/rate-limiting/fixed-window)
+
+![Three one-minute windows with a limit of five requests each. Two requests are rejected at 00:40 after the first minute reaches five. The next two windows each admit four. Eight requests are admitted between 01:40 and 02:10 across the 02:00 reset.](assets/fixed-window-counter-rate-limiting.svg)
+
+| Arrival time | Requests | Admitted | Rejected | Counter after |
+| --- | ---: | ---: | ---: | ---: |
+| `00:10` | 2 | 2 | 0 | 2 |
+| `00:30` | 3 | 3 | 0 | 5 |
+| `00:40` | 2 | 0 | 2 | 5 |
+| `01:40` | 1 | 1 | 0 | 1 |
+| `01:50` | 3 | 3 | 0 | 4 |
+| `02:10` | 4 | 4 | 0 | 4 |
+
+The limiter admits **13 of 15 requests**. From `01:40` to `02:10`, it admits **eight in 30 seconds**: four before the reset and four after it. A request arriving exactly at `02:00` uses the new quota. With a limit of five, a burst of five just before the reset and another five just after can both pass. The quota applies to each clock minute, so a rolling 60-second interval that crosses a reset can contain more than five admitted requests.
+
+The **fixed-window counter** resets at clock boundaries. The [**token bucket**](#token-bucket-worked-example) refills over time and carries unused tokens forward up to its capacity.
+
 ### Choose a Rate Limiting Algorithm
 
 | Requirement | Algorithm to evaluate | Typical use case | Pros | Cons |
 | --- | --- | --- | --- | --- |
 | Send work downstream at a steady pace | [Leaky bucket](#leaky-bucket-worked-example) | Smooth bursts sent to a flash-sale backend that can tolerate a short wait. | Paces forwarding and bounds how many requests can wait. | Adds queue delay and rejects new arrivals when the queue fills. |
 | Allow short bursts within a sustained request budget | [Token bucket](#token-bucket-worked-example) | Give each public API client a sustained rate and a burst allowance. | Saves unused admission capacity up to a cap. Requests with tokens can go through immediately. | Bursts still reach the backend. Each independently limited client needs refill state. |
-| Reset a quota at fixed clock boundaries | Fixed-window counter | *Pending walkthrough* | — | — |
+| Reset a quota at fixed clock boundaries | [Fixed-window counter](#fixed-window-counter-worked-example) | A public API with a documented quota per clock minute. | Simple counting and little state per client. | Bursts can cross a reset and exceed the quota over a rolling interval. |
 | Enforce an exact quota over the preceding time window | Sliding-window log | *Pending walkthrough* | — | — |
 | Approximate a rolling quota with less state than a timestamp log | Sliding-window counter | *Pending walkthrough* | — | — |
 
