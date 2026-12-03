@@ -25,6 +25,7 @@
 - [Rate Limiting and Throttling](#rate-limiting-and-throttling)
   - [Leaky Bucket Worked Example](#leaky-bucket-worked-example)
   - [Token Bucket Worked Example](#token-bucket-worked-example)
+  - [Choose a Rate Limiting Algorithm](#choose-a-rate-limiting-algorithm)
 - [Security Across the Request Path](#security-across-the-request-path)
   - [Security Foundations and OWASP](#security-foundations-and-owasp)
   - [Authentication and Authorization](#authentication-and-authorization)
@@ -689,6 +690,16 @@ The token saved from second 1 lets the limiter admit **four requests in second 2
 > **Capacity controls the burst. Refill rate controls sustained admission.** A full five-token bucket can admit five requests together, so downstream traffic can still be bursty.
 
 This fits a public API that allows short bursts per client. Each independently limited client needs its own balance and refill state. Size the bucket for the bursts the backend can absorb and set the refill rate for the load it can sustain. Amazon API Gateway and the Amazon EC2 API document token-bucket throttling. API Gateway treats its rate and burst settings as best-effort targets. [Amazon API Gateway throttling](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html) · [Amazon EC2 API throttling](https://docs.aws.amazon.com/ec2/latest/devguide/ec2-api-throttling.html)
+
+### Choose a Rate Limiting Algorithm
+
+| Requirement | Algorithm to evaluate | Typical use case | Pros | Cons |
+| --- | --- | --- | --- | --- |
+| Send work downstream at a steady pace | [Leaky bucket](#leaky-bucket-worked-example) | Smooth bursts sent to a flash-sale backend that can tolerate a short wait. | Paces forwarding and bounds how many requests can wait. | Adds queue delay and rejects new arrivals when the queue fills. |
+| Allow short bursts within a sustained request budget | [Token bucket](#token-bucket-worked-example) | Give each public API client a sustained rate and a burst allowance. | Saves unused admission capacity up to a cap. Requests with tokens can go through immediately. | Bursts still reach the backend. Each independently limited client needs refill state. |
+| Reset a quota at fixed clock boundaries | Fixed-window counter | *Pending walkthrough* | — | — |
+| Enforce an exact quota over the preceding time window | Sliding-window log | *Pending walkthrough* | — | — |
+| Approximate a rolling quota with less state than a timestamp log | Sliding-window counter | *Pending walkthrough* | — | — |
 
 ## Security Across the Request Path
 
