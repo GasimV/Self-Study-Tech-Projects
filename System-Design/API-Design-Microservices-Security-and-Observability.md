@@ -751,12 +751,18 @@ In `1 - x`, the `1` represents **100%**. Subtract the fraction of the current wi
 - At **6 s**, 1 of 5 seconds has elapsed since `5 s`. That is `x = 1/5 = 0.2` (20%), so `1 - 0.2 = 0.8` (**80% overlap**).
 - At **7 s**, 2 of 5 seconds have elapsed since `5 s`. That is `x = 2/5 = 0.4` (40%), so `1 - 0.4 = 0.6` (**60% overlap**).
 
-![Requests at 3, 4, and 5 seconds are admitted in the first window. At 6 seconds the preceding five seconds overlap 80% of the previous window, giving an estimate of 3.4 with the new request, which is rejected. At 7 seconds the overlap is 60%, giving 2.8, so the request is admitted.](assets/sliding-window-counter-rate-limiting.svg)
+![Timeline with six stacked five-second bands for arrivals from 6 through 11 seconds. The previous-window share falls from 80 percent to zero at 10 seconds, then rises to 80 percent of the newly previous window at 11 seconds. The request at 10 seconds is admitted at the limit and the request at 11 seconds is rejected after the counters roll over.](assets/sliding-window-counter-rate-limiting.svg)
 
 | Arrival | Previous window overlap | Previous count | Current count before | Estimate with new request | Decision | Current count after |
 | ---: | ---: | ---: | ---: | --- | --- | ---: |
 | 6 s | 80% | 3 | 0 | `0.8 × 3 + 0 + 1 = 3.4` | Reject | 0 |
 | 7 s | 60% | 3 | 0 | `0.6 × 3 + 0 + 1 = 2.8` | Admit | 1 |
+| 8 s | 40% | 3 | 1 | `0.4 × 3 + 1 + 1 = 3.2` | Reject | 1 |
+| 9 s | 20% | 3 | 1 | `0.2 × 3 + 1 + 1 = 2.6` | Admit | 2 |
+| 10 s | 0% | 3 | 2 | `0 × 3 + 2 + 1 = 3.0` | Admit | 3 |
+| 11 s | 80% | 3 | 0 | `0.8 × 3 + 0 + 1 = 3.4` | Reject | 0 |
+
+At `10 s`, no part of the previous window overlaps. The request is admitted exactly at the limit and brings the second window's count to three. After `10 s`, that count becomes the previous count, and the third window starts with a current count of zero. At `11 s`, 80% of the previous window still overlaps, so the new request is rejected even though the current count is zero.
 
 At `7 s`, the estimate including the new request is **2.8**, while the actual interval `(2, 7]` contains **four admissions** at `3`, `4`, `5`, and `7 s`. The [sliding-window log](#sliding-window-log-worked-example) would count the three earlier admissions still in that interval and reject the fourth. Keeping two counters reduces per-client state, but clustering can make the estimate too high or too low.
 
