@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="342" viewBox="0 0 800 342" role="img" aria-labelledby="title description">
+  <title id="title">Sliding-window log with three admissions per rolling ten seconds</title>
+  <desc id="description">Seven arrivals at 1, 3, 8, 9, 12, 14, and 15 seconds. The limiter rejects requests at 9 and 15. Three ten-second bands end at seconds 12, 14, and 15. At 12, second 1 has expired. At 14, second 3 has expired. At 15, the log still contains 8, 12, and 14, so the new request is rejected.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; text-anchor: middle; fill: #17283a; }
+    .title { font-size: 23px; font-weight: 700; }
+    .detail { font-size: 15px; fill: #405267; }
+    .label { font-size: 15px; font-weight: 650; }
+    .time { font-size: 14px; }
+    .left-label { text-anchor: start; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .axis { fill: none; stroke: #53657a; stroke-width: 1.5; }
+    .guide { fill: none; stroke: #b9c8d8; stroke-dasharray: 4 4; }
+    .admitted { fill: #93c5ed; stroke: #39749e; stroke-width: 1.2; }
+    .rejected { fill: #fff0e9; stroke: #a24935; stroke-width: 1.4; }
+    .rejected-label { fill: #8e2c1b; }
+    .window { fill: #e5f0fc; stroke: #789ab9; }
+    .window-start { fill: none; stroke: #789ab9; stroke-width: 2; stroke-dasharray: 3 3; }
+  </style>
+  <defs>
+    <circle id="admitted-request" class="admitted" r="7.5"/>
+    <g id="rejected-request">
+      <rect class="rejected" x="-7" y="-7" width="14" height="14" rx="2"/>
+      <path class="rejected" d="M -3,-3 L 3,3 M -3,3 L 3,-3"/>
+    </g>
+    <path id="ten-second-band" class="window" d="M0 0H320V34H0"/>
+    <g id="rolling-window">
+      <use xlink:href="#ten-second-band"/>
+      <path class="window-start" d="M0 0V34"/>
+    </g>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="798" height="340" rx="15"/>
+  <text class="title" x="400" y="34">Sliding-window log</text>
+  <text class="detail" x="400" y="57">Up to 3 admissions in the last 10 seconds for one client</text>
+
+  <g id="timeline">
+    <path class="axis" d="M56 104H553M547 100L553 104L547 108"/>
+    <path class="axis" d="M56 104V111M88 104V111M120 104V111M152 104V111M184 104V111M216 104V111M248 104V111M280 104V111M312 104V111M344 104V111M376 104V111M408 104V111M440 104V111M472 104V111M504 104V111M536 104V111"/>
+    <g class="time">
+      <text x="56" y="130">0</text>
+      <text x="88" y="130">1</text>
+      <text x="120" y="130">2</text>
+      <text x="152" y="130">3</text>
+      <text x="184" y="130">4</text>
+      <text x="216" y="130">5</text>
+      <text x="248" y="130">6</text>
+      <text x="280" y="130">7</text>
+      <text x="312" y="130">8</text>
+      <text x="344" y="130">9</text>
+      <text x="376" y="130">10</text>
+      <text x="408" y="130">11</text>
+      <text x="440" y="130">12</text>
+      <text x="472" y="130">13</text>
+      <text x="504" y="130">14</text>
+      <text x="536" y="130">15</text>
+    </g>
+    <use id="arrival-1" xlink:href="#admitted-request" x="88" y="93"/>
+    <use id="arrival-3" xlink:href="#admitted-request" x="152" y="93"/>
+    <use id="arrival-8" xlink:href="#admitted-request" x="312" y="93"/>
+    <use id="arrival-9" xlink:href="#rejected-request" x="344" y="93"/>
+    <use id="arrival-12" xlink:href="#admitted-request" x="440" y="93"/>
+    <use id="arrival-14" xlink:href="#admitted-request" x="504" y="93"/>
+    <use id="arrival-15" xlink:href="#rejected-request" x="536" y="93"/>
+  </g>
+
+  <use xlink:href="#admitted-request" x="593" y="92"/>
+  <text class="detail left-label" x="610" y="97">Admitted request</text>
+  <use xlink:href="#rejected-request" x="593" y="119"/>
+  <text class="detail left-label" x="610" y="124">Rejected request</text>
+
+  <path class="guide" d="M120 137V174M440 137V174M184 137V229M504 137V229M216 137V284M536 137V284"/>
+  <text class="detail" x="296" y="157">Time (seconds)</text>
+  <text class="label left-label" x="582" y="157">Decision and log</text>
+
+  <g id="window-12">
+    <use xlink:href="#rolling-window" x="120" y="174"/>
+    <text class="label" x="280" y="196">After 2 s through 12 s</text>
+    <text class="label left-label" x="582" y="185">12 s - Admit</text>
+    <text class="detail left-label" x="582" y="205">Log [3, 8, 12]</text>
+  </g>
+
+  <g id="window-14">
+    <use xlink:href="#rolling-window" x="184" y="229"/>
+    <text class="label" x="344" y="251">After 4 s through 14 s</text>
+    <text class="label left-label" x="582" y="240">14 s - Admit</text>
+    <text class="detail left-label" x="582" y="260">Log [8, 12, 14]</text>
+  </g>
+
+  <g id="window-15">
+    <use xlink:href="#rolling-window" x="216" y="284"/>
+    <text class="label" x="376" y="306">After 5 s through 15 s</text>
+    <text class="label left-label rejected-label" x="582" y="295">15 s - Reject</text>
+    <text class="detail left-label" x="582" y="315">Log [8, 12, 14]</text>
+  </g>
+</svg>

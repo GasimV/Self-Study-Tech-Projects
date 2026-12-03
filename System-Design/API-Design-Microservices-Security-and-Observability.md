@@ -26,6 +26,7 @@
   - [Leaky Bucket Worked Example](#leaky-bucket-worked-example)
   - [Token Bucket Worked Example](#token-bucket-worked-example)
   - [Fixed-Window Counter Worked Example](#fixed-window-counter-worked-example)
+  - [Sliding-Window Log Worked Example](#sliding-window-log-worked-example)
   - [Choose a Rate Limiting Algorithm](#choose-a-rate-limiting-algorithm)
 - [Security Across the Request Path](#security-across-the-request-path)
   - [Security Foundations and OWASP](#security-foundations-and-owasp)
@@ -632,7 +633,7 @@ Use the same arrivals to compare the algorithms. At **12:00:09.9** two requests 
 | Algorithm | What it remembers | What happens in this example | Cost and fit |
 | --- | --- | --- | --- |
 | [**Fixed-window counter**](#fixed-window-counter-worked-example) | Count in the current aligned ten-second window | All four pass with a limit of two per window. The counter resets at 12:00:10. | Simple and small state. Bursts can cross the window boundary. |
-| **Sliding-window log** | Request timestamps in the preceding ten seconds | The first two pass. The next two are rejected because the first pair is still in the window. | Precise rolling limit with storage and cleanup for timestamps |
+| [**Sliding-window log**](#sliding-window-log-worked-example) | Request timestamps in the preceding ten seconds | The first two pass. The next two are rejected because the first pair is still in the window. | Precise rolling limit with storage and cleanup for timestamps |
 | [**Leaky bucket**](#leaky-bucket-worked-example) | A bounded queue that drains at a steady rate in this design | Two requests fill the queue at 12:00:09.9. The first departure is at 12:00:10.9, so the second pair is rejected. | Smooths bursts and trades queue delay for a steady output rate. |
 | [**Token bucket**](#token-bucket-worked-example) | Up to two tokens refilled at 0.2 tokens per second here | The first pair uses both tokens. After 0.2 seconds, only 0.04 token has accrued, so neither later request can spend a whole token. | Allows a burst up to the saved balance and a lower sustained rate. |
 
@@ -713,6 +714,28 @@ The limiter admits **13 of 15 requests**. From `01:40` to `02:10`, it admits **e
 
 The **fixed-window counter** resets at clock boundaries. The [**token bucket**](#token-bucket-worked-example) refills over time and carries unused tokens forward up to its capacity.
 
+### Sliding-Window Log Worked Example
+
+> **On each arrival, look back ten seconds. Admit the request if fewer than three requests are still counted. Each admitted request frees its own slot ten seconds later.**
+
+Follow one client with a limit of **three admissions per rolling ten seconds**. At time `t`, first remove timestamps at or before `t - 10`. If fewer than three entries remain, admit the request and record its timestamp. Otherwise, return `429 Too Many Requests` and leave the rejected attempt out of the log. [Redis sliding-window log](https://redis.io/tutorials/howtos/ratelimiting/)
+
+![Seven requests arrive at 1, 3, 8, 9, 12, 14, and 15 seconds. The limiter rejects 9 and 15. Three aligned bands show the ten-second windows ending at 12, 14, and 15 and their resulting logs.](assets/sliding-window-log-rate-limiting.svg)
+
+| Arrival | Expired entries removed | Decision | Log after the decision |
+| ---: | --- | --- | --- |
+| 1 s | None | Admit | `1` |
+| 3 s | None | Admit | `1, 3` |
+| 8 s | None | Admit | `1, 3, 8` |
+| 9 s | None | Reject | `1, 3, 8` |
+| 12 s | `1` | Admit | `3, 8, 12` |
+| 14 s | `3` | Admit | `8, 12, 14` |
+| 15 s | None | Reject | `8, 12, 14` |
+
+The limiter admits **five of seven requests**. At `12 s`, the request at `1 s` has expired, so one slot is free. The request at `9 s` was rejected and uses no slot. By `15 s`, all three entries from `8 s`, `12 s`, and `14 s` are still inside the window.
+
+In the [fixed-window example](#fixed-window-counter-worked-example), the whole quota resets at a clock boundary. With a sliding log, each admission expires on its own schedule. Three requests can still pass together when the log is empty. Each active client needs up to one entry per allowed request, and the limiter checks for expired entries on each arrival. Requests that share a timestamp still take one slot each. If several replicas enforce the same quota, make pruning, counting, and recording one atomic operation for that quota.
+
 ### Choose a Rate Limiting Algorithm
 
 | Requirement | Algorithm to evaluate | Typical use case | Pros | Cons |
@@ -720,7 +743,7 @@ The **fixed-window counter** resets at clock boundaries. The [**token bucket**](
 | Send work downstream at a steady pace | [Leaky bucket](#leaky-bucket-worked-example) | Smooth bursts sent to a flash-sale backend that can tolerate a short wait. | Paces forwarding and bounds how many requests can wait. | Adds queue delay and rejects new arrivals when the queue fills. |
 | Allow short bursts within a sustained request budget | [Token bucket](#token-bucket-worked-example) | Give each public API client a sustained rate and a burst allowance. | Saves unused admission capacity up to a cap. Requests with tokens can go through immediately. | Bursts still reach the backend. Each independently limited client needs refill state. |
 | Reset a quota at fixed clock boundaries | [Fixed-window counter](#fixed-window-counter-worked-example) | A public API with a documented quota per clock minute. | Simple counting and little state per client. | Bursts can cross a reset and exceed the quota over a rolling interval. |
-| Enforce an exact quota over the preceding time window | Sliding-window log | *Pending walkthrough* | — | — |
+| Enforce an exact quota over the preceding time window | [Sliding-window log](#sliding-window-log-worked-example) | A public API that allows at most three report exports per client in any rolling ten seconds. | Counts admissions exactly and avoids bursts caused by fixed-window resets. | Stores one timestamp per admission in the window and checks for expired entries on each arrival. |
 | Approximate a rolling quota with less state than a timestamp log | Sliding-window counter | *Pending walkthrough* | — | — |
 
 ## Security Across the Request Path
