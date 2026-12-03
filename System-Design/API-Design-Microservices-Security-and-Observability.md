@@ -1065,7 +1065,7 @@ The **Elastic Stack**, often called **ELK** for Elasticsearch, Logstash, and Kib
 
 - **Timestamp.** Record when the event occurred, in UTC.
 - **Service name.** Identify the service that recorded it.
-- **Severity.** Use a consistent level such as `INFO`, `WARN`, or `ERROR`.
+- **Severity.** Use `INFO` for routine events, `WARN` for unexpected conditions the service can handle, and `ERROR` for failures worth investigating. Apply these levels consistently across services.
 - **Message.** Describe what happened in a short, clear sentence.
 - **Context, when useful.** Include fields that help investigate the event, such as a route, request ID, transaction ID, or trace ID.
 
