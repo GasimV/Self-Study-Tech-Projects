@@ -1042,7 +1042,13 @@ Network rules deny other inbound paths by default in this design. The database a
 
 ## Distributed Logging
 
-A **log** records something that happened. On one machine, log files can be searched locally. Across several services, **centralized logging** collects records into a shared place so the team can correlate them, search across hosts, and retain useful history.
+A **log** records something that happened. On one machine, log files can be searched locally. Across several services, **centralized logging** collects records into a shared place.
+
+**Why centralize logs?**
+
+- **Search in one place.** Find events across services without opening each server's logs.
+- **Connect related events.** Use timestamps to order events and shared IDs to follow a request across services.
+- **Retain useful history.** Archive logs according to operational and audit requirements.
 
 ![Support, Evidence, and the API gateway send logs to Logstash for collection and transformation. Elasticsearch stores and indexes the records. Kibana searches and visualizes them through Elasticsearch.](assets/distributed-logging-pipeline.svg)
 
@@ -1054,6 +1060,14 @@ A **log** records something that happened. On one machine, log files can be sear
 | **Integrated log management** | Offer a combined path for collection, search, and operational review | [Graylog](https://go2docs.graylog.org/), [Splunk](https://www.splunk.com/en_us/products/splunk-enterprise.html), or [Amazon CloudWatch Logs](https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/WhatIsCloudWatchLogs.html) |
 
 The **Elastic Stack**, often called **ELK** for Elasticsearch, Logstash, and Kibana, is one implementation. In the diagram, Kibana queries Elasticsearch. Keep log collection and storage independent enough that a downstream interruption has a defined outcome. Use bounded buffering, monitor lost records, and define retention based on operational and audit needs.
+
+**What should a log entry contain?**
+
+- **Timestamp.** Record when the event occurred, in UTC.
+- **Service name.** Identify the service that recorded it.
+- **Severity.** Use a consistent level such as `INFO`, `WARN`, or `ERROR`.
+- **Message.** Describe what happened in a short, clear sentence.
+- **Context, when useful.** Include fields that help investigate the event, such as a route, request ID, transaction ID, or trace ID.
 
 A log for the Evidence Service might look like this:
 
@@ -1071,7 +1085,7 @@ A log for the Evidence Service might look like this:
 }
 ```
 
-Use consistent field names, UTC timestamps, and severity levels such as `INFO`, `WARN`, and `ERROR`. Attach request, transaction, or trace identifiers where useful. Handle exceptions with actionable context and protected stack traces. Rotate files and expire or archive indexed logs by policy. Protect archive access and filter credentials, tokens, sensitive payment data, and customer evidence before export. Treat audit records according to their integrity, access, and retention requirements. Timestamps help order a search, and shared identifiers help correlate records when clocks or ingestion timing differ. [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) · [Audit and SIEM in IAM](Identity-and-Access-Management.md#audit-events-and-siem)
+Use consistent field names across services. Handle exceptions with actionable context and protected stack traces. Rotate files and expire or archive indexed logs by policy. Protect archive access and filter credentials, tokens, sensitive payment data, and customer evidence before export. Treat audit records according to their integrity, access, and retention requirements. Timestamps help order a search, and shared identifiers help correlate records when clocks or ingestion timing differ. [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) · [Audit and SIEM in IAM](Identity-and-Access-Management.md#audit-events-and-siem)
 
 ## Metrics in a Distributed System
 
