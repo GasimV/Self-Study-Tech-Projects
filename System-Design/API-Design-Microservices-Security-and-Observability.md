@@ -27,6 +27,7 @@
   - [Token Bucket Worked Example](#token-bucket-worked-example)
   - [Fixed-Window Counter Worked Example](#fixed-window-counter-worked-example)
   - [Sliding-Window Log Worked Example](#sliding-window-log-worked-example)
+  - [Sliding-Window Counter Worked Example](#sliding-window-counter-worked-example)
   - [Choose a Rate Limiting Algorithm](#choose-a-rate-limiting-algorithm)
 - [Security Across the Request Path](#security-across-the-request-path)
   - [Security Foundations and OWASP](#security-foundations-and-owasp)
@@ -634,6 +635,7 @@ Use the same arrivals to compare the algorithms. At **12:00:09.9** two requests 
 | --- | --- | --- | --- |
 | [**Fixed-window counter**](#fixed-window-counter-worked-example) | Count in the current aligned ten-second window | All four pass with a limit of two per window. The counter resets at 12:00:10. | Simple and small state. Bursts can cross the window boundary. |
 | [**Sliding-window log**](#sliding-window-log-worked-example) | Request timestamps in the preceding ten seconds | The first two pass. The next two are rejected because the first pair is still in the window. | Precise rolling limit with storage and cleanup for timestamps |
+| [**Sliding-window counter**](#sliding-window-counter-worked-example) | Counts in the current and previous ten-second windows | The first two pass. For either later request, 99% of the previous count plus the new request is 2.98, above the limit of two. Both are rejected. | Estimates a rolling count with two counters. Accuracy depends on when earlier requests arrived. |
 | [**Leaky bucket**](#leaky-bucket-worked-example) | A bounded queue that drains at a steady rate in this design | Two requests fill the queue at 12:00:09.9. The first departure is at 12:00:10.9, so the second pair is rejected. | Smooths bursts and trades queue delay for a steady output rate. |
 | [**Token bucket**](#token-bucket-worked-example) | Up to two tokens refilled at 0.2 tokens per second here | The first pair uses both tokens. After 0.2 seconds, only 0.04 token has accrued, so neither later request can spend a whole token. | Allows a burst up to the saved balance and a lower sustained rate. |
 
@@ -647,7 +649,7 @@ flowchart TD
 
 Define the key, time window, units, burst allowance, and behavior on failure. A budget can apply to a user, tenant, application, API key, route, or costly operation. Per-instance state is simple but a caller sent to several replicas can use several budgets. A shared limiter can enforce a common budget, with a dependency and a latency budget of its own. **Redis** counters or **Lua** can make decisions and state changes atomic on the relevant server. For example, a limiter may use separate sustained and burst limits for paid traffic, or separate bounded queues for different priorities. [Redis scripting](https://redis.io/docs/latest/develop/programmability/eval-intro/) · [Envoy rate limiting](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/other_features/local_rate_limiting) · [NGINX rate limiting](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html) · [Istio rate limiting](https://istio.io/latest/docs/tasks/policy-enforcement/rate-limit/)
 
-When rejecting because a client has exhausted its allowance, use **`429 Too Many Requests`**, and send `Retry-After` when an appropriate delay is known. Clients should back off, add jitter, and retry unsafe writes only under the API’s idempotency contract. Track rates, rejections, queue delay, and affected routes. Decide how admission behaves when the limiter is unavailable and choose stricter behavior for operations that must preserve a quota or security boundary.
+When rejecting because a client has exhausted its allowance, use **`429 Too Many Requests`**, and send `Retry-After` when an appropriate delay is known. If the API exposes quota headers, document what they count, which callers and operations they cover, and how clients should interpret any reset information. Clients should back off, add jitter, and retry unsafe writes only under the API’s idempotency contract. Track rates, rejections, queue delay, and affected routes. Decide how admission behaves when the limiter is unavailable and choose stricter behavior for operations that must preserve a quota or security boundary.
 
 GitHub documents a primary REST API limit of **60 requests per hour** for unauthenticated traffic per originating IP and **5,000 per hour** for many authenticated requests. Exceptions and secondary limits apply. Its response includes headers such as `X-RateLimit-Remaining`. AWS API Gateway can return `429` when it throttles REST requests. [GitHub REST API rate limits](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) · [AWS API Gateway throttling](https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-request-throttling.html) · [HTTP 429](https://www.rfc-editor.org/rfc/rfc6585.html#section-4)
 
@@ -736,6 +738,23 @@ The limiter admits **five of seven requests**. At `12 s`, the request at `1 s` h
 
 In the [fixed-window example](#fixed-window-counter-worked-example), the whole quota resets at a clock boundary. With a sliding log, each admission expires on its own schedule. Three requests can still pass together when the log is empty. Each active client needs up to one entry per allowed request, and the limiter checks for expired entries on each arrival. Requests that share a timestamp still take one slot each. If several replicas enforce the same quota, make pruning, counting, and recording one atomic operation for that quota.
 
+### Sliding-Window Counter Worked Example
+
+> **Keep two counts. Count every admission in the current window, and use the overlapping share of the previous window to estimate how many earlier admissions still count.**
+
+Each client has a current counter and a previous counter. When a new window starts, the window that just ended becomes the previous one and the current counter starts at zero. Let `x` be the fraction of the current window that has elapsed. The estimated count before the new request is `(1 - x) × previous count + current count`. Admit if the estimate **plus one** is at most the limit, then increment the current counter. The calculation assumes the previous window's admissions were spread evenly through it. [Cloudflare's sliding-window counter explanation](https://blog.cloudflare.com/counting-things-a-lot-of-different-things/#sliding-windows-to-the-rescue)
+
+Follow one client with a limit of **three requests per five seconds**. In this example, a request exactly on a boundary belongs to the window ending there. The first window, `(0, 5]`, admits requests at `3`, `4`, and `5 s`. The next window, `(5, 10]`, starts with a previous count of three and a current count of zero.
+
+![Requests at 3, 4, and 5 seconds are admitted in the first window. At 6 seconds the preceding five seconds overlap 80% of the previous window, giving an estimate of 3.4 with the new request, which is rejected. At 7 seconds the overlap is 60%, giving 2.8, so the request is admitted.](assets/sliding-window-counter-rate-limiting.svg)
+
+| Arrival | Previous window overlap | Previous count | Current count before | Estimate with new request | Decision | Current count after |
+| ---: | ---: | ---: | ---: | --- | --- | ---: |
+| 6 s | 80% | 3 | 0 | `0.8 × 3 + 0 + 1 = 3.4` | Reject | 0 |
+| 7 s | 60% | 3 | 0 | `0.6 × 3 + 0 + 1 = 2.8` | Admit | 1 |
+
+At `7 s`, the estimate including the new request is **2.8**, while the actual interval `(2, 7]` contains **four admissions** at `3`, `4`, `5`, and `7 s`. The [sliding-window log](#sliding-window-log-worked-example) would count the three earlier admissions still in that interval and reject the fourth. Keeping two counters reduces per-client state, but clustering can make the estimate too high or too low.
+
 ### Choose a Rate Limiting Algorithm
 
 | Requirement | Algorithm to evaluate | Typical use case | Pros | Cons |
@@ -744,7 +763,7 @@ In the [fixed-window example](#fixed-window-counter-worked-example), the whole q
 | Allow short bursts within a sustained request budget | [Token bucket](#token-bucket-worked-example) | Give each public API client a sustained rate and a burst allowance. | Saves unused admission capacity up to a cap. Requests with tokens can go through immediately. | Bursts still reach the backend. Each independently limited client needs refill state. |
 | Reset a quota at fixed clock boundaries | [Fixed-window counter](#fixed-window-counter-worked-example) | A public API with a documented quota per clock minute. | Simple counting and little state per client. | Bursts can cross a reset and exceed the quota over a rolling interval. |
 | Enforce an exact quota over the preceding time window | [Sliding-window log](#sliding-window-log-worked-example) | A public API that allows at most three report exports per client in any rolling ten seconds. | Counts admissions exactly and avoids bursts caused by fixed-window resets. | Stores one timestamp per admission in the window and checks for expired entries on each arrival. |
-| Approximate a rolling quota with less state than a timestamp log | Sliding-window counter | *Pending walkthrough* | — | — |
+| Approximate a rolling quota with less state than a timestamp log | [Sliding-window counter](#sliding-window-counter-worked-example) | A public API with a per-client quota that can tolerate estimation error. | Keeps two counters per client and reduces bursts around fixed resets. | Clustered requests can make the estimate overcount or undercount actual admissions. |
 
 ## Security Across the Request Path
 
