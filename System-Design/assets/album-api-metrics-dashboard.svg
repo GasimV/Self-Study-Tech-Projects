@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="553" viewBox="0 0 800 553" role="img" aria-labelledby="title description">
+  <title id="title">Illustrative album API metrics dashboard</title>
+  <desc id="description">A dashboard for GET /api/v1/albums/{id}. Over 30 days, 99.8 percent of eligible requests succeeded within 200 milliseconds against a 99.9 percent target. Four charts from 10:00 to 11:00 UTC show request rate, server error rate, p95 latency, and CPU utilization of the busiest replica. A dashed line at 200 milliseconds helps read the p95 latency chart.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; fill: #142d45; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .panel { fill: #fff; stroke: #c7d5e4; }
+    .summary { fill: #edf4fc; stroke: #b6c9de; }
+    .title { font-size: 24px; font-weight: 700; }
+    .summary-label, .detail { font-size: 14px; fill: #384d63; }
+    .summary-value { font-size: 24px; font-weight: 700; }
+    .panel-title { font-size: 17px; font-weight: 700; }
+    .tick { font-size: 12px; fill: #384d63; }
+    .y-tick, .end-tick { text-anchor: end; }
+    .mid-tick { text-anchor: middle; }
+    .grid { fill: none; stroke: #d9e2ee; stroke-width: 1; }
+    .threshold { fill: none; stroke: #53657a; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .series { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+    .blue { stroke: #216cb3; }
+    .red { stroke: #b43e53; }
+    .violet { stroke: #6b4bb0; }
+    .teal { stroke: #1f776e; }
+  </style>
+
+  <rect class="frame" x="1" y="1" width="798" height="551" rx="16"/>
+  <text class="title" x="25" y="37">Album API dashboard</text>
+  <text class="detail" x="26" y="61">GET /api/v1/albums/{id} &#183; Illustrative data</text>
+
+  <rect class="summary" x="24" y="78" width="752" height="76" rx="10"/>
+  <text class="summary-label" x="42" y="101">Good requests &#183; rolling 30 days</text>
+  <text class="summary-value" x="42" y="132">99.8%</text>
+  <text class="detail" x="151" y="130">9,980 of 10,000 succeeded within 200 ms</text>
+  <text class="summary-label" x="617" y="101">SLO target</text>
+  <text class="summary-value" x="617" y="132">99.9%</text>
+
+  <text class="detail" x="25" y="174">Sample charts &#183; last hour (UTC)</text>
+
+  <g id="request-rate" transform="translate(24 184)">
+    <rect class="panel" width="366" height="163" rx="10"/>
+    <text class="panel-title" x="16" y="24">Request rate</text>
+    <text class="detail" x="16" y="44">Requests per second</text>
+    <path class="grid" d="M53 58H341M53 93H341M53 128H341"/>
+    <text class="tick y-tick" x="45" y="62">0.20</text>
+    <text class="tick y-tick" x="45" y="97">0.10</text>
+    <text class="tick y-tick" x="45" y="132">0</text>
+    <polyline class="series blue" points="53,100 101,93 149,89.5 197,72 245,75.5 293,82.5 341,86"/>
+    <text class="tick" x="53" y="150">10:00</text>
+    <text class="tick mid-tick" x="197" y="150">10:30</text>
+    <text class="tick end-tick" x="341" y="150">11:00</text>
+  </g>
+
+  <g id="error-rate" transform="translate(410 184)">
+    <rect class="panel" width="366" height="163" rx="10"/>
+    <text class="panel-title" x="16" y="24">Server error rate</text>
+    <text class="detail" x="16" y="44">Share of requests with a 5xx response</text>
+    <path class="grid" d="M53 58H341M53 93H341M53 128H341"/>
+    <text class="tick y-tick" x="45" y="62">4%</text>
+    <text class="tick y-tick" x="45" y="97">2%</text>
+    <text class="tick y-tick" x="45" y="132">0%</text>
+    <polyline class="series red" points="53,128 101,128 149,128 197,84.3 245,110.5 293,119.3 341,128"/>
+    <text class="tick" x="53" y="150">10:00</text>
+    <text class="tick mid-tick" x="197" y="150">10:30</text>
+    <text class="tick end-tick" x="341" y="150">11:00</text>
+  </g>
+
+  <g id="latency" transform="translate(24 369)">
+    <rect class="panel" width="366" height="163" rx="10"/>
+    <text class="panel-title" x="16" y="24">p95 request latency</text>
+    <text class="detail" x="16" y="44">Milliseconds &#183; dashed line marks 200 ms</text>
+    <path class="grid" d="M53 58H341M53 93H341M53 128H341"/>
+    <text class="tick y-tick" x="45" y="62">400</text>
+    <text class="tick y-tick" x="45" y="97">200</text>
+    <text class="tick y-tick" x="45" y="132">0</text>
+    <path class="threshold" d="M53 93H341"/>
+    <polyline class="series violet" points="53,104.4 101,102.8 149,101.8 197,82.5 245,88.1 293,95.6 341,99.7"/>
+    <text class="tick" x="53" y="150">10:00</text>
+    <text class="tick mid-tick" x="197" y="150">10:30</text>
+    <text class="tick end-tick" x="341" y="150">11:00</text>
+  </g>
+
+  <g id="cpu" transform="translate(410 369)">
+    <rect class="panel" width="366" height="163" rx="10"/>
+    <text class="panel-title" x="16" y="24">CPU utilization</text>
+    <text class="detail" x="16" y="44">Busiest replica at each sample</text>
+    <path class="grid" d="M53 58H341M53 93H341M53 128H341"/>
+    <text class="tick y-tick" x="45" y="62">100%</text>
+    <text class="tick y-tick" x="45" y="97">50%</text>
+    <text class="tick y-tick" x="45" y="132">0%</text>
+    <polyline class="series teal" points="53,107 101,104.2 149,100 197,82.5 245,86.7 293,93.7 341,97.2"/>
+    <text class="tick" x="53" y="150">10:00</text>
+    <text class="tick mid-tick" x="197" y="150">10:30</text>
+    <text class="tick end-tick" x="341" y="150">11:00</text>
+  </g>
+</svg>

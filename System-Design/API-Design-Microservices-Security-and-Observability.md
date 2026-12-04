@@ -1106,6 +1106,21 @@ A **counter** accumulates events and can reset when the process restarts. A **ga
 - **Monitor errors and latency.** Configure alerts on sustained problems or when bad requests consume the error budget quickly. See [Alerting in a Distributed System](#alerting-in-a-distributed-system).
 - **Build a dashboard.** visualize your metrics to show request rate, errors, latency, and resource saturation together to spot trends and investigate changes or anomalies that might not be apparent in raw data.
 
+Each album API replica exposes its own metrics. Prometheus scrapes and stores samples from every replica. Grafana sends PromQL queries to Prometheus, which combines the replicas' series by route for the request panels. [Prometheus data collection](https://prometheus.io/docs/introduction/overview/) · [Grafana Prometheus data source](https://grafana.com/docs/grafana/latest/datasources/prometheus/)
+
+```mermaid
+flowchart LR
+    R1["Album API replica 1"] --> P["Prometheus collects samples"]
+    R2["Album API replica 2"] --> P
+    R3["Album API replica 3"] --> P
+    P --> Q["PromQL combines series by route"]
+    Q --> G["Grafana displays results"]
+```
+
+![Illustrative album API dashboard with charts for request rate, 5xx errors, p95 latency, and CPU utilization. A dashed line marks 200 ms on the latency chart. The 30-day good-request rate is 99.8% against a 99.9% SLO.](assets/album-api-metrics-dashboard.svg)
+
+The charts show the last hour. Use the dashed **200 ms** line to read p95 latency. The [30-day SLI](#slis-slos-and-slas) shown above the charts measures the share of eligible requests that succeeded within 200 ms.
+
 This **PromQL** example computes requests per second from a counter and groups the result by route.
 
 ```promql
