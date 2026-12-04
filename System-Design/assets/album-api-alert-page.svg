@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="409" viewBox="0 0 800 409" role="img" aria-labelledby="title description">
+  <title id="title">Illustrative on-call page for the Album API</title>
+  <desc id="description">An urgent page to the Support on-call at 14:05 UTC reports a 6 percent 5xx rate, with 60 errors among 1,000 requests in the latest five-minute sample. The rate stayed above 2 percent for five consecutive minutes starting at 14:00 UTC. Some customers are unable to open albums. The page points to a dashboard, logs, and a runbook, and the first check is to break down server errors by replica.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; fill: #142d45; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .page { fill: #fff; stroke: #c7d5e4; }
+    .badge { fill: #fce9ec; stroke: #e2afb9; }
+    .stats { fill: #f0f5fc; stroke: #c7d5e4; }
+    .link { fill: #edf4fc; stroke: #b6c9de; }
+    .title { font-size: 24px; font-weight: 700; }
+    .alert-title { font-size: 22px; font-weight: 700; }
+    .detail { font-size: 15px; fill: #384d63; }
+    .label { font-size: 15px; font-weight: 700; }
+    .value { font-size: 23px; font-weight: 700; }
+    .urgent { fill: #a12640; }
+    .end { text-anchor: end; }
+    .center { text-anchor: middle; }
+  </style>
+
+  <rect class="frame" x="1" y="1" width="798" height="407" rx="16"/>
+  <text class="title" x="25" y="38">Album API alert</text>
+  <text class="detail" x="26" y="61">Illustrative on-call page &#183; UTC</text>
+
+  <rect class="page" x="24" y="78" width="752" height="307" rx="12"/>
+  <rect class="badge" x="44" y="95" width="105" height="27" rx="7"/>
+  <text class="label urgent center" x="96.5" y="114">Page now</text>
+  <text class="detail" x="163" y="114">Support on-call</text>
+  <text class="label end" x="756" y="114">Fired at 14:05 UTC</text>
+
+  <text class="alert-title" x="44" y="152">High server error rate</text>
+  <text class="detail" x="44" y="175">Support Service &#183; GET /api/v1/albums/{id}</text>
+
+  <rect class="stats" x="44" y="192" width="328" height="73" rx="8"/>
+  <text class="label" x="58" y="216">Latest five-minute sample</text>
+  <text class="value urgent" x="58" y="248">6%</text>
+  <text class="detail" x="108" y="246">60 server errors in 1,000 requests</text>
+
+  <rect class="stats" x="388" y="192" width="368" height="73" rx="8"/>
+  <text class="label" x="402" y="215">Above 2% for 5 consecutive minutes</text>
+  <text class="detail" x="402" y="245">Above the threshold since 14:00 UTC</text>
+
+  <text class="label" x="44" y="291">User impact</text>
+  <text class="detail" x="164" y="291">Some customers cannot open their albums.</text>
+  <text class="label" x="44" y="317">First check</text>
+  <text class="detail" x="164" y="317">Open the dashboard and break down 5xx errors by replica.</text>
+
+  <g id="sample-links">
+    <rect class="link" x="44" y="336" width="117" height="30" rx="7"/>
+    <text class="label center" x="102.5" y="356">Dashboard</text>
+    <rect class="link" x="173" y="336" width="88" height="30" rx="7"/>
+    <text class="label center" x="217" y="356">Logs</text>
+    <rect class="link" x="273" y="336" width="104" height="30" rx="7"/>
+    <text class="label center" x="325" y="356">Runbook</text>
+  </g>
+</svg>

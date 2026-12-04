@@ -1158,17 +1158,20 @@ At **99.8%**, the team misses its internal target and still meets the example SL
 
 ## Alerting in a Distributed System
 
-An **alert** asks someone to take action when a measured condition or an operational event needs attention. Choose severity by user impact and urgency. A short CPU spike can be useful on a dashboard. Sustained errors on a critical route can warrant an on-call page.
+An **alert** asks someone to take action when a measured condition or an operational event needs attention. Choose severity by user impact and urgency. A short CPU spike can be useful on a dashboard. Sustained errors on a critical route can warrant an on-call page. A **page** is an urgent notification asking the on-call engineer to respond now.
 
 ```mermaid
-flowchart LR
-    M["Album request metrics"] --> R["Evaluate error-rate and duration rule"]
-    R --> G["Group, deduplicate, route"]
-    G --> N["Notify the responsible on-call"]
-    N --> B["Open dashboard and runbook"]
+flowchart TD
+    M["Album API metrics"] --> R["Evaluate alert rules"]
+    R -->|Rule fires| G["Group repeated alerts"]
+    G --> U{"How urgent is it?"}
+    U -->|Respond now| P["Page the on-call engineer"]
+    U -->|Review during working hours| T["Create a ticket"]
 ```
 
-For the study example, page when the album route’s **5xx rate exceeds 2% for five consecutive minutes** and the measured traffic is large enough to support the signal. A rolling five-minute sample with 60 server errors among 1,000 requests gives **6%**. Page only if the condition has remained true for the configured duration. This is an illustrative rule. For SLO-driven production alerts, consider how fast the system is consuming its error budget and use signals that match user experience.
+![Example page to Support on-call. The Album API has been above the 2% server error threshold since 14:00 UTC. The alert fires at 14:05 UTC with a latest reading of 6%. Some customers cannot open albums. The page includes a first check and labels for dashboard, logs, and runbook links.](assets/album-api-alert-page.svg)
+
+For the study example, page when the album route’s **5xx rate exceeds 2% for five consecutive minutes** and the measured traffic is large enough to support the signal. A rolling five-minute sample with 60 server errors among 1,000 requests gives **6%**. In the illustrated page, the rate stays above 2% from 14:00 through 14:05 UTC with enough traffic to meet the rule. At 14:05 the condition has held for five minutes, so the rule fires. This is an illustrative rule. For SLO-driven production alerts, consider how fast the system is consuming its error budget and use signals that match user experience.
 
 - **Match the alert to the urgency.** Page the on-call engineer when an issue needs immediate attention. Create a ticket or warning when it can wait until working hours.
 - **Make it actionable.** The person receiving the alert should know what to check or do first.
