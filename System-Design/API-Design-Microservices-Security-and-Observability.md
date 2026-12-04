@@ -44,6 +44,7 @@
 - [Metrics in a Distributed System](#metrics-in-a-distributed-system)
   - [SLIs, SLOs, and SLAs](#slis-slos-and-slas)
 - [Alerting in a Distributed System](#alerting-in-a-distributed-system)
+  - [Choose Alerting Tools by Requirement](#choose-alerting-tools-by-requirement)
 - [Distributed Tracing](#distributed-tracing)
   - [Langfuse for AI and Agent Traces](#langfuse-for-ai-and-agent-traces)
 - [Worked Incident and Recall](#worked-incident-and-recall)
@@ -1179,11 +1180,17 @@ For the study example, page when the album route’s **5xx rate exceeds 2% for f
 - **Reduce noise.** Group related failures, deduplicate repeated alerts about the same problem, suppress symptoms that are already explained by a known incident where appropriate, so the team can focus on fixing it.
 - **Test the response.** Trigger a test alert and check that it reaches the right person with enough information to act.
 
-| Technology | Role |
-| --- | --- |
-| [Prometheus Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/) | Receives alerts from rule evaluation, groups and deduplicates them, and routes them to receivers |
-| [Grafana Alerting](https://grafana.com/docs/grafana/latest/alerting/) | Evaluates supported data and routes notifications through contact points such as email, Slack, and webhooks |
-| [PagerDuty](https://support.pagerduty.com/main/docs/expected-notification-behavior) | Manages incident notifications and escalation, with contacts such as email, SMS, phone calls, and push |
+### Choose Alerting Tools by Requirement
+
+| Requirement | Tool to evaluate | What it handles | License and deployment |
+| --- | --- | --- | --- |
+| Evaluate rules on Prometheus metrics and route the alerts | **Prometheus + [Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/)** | Prometheus checks the rules. Alertmanager groups related alerts, combines duplicates, and routes notifications to the configured destinations. | Both are open source under Apache 2.0 and can be self-hosted. [Prometheus repository](https://github.com/prometheus/prometheus) · [Alertmanager repository](https://github.com/prometheus/alertmanager) |
+| Manage rules alongside dashboards or alert on metrics and logs from several supported sources | [Grafana Alerting](https://grafana.com/docs/grafana/latest/alerting/) | Grafana-managed rules query supported data sources. Grafana can send notifications through contact points such as email, Slack, and webhooks. | Available in self-hosted Grafana OSS under AGPLv3 and in managed Grafana Cloud. [Grafana licensing](https://grafana.com/licensing/) |
+| Find who is on call, track acknowledgment, and escalate if nobody responds | [PagerDuty](https://support.pagerduty.com/main/docs/expected-notification-behavior) | Uses on-call schedules to find the right responder. It can notify them by email, SMS, phone, or push and contact a backup if nobody acknowledges. | Proprietary hosted service. [PagerDuty terms](https://www.pagerduty.com/terms-of-service/) · [Escalation policies](https://docs.pagerduty.com/incident-management/schedules/escalation-policies) |
+
+For the **Album API**, Prometheus can detect sustained errors, Alertmanager can route the alert, and PagerDuty can page the Support on-call engineer and escalate if needed. Grafana displays the dashboard the engineer opens to investigate. [PagerDuty integration for Prometheus Alertmanager](https://www.pagerduty.com/docs/guides/prometheus-integration-guide/)
+
+Decide where rules run, where notifications go, who owns escalation, and which alert details may leave your environment.
 
 [Prometheus alerting overview](https://prometheus.io/docs/alerting/latest/overview/) · [Google SRE guidance on alerting on SLOs](https://sre.google/workbook/alerting-on-slos/)
 
