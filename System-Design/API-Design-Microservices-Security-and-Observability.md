@@ -1177,8 +1177,9 @@ For the study example, page when the album route’s **5xx rate exceeds 2% for f
 - **Match the alert to the urgency.** Page the on-call engineer when an issue needs immediate attention. Create a ticket or warning when it can wait until working hours.
 - **Make it actionable.** The person receiving the alert should know what to check or do first.
 - **Give enough context.** Include the affected service, when the issue started, and what users are experiencing. Link to relevant logs, a dashboard, or a runbook with steps to follow.
-- **Reduce noise.** Group related failures, deduplicate repeated alerts about the same problem, suppress symptoms that are already explained by a known incident where appropriate, so the team can focus on fixing it.
-- **Test the response.** Trigger a test alert and check that it reaches the right person with enough information to act.
+- **Reduce noise.** Too many alerts can make people ignore them. That is why, group related failures, deduplicate repeated alerts about the same problem, and mute alerts already explained by a known incident where appropriate, so the team can focus on fixing it. Review thresholds and how long a condition must last when alerts fire for changes that need no action.
+- **Test alerts regularly.** Trigger a test alert during routine testing or a controlled failure exercise. Check that it reaches the right person with enough information to act and reaches the backup responder when escalation is expected.
+- **Document the response.** Write a short runbook for each alert type. Include the first troubleshooting steps and who to contact if the issue needs escalation.
 
 ### Choose Alerting Tools by Requirement
 
