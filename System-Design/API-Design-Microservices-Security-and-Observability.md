@@ -1093,9 +1093,9 @@ A **metric** is a numerical measurement you can track over time. Use metrics to 
 
 | Category | Examples | Question it answers |
 | --- | --- | --- |
-| **System metrics** | CPU, memory, disk I/O, network I/O | Is an underlying resource saturated? |
-| **Application metrics** | Requests per second, failed requests, latency distribution | Is the album API healthy from the caller’s point of view? |
-| **Business metrics** | Sign-ups, placed orders, opened refund reviews | Is the system completing the work users expect? |
+| **System metrics** | CPU, memory, disk I/O, network I/O | Is an underlying resource saturated? *Provide insights into the resource usage of your system.* |
+| **Application metrics** | Requests per second, failed requests, latency distribution | Is the album API healthy from the caller’s point of view? *Provide insights into the performance and reliability of your application.* |
+| **Business metrics** | Sign-ups, placed orders, opened refund reviews | Is the system completing the work users expect? *Provide insights into the business impact of your system.* |
 
 A **counter** accumulates events and can reset when the process restarts. A **gauge** reports a value that can move up or down, such as queue depth. A **histogram** counts observations across buckets and can support estimates such as p95 latency. A p95 of 400 ms means about 95% of the measured requests finished in 400 ms or less. Avoid averaging percentiles from separate instances. Use compatible distributions and aggregation suited to the metric.
 
