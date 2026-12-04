@@ -1170,9 +1170,11 @@ flowchart LR
 
 For the study example, page when the album route’s **5xx rate exceeds 2% for five consecutive minutes** and the measured traffic is large enough to support the signal. A rolling five-minute sample with 60 server errors among 1,000 requests gives **6%**. Page only if the condition has remained true for the configured duration. This is an illustrative rule. For SLO-driven production alerts, consider how fast the system is consuming its error budget and use signals that match user experience.
 
-- **Make it actionable.** Include affected service and route, start time, impact, owner, escalation path, and links to a dashboard and runbook.
-- **Reduce noise.** Group related failures, deduplicate repeats, suppress symptoms that are already explained by a known incident where appropriate, and distinguish pages from tickets or warnings.
-- **Test the response.** Exercise rules against synthetic data and rehearse receiving, acknowledging, escalating, and resolving an alert. Incident drills or controlled fault tests let the team verify the entire path.
+- **Match the alert to the urgency.** Page the on-call engineer when an issue needs immediate attention. Create a ticket or warning when it can wait until working hours.
+- **Make it actionable.** The person receiving the alert should know what to check or do first.
+- **Give enough context.** Include the affected service, when the issue started, and what users are experiencing. Link to relevant logs, a dashboard, or a runbook with steps to follow.
+- **Reduce noise.** Group related failures, deduplicate repeated alerts about the same problem, suppress symptoms that are already explained by a known incident where appropriate, so the team can focus on fixing it.
+- **Test the response.** Trigger a test alert and check that it reaches the right person with enough information to act.
 
 | Technology | Role |
 | --- | --- |
