@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="590" viewBox="0 0 800 590" role="img" aria-labelledby="title description">
+  <title id="title">Album API incident investigation</title>
+  <desc id="description">A sustained server-error page leads the on-call engineer to check the metrics dashboard, then inspect slow and failed traces and find the matching Evidence Service log by trace ID. If the cause is unclear, the engineer compares more traces, connection wait, query timing, and storage metrics before repeating the cause check. After mitigation, the engineer verifies recovery using error rate and latency and updates the runbook.</desc>
+  <style>
+    text { font-family: system-ui, "Segoe UI", Arial, sans-serif; fill: #142d45; }
+    .frame { fill: #f8fafc; stroke: #cdd7e2; }
+    .card { fill: #fff; stroke: #c7d5e4; }
+    .page { fill: #fce9ec; stroke: #e2afb9; }
+    .check { fill: #edf4fc; stroke: #b6c9de; }
+    .compare { fill: #fff4d5; stroke: #d0a95d; }
+    .done { fill: #eaf7ee; stroke: #9cc6ac; }
+    .title { font-size: 24px; font-weight: 700; }
+    .label { font-size: 16px; font-weight: 700; }
+    .detail { font-size: 14px; fill: #384d63; }
+    .code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 13px; }
+    .arrow, .loop { fill: none; stroke: #53657a; stroke-width: 1.6; marker-end: url(#arrowhead); }
+    .loop { stroke-dasharray: 4 3; }
+  </style>
+  <defs>
+    <marker id="arrowhead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0L8 4L0 8Z" fill="#53657a"/>
+    </marker>
+  </defs>
+
+  <rect class="frame" x="1" y="1" width="798" height="588" rx="16"/>
+  <text class="title" x="25" y="37">Investigate an Album API incident</text>
+  <text class="detail" x="26" y="61">Follow the evidence from the first page through recovery.</text>
+
+  <g id="page">
+    <rect class="page" x="24" y="82" width="494" height="53" rx="8"/>
+    <text class="label" x="39" y="104">On-call page</text>
+    <text class="detail" x="39" y="124">The album route's 5xx rate stays above 2% for five minutes.</text>
+  </g>
+  <path class="arrow" d="M271 135V150"/>
+
+  <g id="dashboard">
+    <rect class="card" x="24" y="151" width="494" height="53" rx="8"/>
+    <text class="label" x="39" y="173">Confirm impact in the metrics dashboard</text>
+    <text class="detail" x="39" y="193">Check request volume, errors, and latency in the affected window.</text>
+  </g>
+  <path class="arrow" d="M271 204V219"/>
+
+  <g id="inspect-traces">
+    <rect class="card" x="24" y="220" width="494" height="65" rx="8"/>
+    <text class="label" x="39" y="242">Inspect slow and failed traces</text>
+    <text class="detail" x="39" y="263">One slow success took 360 ms, including a 180 ms datastore call.</text>
+  </g>
+  <path class="arrow" d="M271 285V300"/>
+
+  <g id="match-log">
+    <rect class="card" x="24" y="301" width="494" height="65" rx="8"/>
+    <text class="label" x="39" y="323">Find the matching Evidence Service log</text>
+    <text class="detail" x="39" y="345">Search by trace ID. The warning records the datastore wait.</text>
+  </g>
+  <path class="arrow" d="M271 366V381"/>
+
+  <g id="test-cause">
+    <rect class="check" x="24" y="382" width="494" height="65" rx="8"/>
+    <text class="label" x="39" y="404">Does the evidence support the suspected cause?</text>
+    <text class="detail" x="39" y="426">Check what the failed requests share before choosing a fix.</text>
+  </g>
+  <path class="arrow" d="M518 401H547"/>
+  <g id="inconclusive">
+    <rect class="compare" x="548" y="380" width="228" height="105" rx="8"/>
+    <text class="label" x="562" y="403">Cause unclear</text>
+    <text class="detail" x="562" y="425">Compare more failed traces,</text>
+    <text class="detail" x="562" y="445">connection wait, query timing,</text>
+    <text class="detail" x="562" y="465">and storage metrics.</text>
+  </g>
+  <path class="loop" d="M548 457H534V435H520"/>
+
+  <path class="arrow" d="M271 447V490"/>
+  <text class="detail" x="286" y="475">Cause supported &#183; mitigate</text>
+  <g id="recovery">
+    <rect class="done" x="24" y="491" width="494" height="72" rx="8"/>
+    <text class="label" x="39" y="513">Verify recovery and update the runbook</text>
+    <text class="detail" x="39" y="535">Check the same user-facing error rate and latency.</text>
+    <text class="detail" x="39" y="554">Record what changed and what helped.</text>
+  </g>
+</svg>

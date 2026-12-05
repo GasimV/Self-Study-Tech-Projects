@@ -46,6 +46,8 @@
 - [Alerting in a Distributed System](#alerting-in-a-distributed-system)
   - [Choose Alerting Tools by Requirement](#choose-alerting-tools-by-requirement)
 - [Distributed Tracing](#distributed-tracing)
+  - [How Python Services Produce a Trace](#how-python-services-produce-a-trace)
+  - [Read the Album API Trace Viewer](#read-the-album-api-trace-viewer)
   - [Choose Tracing Tools by Requirement](#choose-tracing-tools-by-requirement)
   - [Langfuse for AI and Agent Traces](#langfuse-for-ai-and-agent-traces)
 - [Worked Incident and Recall](#worked-incident-and-recall)
@@ -1206,15 +1208,136 @@ Decide where rules run, where notifications go, who owns escalation, and which a
 - **Investigate failures.** Find the step that reported an error, then use related logs and metrics to check the cause.
 - **Understand the request path.** See which services a request actually calls. Use that view to onboard teammates or check which dependencies a planned change might affect.
 
-A span records its start and end times and can have a parent span. The **waterfall** below puts spans on one timeline so you can see their order and where operations overlap.
+### How Python Services Produce a Trace
 
-![Waterfall for a 360 ms request. Nested spans show the browser root, API gateway entry, Support Service work and outgoing RPC, Evidence Service entry, and its datastore call. The datastore client span runs from 70 to 250 ms.](assets/distributed-trace-waterfall.svg)
+Follow order **#481** through the Album API. The browser and gateway are already instrumented and export through their configured telemetry paths. In the Python example, Support serves the HTTP route with FastAPI and calls Evidence over the existing gRPC contract. The solid arrows show the request or a trace search. The dashed arrows show telemetry leaving each component. [W3C Trace Context](https://www.w3.org/TR/trace-context/)
+
+```mermaid
+flowchart TB
+    subgraph PATH["Album API request"]
+        direction LR
+        B["Browser"] -->|"HTTPS with traceparent"| G["API gateway"]
+        G -->|"HTTPS with traceparent"| S["Python Support · FastAPI"]
+        S -->|"gRPC with trace context in metadata"| E["Python Evidence · gRPC server"]
+        E -->|"Read album"| D["Datastore"]
+    end
+    B -.-> H["Configured browser and gateway exporters"]
+    G -.-> H
+    S -.-> P["Python OpenTelemetry SDKs"]
+    E -.-> P
+    H -.-> C["OpenTelemetry Collector"]
+    P -.->|"Batch and push spans over OTLP/gRPC"| C
+    C -.->|"Forward spans over OTLP/gRPC"| J["Jaeger and trace storage"]
+    V["Trace viewer"] -->|"Search by trace ID"| J
+```
+
+**Trace context** travels with the request so each service can add spans to the same trace. The **SDK exports completed spans** in batches over a separate connection. The Collector receives and forwards them. Jaeger writes them to trace storage and serves searches for the viewer. [Python exporters](https://opentelemetry.io/docs/languages/python/exporters/) · [Jaeger architecture](https://www.jaegertracing.io/docs/2.dev/architecture/)
+
+**Configure the Python SDK once per process.** The shared setup below goes in `tracing.py`. Set `OTEL_SERVICE_NAME=support` for Support and `OTEL_SERVICE_NAME=evidence` for Evidence. In both processes, set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://otel-collector.example:4317` to the illustrative Collector address. The gRPC exporter reads that setting. The excerpts assume the services' generated protobuf modules, secure client and server setup, and application helpers already exist. [Python instrumentation](https://opentelemetry.io/docs/languages/python/instrumentation/) · [OTLP exporter settings](https://opentelemetry.io/docs/specs/otel/protocol/exporter/)
+
+```python
+import os
+
+from opentelemetry import trace
+from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.resources import Resource
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+
+def configure_tracing():
+    resource = Resource.create({"service.name": os.environ["OTEL_SERVICE_NAME"]})
+    provider = TracerProvider(resource=resource)
+    provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter()))
+    trace.set_tracer_provider(provider)
+    return trace.get_tracer("album_api")
+```
+
+**Support creates an HTTP server span and an outgoing gRPC client span.** The FastAPI instrumentation reads incoming trace context. Instrument the gRPC client before creating its channel so the client instrumentation adds context to the outgoing call. The application records authorization as an internal step. [FastAPI instrumentation](https://opentelemetry-python-contrib.readthedocs.io/en/latest/instrumentation/fastapi/fastapi.html) · [gRPC client and server instrumentation](https://opentelemetry-python-contrib.readthedocs.io/en/latest/instrumentation/grpc/grpc.html)
+
+```python
+from fastapi import FastAPI, Request
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from opentelemetry.instrumentation.grpc import GrpcInstrumentorClient
+
+from evidence_pb2 import GetAlbumRequest
+from tracing import configure_tracing
+
+tracer = configure_tracing()
+app = FastAPI()
+FastAPIInstrumentor.instrument_app(app)
+GrpcInstrumentorClient().instrument()
+evidence_stub = make_evidence_stub()  # Existing stub over a TLS channel.
+
+
+@app.get("/api/v1/albums/{id}")
+def get_album(id: str, request: Request):
+    with tracer.start_as_current_span("Order authorization"):
+        require_order_access(request, id)
+
+    album = evidence_stub.GetAlbum(GetAlbumRequest(id=id))
+    return album_to_json(album)
+```
+
+**Evidence joins the trace and records its datastore wait.** Instrument the gRPC server before creating it. The server instrumentation reads the incoming metadata and creates the handler span. The application adds child spans for the datastore call and response construction.
+
+```python
+from opentelemetry.instrumentation.grpc import GrpcInstrumentorServer
+from opentelemetry.trace import SpanKind
+
+from evidence_pb2_grpc import EvidenceServiceServicer
+from tracing import configure_tracing
+
+tracer = configure_tracing()
+GrpcInstrumentorServer().instrument()
+
+
+class EvidenceService(EvidenceServiceServicer):
+    def GetAlbum(self, request, context):
+        with tracer.start_as_current_span("Evidence datastore call", kind=SpanKind.CLIENT):
+            record = load_album(request.id)
+
+        with tracer.start_as_current_span("Build response"):
+            return build_album_reply(record)
+```
+
+**The Collector forwards spans to Jaeger.** This is the trace pipeline only. The illustrative endpoints assume a trusted TLS certificate at each receiver. [Collector configuration](https://opentelemetry.io/docs/collector/configuration/)
+
+```yaml
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+        tls:
+          cert_file: /etc/otel/tls/tls.crt
+          key_file: /etc/otel/tls/tls.key
+processors:
+  batch: {}
+exporters:
+  otlp_grpc/jaeger:
+    endpoint: jaeger.example:4317
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp_grpc/jaeger]
+```
+
+### Read the Album API Trace Viewer
+
+A span records its start and end times and can have a parent span. The waterfall puts the eight displayed spans on one timeline so you can see their order and overlap.
+
+![Trace viewer for a successful 360 ms Album API request. The gateway span covers 337 ms and Support handles the request for 310 ms. Eight bars distinguish request entry, in-process work, and outgoing calls. The Evidence datastore call is highlighted from 70 to 250 ms, a duration of 180 ms.](assets/distributed-trace-waterfall.svg)
+
+**Start with the highlighted datastore call.** It took **180 ms**, half of this sampled request's **360 ms** elapsed time. That wait is already included in the parent span durations. Search the [Evidence Service log](#distributed-logging) with the trace ID shown in the panel. Compare the wait with failed requests before deciding whether the datastore contributed to the alert.
 
 | Example span | Time from browser start | What to read from it |
 | --- | --- | --- |
 | **Browser request** | 0–360 ms | Root span and visible request duration in this example |
-| **Gateway handler** | 8–345 ms | Entry to the gateway process |
-| **Support handler** | 20–330 ms | Entry to the Support Service and the support backend interval |
+| **Gateway handler** | 8–345 ms | Gateway entry span and backend elapsed time in this example |
+| **Support handler** | 20–330 ms | Entry to the Support Service and the time spent in its HTTP handler |
 | **Order authorization** | 26–42 ms | In-process work inside Support |
 | **Support call to Evidence** | 45–290 ms | Outgoing client span across a process boundary |
 | **Evidence handler** | 55–280 ms | Receive and handle the call in the receiving service |
@@ -1262,11 +1385,13 @@ For an AI assistant handling order #481, **Langfuse** can show a request as sepa
 
 ## Worked Incident and Recall
 
-1. **See the impact.** The alert reports a sustained 5xx increase on the album route. Check request volume and latency on the dashboard to confirm which route and time window are affected.
-2. **Find where a request waited.** Open a slow successful album trace for order #481. The root took 360 ms. The Evidence datastore call alone took 180 ms. Compare more traces, including failed requests, before attributing the alert to the same dependency.
-3. **Read the matching log.** Search the Evidence Service logs by trace ID. The warning records the datastore duration and a request context that can be shared safely with the incident team.
-4. **Check the cause.** Compare datastore spans, connection wait, query timing, and storage metrics across the affected interval. A long client span identifies where time was spent from the client’s view. More evidence is needed to distinguish a slow query, connection wait, or network delay.
-5. **Close the loop.** Verify recovery in the same user-facing signals, record the outcome, and update alert rules or the runbook if the response exposed a gap.
+![Incident flow for the Album API. A sustained server-error page leads to the metrics dashboard, representative traces, and the matching log. If the cause is unclear, compare failed traces and dependency metrics and check again. After mitigation, verify recovery and update the runbook.](assets/album-api-incident-flow.svg)
+
+1. **See the impact.** The [alert](#alerting-in-a-distributed-system) reports a sustained 5xx increase on the album route. Check request volume, errors, and latency in the [metrics dashboard](#metrics-in-a-distributed-system) for the affected route and time window.
+2. **Find where a request waited.** Open the [trace viewer](#read-the-album-api-trace-viewer) for a slow successful album request for order #481. The root took 360 ms and the Evidence datastore call took 180 ms. Compare more traces, including failed requests, before attributing the alert to the same dependency.
+3. **Read the matching log.** Search the [Evidence Service logs](#distributed-logging) by trace ID. The warning records the datastore duration and request context that can be shared safely with the incident team.
+4. **Check the cause.** Compare datastore spans, connection wait, query timing, and storage metrics across the affected interval. A long client span shows where the client waited. If the evidence is still unclear, compare more requests and dependency measurements before choosing a fix.
+5. **Close the loop.** After mitigation, verify that the route's error rate and latency recover. Record the outcome and update the alert rules or runbook if the response exposed a gap.
 
 > **Metrics show how often. Logs describe what happened. Traces show where one request spent its time. Alerts bring an actionable signal to the people who can respond.**
 
