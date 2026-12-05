@@ -1223,7 +1223,13 @@ A span records its start and end times and can have a parent span. The **waterfa
 
 The trace covers each instrumented operation. The root span happens to enclose the complete example. Background spans can have separate timing and may be linked instead of nested. Parent and child durations overlap. Summing them would count time more than once.
 
-**Context propagation** carries an ID across requests so spans can be connected. For HTTP, W3C **`traceparent`** carries the trace ID, parent span ID, and flags. SDKs can propagate context through supported RPC or message metadata. Use clear span names such as `EvidenceService.GetAlbum` and bounded attributes such as operation and result. Correlate logs with the trace ID. Control collection volume with a sampling policy and avoid sensitive payloads in attributes. A sample helps diagnose a case, while metrics help estimate how often it happens. [W3C Trace Context](https://www.w3.org/TR/trace-context/) · [OpenTelemetry traces](https://opentelemetry.io/docs/concepts/signals/traces/)
+**Tracing Implementation Checklist**
+
+- **Instrument important operations.** Use a tracing library to record spans for incoming requests, calls to other services, and database operations. Add spans for application steps you need to inspect.
+- **Pass trace context between services.** On HTTP calls, send the W3C `traceparent` header. It carries the trace ID, the sending span's ID, and flags so the receiving service can join the same trace. Tracing libraries can also pass context through supported RPC or message metadata. [W3C Trace Context](https://www.w3.org/TR/trace-context/)
+- **Name spans consistently.** Use a stable operation name such as `EvidenceService.GetAlbum` so calls to the same operation are easy to find.
+- **Add useful span attributes.** Record details with a limited set of values, such as the operation or result category. Keep credentials, personal data, and sensitive payloads out of span attributes.
+- **Connect traces to logs and control volume.** Include the trace ID in related logs and use a sampling policy to decide which traces to keep. Use a sampled trace to investigate a particular request and metrics to estimate how often the problem occurs. [OpenTelemetry traces](https://opentelemetry.io/docs/concepts/signals/traces/)
 
 ### Choose Tracing Tools by Requirement
 
