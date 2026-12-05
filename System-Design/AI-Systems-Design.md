@@ -148,6 +148,8 @@ This is a reference layout, not a rule that every application needs separate ser
 
 ## Predictive ML and the Model Lifecycle
 
+See [ML Systems Design](ML-Systems-Design.md) for distributed training, batch and online scoring, and a worked transaction fraud-review example.
+
 A **feature** is an input the model uses, such as how many running shoes a shopper viewed in the past week. **Training** learns model parameters from historical examples. **Inference** applies a deployed model to a new input. A feature can change after a new click while the model continues to serve with the same parameters.
 
 ### Offline Training and Online Inference

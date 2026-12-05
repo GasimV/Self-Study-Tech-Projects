@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="546" viewBox="0 0 800 546" role="img" aria-labelledby="title description">
+  <title id="title">How a trained fraud model supports a live review decision</title>
+  <desc id="description">Historical events and resolved labels form training examples. A candidate is trained, evaluated, and registered. An approved model version is sent to the live scorer. Separately, incoming events update the online features used by that scorer. The review policy routes the transaction. Later outcomes are retained as history.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#40536b"/>
+    </marker>
+    <marker id="feedback-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#0f766e"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #17283f; }
+      .title { font-size: 25px; font-weight: 700; }
+      .lane-title { font-size: 18px; font-weight: 700; }
+      .label { font-size: 17px; font-weight: 700; text-anchor: middle; }
+      .detail { font-size: 15px; text-anchor: middle; fill: #394d65; }
+      .transfer { font-size: 15px; font-weight: 650; text-anchor: middle; }
+      .offline { fill: #fff; stroke: #9aaed1; }
+      .online { fill: #fff; stroke: #87b9c5; }
+      .evidence { fill: #fff; stroke: #83bba9; }
+      .route { fill: none; stroke: #40536b; stroke-width: 2; marker-end: url(#arrow); }
+      .feedback { fill: none; stroke: #0f766e; stroke-width: 2; stroke-dasharray: 5 4; marker-end: url(#feedback-arrow); }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="798" height="544" rx="16" fill="#fafcfe" stroke="#cbd5e1"/>
+  <text x="30" y="43" class="title">How a model supports a fraud review decision</text>
+
+  <rect x="24" y="63" width="752" height="131" rx="12" fill="#edf3fe"/>
+  <text x="36" y="90" class="lane-title">Offline training and release</text>
+  <rect x="34" y="103" width="165" height="74" rx="9" class="offline"/>
+  <rect x="223" y="103" width="165" height="74" rx="9" class="offline"/>
+  <rect x="412" y="103" width="165" height="74" rx="9" class="offline"/>
+  <rect x="601" y="103" width="165" height="74" rx="9" class="offline"/>
+  <text x="116.5" y="133" class="label">Training examples</text>
+  <text x="116.5" y="156" class="detail">Events and labels</text>
+  <text x="305.5" y="133" class="label">Train and evaluate</text>
+  <text x="305.5" y="156" class="detail">Test on later data</text>
+  <text x="494.5" y="133" class="label">Model registry</text>
+  <text x="494.5" y="156" class="detail">Version and results</text>
+  <text x="683.5" y="133" class="label">Approve release</text>
+  <text x="683.5" y="156" class="detail">Select model version</text>
+  <path d="M 199 140 H 221" class="route"/>
+  <path d="M 388 140 H 410" class="route"/>
+  <path d="M 577 140 H 599" class="route"/>
+
+  <rect x="24" y="252" width="752" height="128" rx="12" fill="#eaf5f8"/>
+  <text x="36" y="279" class="lane-title">Live scoring and routing</text>
+  <rect x="34" y="289" width="165" height="74" rx="9" class="online"/>
+  <rect x="223" y="289" width="165" height="74" rx="9" class="online"/>
+  <rect x="412" y="289" width="165" height="74" rx="9" class="online"/>
+  <rect x="601" y="289" width="165" height="74" rx="9" class="online"/>
+  <text x="116.5" y="319" class="label">Look up features</text>
+  <text x="116.5" y="342" class="detail">Get current inputs</text>
+  <text x="305.5" y="319" class="label">Score transaction</text>
+  <text x="305.5" y="342" class="detail">Run approved model</text>
+  <text x="494.5" y="319" class="label">Review policy</text>
+  <text x="494.5" y="342" class="detail">Check rules and score</text>
+  <text x="683.5" y="319" class="label">Route transaction</text>
+  <text x="683.5" y="342" class="detail">Queue review if flagged</text>
+  <path d="M 199 326 H 221" class="route"/>
+  <path d="M 388 326 H 410" class="route"/>
+  <path d="M 577 326 H 599" class="route"/>
+  <path d="M 683.5 177 V 223 H 305.5 V 287" class="route"/>
+  <text x="494.5" y="215" class="transfer">Deploy approved version</text>
+
+  <rect x="24" y="407" width="752" height="97" rx="12" fill="#edf7f3"/>
+  <text x="36" y="434" class="lane-title">Feature updates and outcomes</text>
+  <rect x="34" y="446" width="241" height="45" rx="9" class="evidence"/>
+  <text x="154.5" y="473" class="label">Update online features</text>
+  <rect x="525" y="446" width="241" height="45" rx="9" class="evidence"/>
+  <text x="645.5" y="473" class="label">Record later outcomes</text>
+  <path d="M 275 468.5 H 320 V 395 H 116.5 V 365" class="feedback"/>
+  <path d="M 683.5 363 V 444" class="feedback"/>
+  <path d="M 645.5 491 V 523 H 14 V 140 H 32" class="feedback"/>
+</svg>

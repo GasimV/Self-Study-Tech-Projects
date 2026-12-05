@@ -49,6 +49,7 @@
 !assets/agentic-system-control-loop.svg
 !assets/llm-serving-request-path.svg
 !assets/llm-serving-parallelism.svg
+!assets/ml-training-serving-decision-flow.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa
