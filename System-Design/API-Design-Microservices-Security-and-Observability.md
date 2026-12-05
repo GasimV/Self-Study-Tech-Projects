@@ -1199,6 +1199,12 @@ Decide where rules run, where notifications go, who owns escalation, and which a
 
 > **Distributed tracing follows one request as it moves across services.** Each recorded step is a **span**, such as handling the request at the gateway or waiting for a database. Together, the spans form a **trace** that shows which services were called, how long each recorded step took, and where errors were reported. This helps you see where a request slowed down or failed.
 
+**Why use distributed tracing?**
+
+- **Find bottlenecks.** See where a request spent its time so you know what to investigate first.
+- **Investigate failures.** Find the step that reported an error, then use related logs and metrics to check the cause.
+- **Understand the request path.** See which services a request actually calls. Use that view to onboard teammates or check which dependencies a planned change might affect.
+
 A span records its start and end times and can have a parent span. The **waterfall** below puts spans on one timeline so you can see their order and where operations overlap.
 
 ![Waterfall for a 360 ms request. Nested spans show the browser root, API gateway entry, Support Service work and outgoing RPC, Evidence Service entry, and its datastore call. The datastore client span runs from 70 to 250 ms.](assets/distributed-trace-waterfall.svg)
