@@ -8,6 +8,11 @@
   - [Embeddings and Modalities](#embeddings-and-modalities)
   - [Model Failure Modes](#model-failure-modes)
 - [Reference Architecture](#reference-architecture)
+- [Predictive ML and the Model Lifecycle](#predictive-ml-and-the-model-lifecycle)
+  - [Offline Training and Online Inference](#offline-training-and-online-inference)
+  - [Feature Freshness and Training–Serving Skew](#feature-freshness-and-trainingserving-skew)
+  - [Model Registry and Safe Rollout](#model-registry-and-safe-rollout)
+  - [Worked Design for Product Recommendations](#worked-design-for-product-recommendations)
 - [Reliability and Resilience](#reliability-and-resilience)
   - [LLM Gateway](#llm-gateway)
   - [Timeouts, Circuit Breakers, and Fallbacks](#timeouts-circuit-breakers-and-fallbacks)
@@ -21,6 +26,7 @@
   - [Knowledge Ingestion and Retrieval](#knowledge-ingestion-and-retrieval)
   - [Context Engineering](#context-engineering)
 - [Tools and Agentic Workflows](#tools-and-agentic-workflows)
+  - [Coordinator, Tools, and Workers](#coordinator-tools-and-workers)
 - [Evaluation and Observability](#evaluation-and-observability)
   - [Evaluating Quality](#evaluating-quality)
   - [Measuring Production Behavior](#measuring-production-behavior)
@@ -50,6 +56,14 @@ Unlike ordinary deterministic code, an LLM can produce different responses to th
 | **Reliability** | What happens when a model or provider slows down, fails, or returns unusable output? |
 | **Security and privacy** | Which data and tools can the model access, and where does data go? |
 | **Scale** | Can the architecture handle concurrent requests and background work? |
+
+| Workload | What the application produces | Example |
+| --- | --- | --- |
+| **Predictive ML** | A score, class, or ranked list | Recommend products likely to be useful to a shopper. |
+| **Generative AI** | An answer or other generated content | Draft a support answer from approved policy documents. |
+| **Agentic workflow** | A result from several steps chosen as the task progresses | Review a support case by gathering evidence and checking order status. |
+
+**Scope the workload before choosing components.** Decide what users should get, how much traffic to expect, which data is available, and what quality and latency targets matter. Ask how fresh the inputs must be, when feedback becomes reliable enough to evaluate, and what would justify retraining. For an LLM application, also decide what fits in the context window and whether users need the application to remember anything across sessions.
 
 ## Core Building Blocks
 
@@ -118,6 +132,105 @@ flowchart LR
 - **Workers** handle tasks that need more time than an interactive request allows.
 
 This is a reference layout, not a rule that every application needs separate services. A small system can combine components while retaining clear responsibilities.
+
+## Predictive ML and the Model Lifecycle
+
+A **feature** is an input the model uses, such as how many running shoes a shopper viewed in the past week. **Training** learns model parameters from historical examples. **Inference** applies a deployed model to a new input. A feature can change after a new click while the model continues to serve with the same parameters.
+
+### Offline Training and Online Inference
+
+![Two-lane recommendation lifecycle. Historical events feed feature preparation, training, evaluation, and registration. An approved model version serves live requests using current features. Impressions, clicks, and purchases update online features and feed future offline evaluation.](assets/ai-predictive-ml-lifecycle.svg)
+
+| Layer | Component | What it does | Example choice |
+| --- | --- | --- | --- |
+| **Data** | Ingestion and preprocessing | Collect events, validate fields, and prepare inputs that later stages can reuse. | Kafka carries click and purchase events. Batch or streaming jobs transform them. |
+| **Data** | Feature management | Reconstruct historical feature values for training and make current values available to serving. | A warehouse can hold history. Feast is one option for coordinating offline retrieval and online feature lookup. |
+| **Model** | Training and evaluation | Fit a model from versioned data and measure it on held-out examples. | Train a retrieval model with TensorFlow Recommenders and compare it with a simple baseline. |
+| **Model** | Model registry | Track the model version, training run, evaluation results, and approval status. | Register approved builds in MLflow and record which feature and index versions they use. |
+| **Serving** | Inference | Load the approved model and apply it within the request deadline. | TensorFlow Serving can serve a trained model. The recommendation API owns the cache and eligibility checks. |
+| **Serving and feedback** | Monitoring and feedback | Measure live behavior and collect outcomes for later evaluation. | Monitor latency and feature lag. Record which items were shown, clicked, and purchased. |
+
+A small system can compute features from a warehouse or export them in batches. Add low-latency feature serving when the request deadline or freshness target requires it. See [Batch, Streaming, and Interactive Queries](Data-Engineering-for-Solution-Architecture.md#batch-streaming-and-interactive-queries) and [Data Contracts, Quality, and Lineage](Data-Engineering-for-Solution-Architecture.md#data-contracts-quality-and-lineage). [Google Cloud MLOps architecture](https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning) · [MLflow Model Registry](https://mlflow.org/docs/latest/ml/model-registry/)
+
+### Feature Freshness and Training–Serving Skew
+
+Suppose the store records an impression at **10:00**. In training, the shopper's features must reflect what the service could have known at **10:00**. A click at **10:02** can help label whether the shopper clicked the recommendation. Including it in the **10:00** input would leak future information into training. For late events and backfills, check when data became available as well as when the event occurred. [Feast point-in-time joins](https://docs.feast.dev/getting-started/concepts/point-in-time-joins)
+
+**Training–serving skew** occurs when training and live inference use different input values or transformations. For example, training may count purchases from the past calendar week while serving counts the previous seven days. Use shared, versioned feature definitions, compare training calculations with sampled serving values, and define how serving handles missing or stale features. Point-in-time joins support historical correctness. An online store can make fresh features available quickly when the application needs them. [Google’s Rules of ML](https://developers.google.com/machine-learning/guides/rules-of-ml)
+
+### Model Registry and Safe Rollout
+
+Record the dataset snapshot, training code and configuration, feature definitions, model artifact, and evaluation results with each model version. For retrieval models, also record the compatible item embeddings and vector index.
+
+| Rollout | Choose it when | What to check |
+| --- | --- | --- |
+| **Shadow** | You need to observe a candidate on live inputs before showing its results. | The stable model still serves the request. Keep shadow outputs out of user responses and prevent shadow work from creating user-visible side effects. |
+| **Canary** | You are ready to expose a small group to the candidate. | Compare quality signals, failures, and latency with the stable version. Stop the rollout if agreed thresholds are breached. |
+| **A/B test** | You want to measure which version improves a user outcome. | Randomly assign comparable groups, define the success metric and guardrails up front, and allow time for delayed outcomes. |
+
+Roll back the release as a compatible set. If the new model changes embedding dimensions or semantics, restore its predecessor together with that version's feature definitions and index. Keep old artifacts available while the rollback window is open and keep cached predictions scoped to their release version. See [Safe Releases and GitOps](Understanding-System-Design.md#safe-releases-and-gitops). [Google Cloud MLOps architecture](https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning)
+
+### Worked Design for Product Recommendations
+
+The store wants to show up to **10 eligible products** on a page. Use **p99 response time at or below 200 ms** and **p95 feature update lag at or below five minutes** as study targets. Measure response time from request to completed response and feature lag from acceptance of a valid event to visibility in serving. Use representative traffic and measure the fallback path as well.
+
+| Requirement | Design choice | What to check |
+| --- | --- | --- |
+| Find relevant products quickly in a large catalog | Use a **two-tower model**. A user tower encodes the shopper and an item tower encodes products in the same embedding space. Use the shopper vector to retrieve up to **1,000** candidate items from an index of precomputed item vectors. | Compare candidate recall and lookup latency against a baseline before changing the candidate count or index. |
+| Put the most useful candidates first | Use a ranker with richer inputs on the retrieved items. Check catalog eligibility before returning up to 10 results. | Measure ranking quality and watch whether richer features add too much latency. |
+| Reflect new activity without training on the request path | Stream valid events into recent features. Use batch jobs for heavier historical calculations. | Monitor feature lag and define behavior when the required features are stale or missing. |
+| Reuse safe results and meet the deadline on failures | Use a prediction cache scoped to the shopper and release. Check expiry and recheck eligibility on hits. Reserve time for an eligible popular-items fallback if personalization cannot finish. | Test a hit, a miss, stale data, changing catalog eligibility, and an inference timeout. |
+
+The two stages control how much work the service does per request. Candidate retrieval narrows the search, and ranking spends more work on the smaller list. Eligibility checks apply to both cached and newly ranked results. Give feature lookup, retrieval, and scoring their own time budgets so an eligible fallback can still finish before the response deadline. [Google’s recommendation system overview](https://developers.google.com/machine-learning/recommendation/overview/types) · [TensorFlow Recommenders retrieval example](https://www.tensorflow.org/recommenders/examples/basic_retrieval)
+
+```mermaid
+sequenceDiagram
+    participant UI as Storefront
+    participant API as Recommendation API
+    participant Cache as Prediction cache
+    participant Features as Online features
+    participant Index as Item vector index
+    participant Ranker as Ranker
+    participant Catalog as Catalog and eligibility
+    participant Events as Feedback events
+    UI->>API: Request recommendations
+    API->>Cache: Read shopper and release key
+    Cache-->>API: Cached list or miss
+    alt Fresh hit
+        API->>Catalog: Recheck cached items
+        Catalog-->>API: Eligible items
+    else Miss, stale entry, or previously invalidated entry
+        API->>Features: Read current shopper features
+        Features-->>API: Values and freshness
+        opt Features available within budget
+            API->>Index: Retrieve up to 1,000 candidates
+            Index-->>API: Candidate IDs or failure
+            opt Candidates available
+                API->>Ranker: Score candidates within deadline
+                Ranker-->>API: Ranked items or failure
+                opt Ranking succeeds
+                    API->>Catalog: Check eligibility of ranked items
+                    Catalog-->>API: Eligible items
+                    API->>Cache: Save eligible list with expiry
+                end
+            end
+        end
+    end
+    opt Personalization unavailable or no eligible personalized items
+        API->>Catalog: Get eligible popular items within remaining budget
+        Catalog-->>API: Fallback list or empty result
+    end
+    API-->>UI: Return up to 10 eligible items
+    opt Items displayed
+        UI-->>Events: Record impressions and later clicks
+        Note over UI,Events: Order service records purchases
+        Events-->>Features: Update recent features asynchronously
+    end
+```
+
+**Review the trade-offs.** Start with batch updates if they meet the freshness target, and stream the features that actually need a faster update. Compare changes in candidate recall and ranking quality with tail latency before spending more compute. Personalization limits which requests can share a cached answer. Reuse within the allowed scope and recheck availability and eligibility after a cache hit.
+
+Feedback can update features as events arrive. Purchases can take longer to observe and may need time to mature as evaluation labels. Track feature drift as a signal to investigate and compare outcomes before approving new weights. See [Measuring Production Behavior](#measuring-production-behavior) and the [graph-based recommendation example](Databases-and-Storage.md#e-commerce-recommendations-collaborative-filtering).
 
 ## Reliability and Resilience
 
@@ -199,6 +312,16 @@ Measure p50, p95, and p99, because averages can hide slow user experiences.
 
 Caching saves model calls only when reuse is correct. Personalized, time-sensitive, or sensitive outputs require especially careful scope and expiry rules.
 
+**Feature, prediction, and model reuse in serving**
+
+| What stays ready | Work saved | What to manage |
+| --- | --- | --- |
+| **Feature cache** | Recomputing or rereading frequently used feature values | Track feature age and version. Refresh or bypass entries that fail the freshness rule. |
+| **Prediction cache** | Repeating inference or ranking for an eligible request | Scope reuse to the shopper or authorized cohort and release. Set expiry and recheck changing facts such as item availability. |
+| **Warm model replica** | Loading model weights on the first request | Keep the model loaded in memory or on the accelerator. Budget for idle capacity and measure cold starts. |
+
+A serving runtime can group nearby arrivals into a **microbatch** and run them together. This can improve throughput and add queue wait. Cap the wait and measure end-to-end p99 latency under representative traffic. [NVIDIA Triton batching documentation](https://docs.nvidia.com/deeplearning/triton-inference-server/user-guide/docs/user_guide/batcher.html)
+
 ## Cost and Model Routing
 
 Model cost is variable because requests have different input lengths, output lengths, tool calls, and retries. For a token-priced model, an approximate request cost is:
@@ -250,6 +373,16 @@ An ingestion pipeline usually **collects → cleans → chunks → embeds/indexe
 
 Enforce tenant and user permissions **during retrieval**, before results enter the prompt. Recheck permissions when accessing the source and when serving cached results.
 
+Choose the index based on what the query knows about the item it needs.
+
+| Lookup | Index to evaluate | Example |
+| --- | --- | --- |
+| **Prefix** | A trie, a tree that shares common prefixes | Type `run` to suggest `running shoes`. |
+| **Keyword** | An inverted index that maps terms to matching records | Find a document containing the exact product code `SH-104`. |
+| **Vector similarity** | A vector index that retrieves nearby embeddings | Find related policy passages or retrieve products for a shopper. |
+
+A feature store can look up the current feature values for a known shopper ID. A vector index can find similar items whose IDs the caller does not yet know. The [product recommendation example](#worked-design-for-product-recommendations) uses both roles.
+
 ### Context Engineering
 
 **Context engineering** selects and organizes what the model sees: instructions, conversation, retrieved evidence, tool results, and output schema.
@@ -283,6 +416,25 @@ For a worked example of caching tool results, distributing tasks, and saving che
 - Record tool calls and outcomes for debugging.
 - Require approval before consequential actions such as sending messages, modifying records, or deleting data.
 - Make retries and writes idempotent where possible.
+
+### Coordinator, Tools, and Workers
+
+A **coordinator** decides which work to run and checks the results before replying. In a support application, looking up a known order can follow a fixed path. Finding which policy applies to an unusual return can go to a worker that chooses which authorized sources to search. Independent work can run in parallel within the request deadline and call budget.
+
+```mermaid
+flowchart TD
+    C["Support coordinator"] -->|"Known order lookup"| O["Order-status tool"]
+    C -->|"Open-ended policy question"| E["Evidence worker"]
+    E -->|"Search authorized sources"| S["Search tool"]
+    S -->|"Source results"| E
+    O -->|"Current order status"| V["Validate and combine results"]
+    E -->|"Policy evidence with citations"| V
+    V --> U["Support answer"]
+```
+
+**Session state** holds the steps and results needed for the current conversation or run. Add **cross-session memory** when a later session needs a saved fact, such as a customer's preferred language. Store it with access controls and a retention limit, and let the user review or delete it. Use vector search when the application needs to find relevant, authorized memories by meaning.
+
+**Model Context Protocol (MCP)** gives an application a standard way to connect to servers that expose tools and resources. The application still checks the user's permissions, validates tool inputs, and enforces approval rules. [MCP architecture](https://modelcontextprotocol.io/docs/learn/architecture)
 
 ## Evaluation and Observability
 
@@ -319,6 +471,17 @@ Example tests include incomplete code for code completion, source-backed reposit
 | **Agents** | Tool failures, steps per run, budget exhaustion, approval rate |
 
 Trace a request across API, retrieval, tools, gateway, and model calls. Log enough to diagnose problems while avoiding unnecessary storage of prompts, outputs, and personal data.
+
+For the recommendation system, measure each stage and compare it with a baseline.
+
+| What to measure | What it tells you |
+| --- | --- |
+| **Candidate recall at K** | What fraction of known relevant items made it into the first K candidates? A ranker can only score items that reach it. |
+| **Ranking quality** | **Normalized discounted cumulative gain (NDCG) at K** gives more credit when relevant items appear near the top. |
+| **User outcomes** | Connect displayed items to later clicks and purchases. Use an agreed observation window so recent impressions have time to produce outcomes. |
+| **Input drift and feature lag** | Check whether feature distributions changed or values arrived late. Compare measured quality by relevant slices, such as new and returning shoppers, before deciding whether to retrain. |
+
+[Google’s Rules of ML](https://developers.google.com/machine-learning/guides/rules-of-ml) · [TensorFlow Ranking metrics](https://www.tensorflow.org/ranking/api_docs/python/tfr/keras/metrics)
 
 ### Langfuse: Tracing and Evaluating LLM Applications
 
@@ -392,10 +555,13 @@ Minimize transferred context, encrypt data in transit and at rest, apply tenant-
 8. **Evaluation:** Which representative and adversarial tasks run before release?
 9. **Operations:** Which metrics reveal quality, cost, latency, and provider incidents?
 10. **Scale:** What happens under concurrent requests, cache misses, and queue growth?
+11. **Model lifecycle:** Which dataset, feature, model, and index versions belong together? How do we test, release, and roll them back?
+12. **Freshness and feedback:** How fresh must serving inputs be, and when do outcomes become reliable enough to use for evaluation or retraining?
 
 ## Key Takeaways
 
 - Build the application around a model with explicit contracts for data, tools, output, latency, and cost.
+- For predictive ML, keep historical features correct, live features fresh, and each model release compatible with its features and index.
 - Use retrieval for relevant external facts, but verify evidence and permissions before generation.
 - Keep interactive work within a deadline; stream useful partial output and queue long tasks.
 - Centralize shared model policies where useful, and design the gateway for failure and scale.
@@ -413,3 +579,10 @@ Minimize transferred context, encrypt data in transit and at rest, apply tenant-
 - [Langfuse: Evaluation](https://langfuse.com/docs/evaluation/overview)
 - [Langfuse: Masking Sensitive Trace Data](https://langfuse.com/docs/observability/features/masking)
 - [Langfuse: Self-Hosting and Deployment Choices](https://langfuse.com/self-hosting)
+- [AI System Design Guide](https://www.systemdesignhandbook.com/guides/ai-system-design/)
+- [Google Cloud MLOps Architecture](https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning)
+- [Google’s Rules of ML](https://developers.google.com/machine-learning/guides/rules-of-ml)
+- [Feast Point-in-Time Joins](https://docs.feast.dev/getting-started/concepts/point-in-time-joins)
+- [MLflow Model Registry](https://mlflow.org/docs/latest/ml/model-registry/)
+- [TensorFlow Recommenders Retrieval Example](https://www.tensorflow.org/recommenders/examples/basic_retrieval)
+- [Model Context Protocol Architecture](https://modelcontextprotocol.io/docs/learn/architecture)

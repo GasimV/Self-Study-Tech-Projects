@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="610" viewBox="0 0 800 610" role="img" aria-labelledby="title description">
+  <title id="title">Predictive ML lifecycle for product recommendations</title>
+  <desc id="description">The offline pipeline prepares features from historical events, trains and evaluates a model, and registers an approved version. The live service reads current features, scores products with the approved version, and returns eligible recommendations. Impressions, clicks, and purchases refresh online features and are retained as history for future runs.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#40536b"/>
+    </marker>
+    <marker id="feedback-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#0f766e"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #17283f; }
+      .title { font-size: 24px; font-weight: 700; }
+      .lane-title { font-size: 18px; font-weight: 650; }
+      .card-title { font-size: 17px; font-weight: 650; text-anchor: middle; }
+      .detail { font-size: 15px; text-anchor: middle; fill: #43546a; }
+      .route-label { font-size: 15px; font-weight: 650; text-anchor: middle; }
+      .route { fill: none; stroke: #40536b; stroke-width: 2; marker-end: url(#arrow); }
+      .feedback { fill: none; stroke: #0f766e; stroke-width: 2; stroke-dasharray: 5 4; marker-end: url(#feedback-arrow); }
+      .offline { fill: #fff; stroke: #a5b8da; }
+      .online { fill: #fff; stroke: #8ebcc7; }
+      .event { fill: #fff; stroke: #91c5b4; }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="798" height="608" rx="16" fill="#fafcfe" stroke="#cbd5e1"/>
+  <text x="30" y="41" class="title">How the store learns and serves recommendations</text>
+
+  <rect x="24" y="61" width="752" height="131" rx="12" fill="#edf3fe"/>
+  <text x="36" y="87" class="lane-title">Offline training</text>
+  <rect x="34" y="102" width="165" height="74" rx="9" class="offline"/>
+  <rect x="223" y="102" width="165" height="74" rx="9" class="offline"/>
+  <rect x="412" y="102" width="165" height="74" rx="9" class="offline"/>
+  <rect x="601" y="102" width="165" height="74" rx="9" class="offline"/>
+  <text x="116.5" y="132" class="card-title">Historical events</text>
+  <text x="116.5" y="155" class="detail">Inputs and outcomes</text>
+  <text x="305.5" y="132" class="card-title">Prepare features</text>
+  <text x="305.5" y="155" class="detail">Use data known then</text>
+  <text x="494.5" y="132" class="card-title">Train and evaluate</text>
+  <text x="494.5" y="155" class="detail">Check held-out data</text>
+  <text x="683.5" y="132" class="card-title">Model registry</text>
+  <text x="683.5" y="155" class="detail">Record versions</text>
+  <path d="M 199 139 H 221" class="route"/>
+  <path d="M 388 139 H 410" class="route"/>
+  <path d="M 577 139 H 599" class="route"/>
+
+  <rect x="24" y="254" width="752" height="133" rx="12" fill="#eaf5f8"/>
+  <text x="36" y="281" class="lane-title">Online inference</text>
+  <rect x="34" y="296" width="165" height="74" rx="9" class="online"/>
+  <rect x="223" y="296" width="165" height="74" rx="9" class="online"/>
+  <rect x="412" y="296" width="165" height="74" rx="9" class="online"/>
+  <rect x="601" y="296" width="165" height="74" rx="9" class="online"/>
+  <text x="116.5" y="326" class="card-title">Shopper request</text>
+  <text x="116.5" y="349" class="detail">Open the storefront</text>
+  <text x="305.5" y="326" class="card-title">Feature lookup</text>
+  <text x="305.5" y="349" class="detail">Get current values</text>
+  <text x="494.5" y="326" class="card-title">Score products</text>
+  <text x="494.5" y="349" class="detail">Use the deployed model</text>
+  <text x="683.5" y="326" class="card-title">Return results</text>
+  <text x="683.5" y="349" class="detail">Show eligible products</text>
+  <path d="M 199 333 H 221" class="route"/>
+  <path d="M 388 333 H 410" class="route"/>
+  <path d="M 577 333 H 599" class="route"/>
+  <path d="M 683.5 176 V 218 H 494.5 V 294" class="route"/>
+  <text x="589" y="210" class="route-label">Approved version</text>
+
+  <rect x="24" y="450" width="752" height="112" rx="12" fill="#edf7f3"/>
+  <text x="36" y="476" class="lane-title">Feedback</text>
+  <rect x="34" y="489" width="200" height="57" rx="9" class="event"/>
+  <rect x="269" y="489" width="219" height="57" rx="9" class="event"/>
+  <rect x="523" y="489" width="243" height="57" rx="9" class="event"/>
+  <text x="134" y="513" class="card-title">Retain events</text>
+  <text x="134" y="534" class="detail">Evaluate and train later</text>
+  <text x="378.5" y="513" class="card-title">Refresh online features</text>
+  <text x="378.5" y="534" class="detail">Update recent activity</text>
+  <text x="644.5" y="513" class="card-title">Record what happened</text>
+  <text x="644.5" y="534" class="detail">Impressions, clicks, purchases</text>
+  <path d="M 683.5 370 V 487" class="feedback"/>
+  <path d="M 523 517.5 H 490" class="feedback"/>
+  <path d="M 305.5 489 V 372" class="feedback"/>
+  <path d="M 644.5 546 V 585 H 134 V 548" class="feedback"/>
+  <path d="M 34 517.5 H 13 V 139 H 32" class="feedback"/>
+</svg>
