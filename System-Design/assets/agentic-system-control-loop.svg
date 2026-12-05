@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="434" viewBox="0 0 840 434" role="img" aria-labelledby="title description">
+  <title id="title">An agent’s control loop</title>
+  <desc id="description">The agent observes the goal and recent results and chooses a step. The application checks permission and executes the allowed tool call. After evaluating the result, the run can continue within budget, finish, ask the user, or escalate to support.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#40536b"/>
+    </marker>
+    <marker id="loop-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#0f766e"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #17283f; }
+      .title { font-size: 25px; font-weight: 700; }
+      .label { font-size: 19px; font-weight: 700; text-anchor: middle; }
+      .detail { font-size: 16px; text-anchor: middle; fill: #394d65; }
+      .loop-label { font-size: 17px; font-weight: 650; text-anchor: middle; fill: #0f645e; }
+      .agent { fill: #edf3fe; stroke: #99aed1; }
+      .application { fill: #edf7f3; stroke: #7ab9a7; }
+      .outcome { fill: #fff6e6; stroke: #d7b77b; }
+      .route { fill: none; stroke: #40536b; stroke-width: 2; marker-end: url(#arrow); }
+      .branch { fill: none; stroke: #40536b; stroke-width: 2; }
+      .repeat { fill: none; stroke: #0f766e; stroke-width: 2; stroke-dasharray: 6 4; marker-end: url(#loop-arrow); }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="838" height="432" rx="16" fill="#fafcfe" stroke="#cbd5e1"/>
+  <text x="28" y="43" class="title">How an agent chooses and checks its next step</text>
+
+  <path d="M 727 124 V 88 H 113 V 122" class="repeat"/>
+  <text x="420" y="77" class="loop-label">Continue while there’s work left and budget remains</text>
+
+  <rect x="26" y="124" width="174" height="105" rx="10" class="agent"/>
+  <text x="113" y="157" class="label">Observe</text>
+  <text x="113" y="183" class="detail">Read the goal</text>
+  <text x="113" y="205" class="detail">and recent results</text>
+
+  <rect x="231" y="124" width="174" height="105" rx="10" class="agent"/>
+  <text x="318" y="157" class="label">Decide</text>
+  <text x="318" y="183" class="detail">Choose a next step</text>
+  <text x="318" y="205" class="detail">or propose a tool call</text>
+
+  <rect x="436" y="124" width="174" height="105" rx="10" class="application"/>
+  <text x="523" y="157" class="label">Check and act</text>
+  <text x="523" y="183" class="detail">The app checks access</text>
+  <text x="523" y="205" class="detail">and runs allowed calls</text>
+
+  <rect x="641" y="124" width="174" height="105" rx="10" class="application"/>
+  <text x="728" y="157" class="label">Evaluate</text>
+  <text x="728" y="183" class="detail">Record the result</text>
+  <text x="728" y="205" class="detail">and check progress</text>
+
+  <path d="M 200 177 H 229" class="route"/>
+  <path d="M 405 177 H 434" class="route"/>
+  <path d="M 610 177 H 639" class="route"/>
+
+  <path d="M 728 229 V 267 H 146" class="branch"/>
+  <path d="M 146 267 V 318" class="route"/>
+  <path d="M 420 267 V 318" class="route"/>
+  <path d="M 694 267 V 318" class="route"/>
+
+  <rect x="26" y="320" width="240" height="85" rx="10" class="outcome"/>
+  <text x="146" y="353" class="label">Finish</text>
+  <text x="146" y="379" class="detail">Goal reached</text>
+
+  <rect x="300" y="320" width="240" height="85" rx="10" class="outcome"/>
+  <text x="420" y="353" class="label">Ask the user</text>
+  <text x="420" y="379" class="detail">Need information or approval</text>
+
+  <rect x="574" y="320" width="240" height="85" rx="10" class="outcome"/>
+  <text x="694" y="353" class="label">Escalate</text>
+  <text x="694" y="379" class="detail">Need human judgment</text>
+</svg>

@@ -46,6 +46,7 @@
 !assets/istio-sidecar-request-flow.svg
 !assets/production-feedback-loop.svg
 !assets/ai-predictive-ml-lifecycle.svg
+!assets/agentic-system-control-loop.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa
