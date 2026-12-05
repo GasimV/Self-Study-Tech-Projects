@@ -51,6 +51,7 @@
   - [Choose Tracing Tools by Requirement](#choose-tracing-tools-by-requirement)
   - [Langfuse for AI and Agent Traces](#langfuse-for-ai-and-agent-traces)
 - [Worked Incident and Recall](#worked-incident-and-recall)
+- [Final Design Review Checklist](#final-design-review-checklist)
 - [Related Notes and Source Coverage](#related-notes-and-source-coverage)
 
 ## Overview and the Whole Request
@@ -1395,13 +1396,17 @@ For an AI assistant handling order #481, **Langfuse** can show a request as sepa
 
 > **Metrics show how often. Logs describe what happened. Traces show where one request spent its time. Alerts bring an actionable signal to the people who can respond.**
 
-Use these questions to review the design.
+## Final Design Review Checklist
 
-1. Can clients explain the contract, failure outcomes, and safe retry behavior?
-2. Which layer authenticates the caller, and which layer checks access to the resource?
-3. How do service discovery, rate limits, timeouts, and backpressure behave during partial failure?
-4. Can the team correlate one request across services without disclosing sensitive data?
-5. Can the team restore data and test alert routing in a controlled exercise?
+1. **Choose the API style that fits the callers.** Compare REST, gRPC, and GraphQL against client compatibility, query needs, and performance. Define the contract, failure responses, and safe retries. See [How to Choose an API Style](#how-to-choose-an-api-style).
+2. **Protect the request path.** Decide where callers are authenticated and permissions are checked. Encrypt traffic and apply rate limits where needed. See [Security Across the Request Path](#security-across-the-request-path) and [Rate Limiting and Throttling](#rate-limiting-and-throttling).
+3. **Centralize useful logs.** Use consistent fields and shared IDs so the team can find and connect events across services. Filter sensitive data and set a retention policy. See [Distributed Logging](#distributed-logging).
+4. **Monitor what matters.** Choose system, application, and business metrics that help the team measure user experience or make operational decisions. See [Metrics in a Distributed System](#metrics-in-a-distributed-system).
+5. **Make alerts actionable.** Tell responders what happened and what to check first. In a controlled exercise, test that alerts reach the right person and escalate when needed. See [Alerting in a Distributed System](#alerting-in-a-distributed-system).
+6. **Trace requests across services.** Carry trace context between services and use spans to locate delays. Use trace IDs to connect them to related logs without exposing sensitive data. See [Distributed Tracing](#distributed-tracing).
+7. **Review how the system behaves under stress.** Walk through traffic spikes and partial failures. Check how service discovery, rate limits, timeouts, and backpressure behave under those conditions. Test recovery, including restoring data. See [Service Discovery](#service-discovery), [Choose an Interaction Style](#choose-an-interaction-style), and [Database Security](#database-security).
+
+> **Before signing off on a design, walk one request through normal operation, a traffic spike, a partial failure, and recovery.**
 
 ## Related Notes and Source Coverage
 
