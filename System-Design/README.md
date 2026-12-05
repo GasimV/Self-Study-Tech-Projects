@@ -2,10 +2,51 @@
 
 This repository documents my self-study journey in system design. It contains notes, examples, exercises, and key takeaways focused on building scalable, reliable, and high-performance software systems.
 
+## Study Notes
+
+### Foundations
+
+- [Understanding System Design](Understanding-System-Design.md) — start here for the design process, architecture levels, and worked examples.
+- [Networking Fundamentals for System Design](Networking-Fundamentals-for-System-Design.md)
+- [Distributed System Attributes](Distributed-System-Attributes.md)
+- [API Design, Microservices, Security, and Observability](API-Design-Microservices-Security-and-Observability.md)
+- [Identity and Access Management in System Design](Identity-and-Access-Management.md)
+
+### Distributed Systems
+
+- [Distributed Systems Building Blocks](Distributed-Systems-Building-Blocks.md)
+- [Distributed Systems Theorems and Data Structures](Distributed-Systems-Theorems-and-Data-Structures.md)
+- [Distributed Messaging and Event-Driven Architecture](Distributed-Messaging-and-Event-Driven-Architecture.md)
+
+### Data and Storage
+
+- [Databases and Storage](Databases-and-Storage.md)
+- [Distributed Cache](Distributed-Cache.md)
+- [Data Engineering for Solution Architecture](Data-Engineering-for-Solution-Architecture.md)
+
+### AI and Robotics
+
+- [AI Systems Design](AI-Systems-Design.md)
+- [Agentic Systems Design](Agentic-Systems-Design.md)
+- [Distributed Intelligence and Robotics System Design](Distributed-Intelligence-and-Robotics-System-Design.md)
+
+## Runnable Examples
+
+Each C++17 example links to its own guide with build and run instructions.
+
+- [Byzantine Agreement](examples/bft/README.md)
+- [Paxos](examples/paxos/README.md)
+- [Raft](examples/raft/README.md)
+- [Bloom Filter](examples/bloom_filter/README.md)
+- [Consistent Hashing](examples/consistent_hashing/README.md)
+- [Count-Min Sketch](examples/count_min_sketch/README.md)
+- [HyperLogLog](examples/hyperloglog/README.md)
+- [Merkle Tree](examples/merkle_tree/README.md)
+
 ## Books
 
 - [System Design Guide for Software Professionals](https://learning.oreilly.com/library/view/system-design-guide/9781805124993/) — Dhirendra Sinha and Tejas Chopra
-- [System Design: A Guide to Building Scalable, Reliable, and High-Performance Systems](https://www.amazon.in/System-Design-building-scalable-high-performance-ebook/dp/B0GNZ92TQQ) — Amardeep Vishwakarma
+- [System Design: A Guide to Building Scalable, Reliable, and High-Performance Systems](https://bpbonline.com/products/system-design) — Amardeep Vishwakarma
 - [System Design for the LLM Era](https://www.oreilly.com/library/view/system-design-for/9781807789930/) - Sampriti Mitra
 
 ## Topics Learned
@@ -17,8 +58,6 @@ This repository documents my self-study journey in system design. It contains no
 - Load balancing, caching, CDNs, traffic routing, and auto-scaling
 - Microservices, asynchronous messaging, event-driven systems, and resilience patterns
 - Security, fault tolerance, observability, incident response, and production operations
-- [API design, microservices, security, and observability](API-Design-Microservices-Security-and-Observability.md)
-- [Agentic systems design](Agentic-Systems-Design.md)
 - End-to-end design of real-time, high-throughput, and distributed applications
 
 > This repository is for personal learning and reference.
