@@ -1197,7 +1197,9 @@ Decide where rules run, where notifications go, who owns escalation, and which a
 
 ## Distributed Tracing
 
-A **trace** follows one request across components. A **span** records one operation, such as handling an HTTP request or waiting for a database. Spans have start and end times and may have a parent. Their positions on a **waterfall** show order, overlap, and which operations dominate the request.
+> **Distributed tracing follows one request as it moves across services.** Each recorded step is a **span**, such as handling the request at the gateway or waiting for a database. Together, the spans form a **trace** that shows which services were called, how long each recorded step took, and where errors were reported. This helps you see where a request slowed down or failed.
+
+A span records its start and end times and can have a parent span. The **waterfall** below puts spans on one timeline so you can see their order and where operations overlap.
 
 ![Waterfall for a 360 ms request. Nested spans show the browser root, API gateway entry, Support Service work and outgoing RPC, Evidence Service entry, and its datastore call. The datastore client span runs from 70 to 250 ms.](assets/distributed-trace-waterfall.svg)
 
