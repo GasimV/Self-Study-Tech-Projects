@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="508" viewBox="0 0 840 508" role="img" aria-labelledby="title description">
+  <title id="title">Replicas, tensor parallelism, and pipeline parallelism</title>
+  <desc id="description">Requests A and B go to separate replicas with full model copies. Tensor parallelism sends an input to two devices that perform parts of the same layer operations, then combines partial results. Pipeline parallelism sends intermediate activations through GPUs responsible for successive groups of layers.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#40536b"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #17283f; }
+      .title { font-size: 25px; font-weight: 700; }
+      .lane-title { font-size: 20px; font-weight: 700; }
+      .lane-detail { font-size: 16px; fill: #394d65; }
+      .label { font-size: 17px; font-weight: 700; text-anchor: middle; }
+      .detail { font-size: 15px; text-anchor: middle; fill: #394d65; }
+      .card { fill: white; stroke: #9aabbf; }
+      .route { fill: none; stroke: #40536b; stroke-width: 2; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="838" height="506" rx="16" fill="#fafcfe" stroke="#cbd5e1"/>
+  <text x="28" y="44" class="title">Three ways to use multiple GPUs for serving</text>
+
+  <rect x="24" y="66" width="792" height="122" rx="12" fill="#edf3fe"/>
+  <text x="40" y="101" class="lane-title">Replicas</text>
+  <text x="40" y="127" class="lane-detail">Route independent requests</text>
+  <text x="40" y="148" class="lane-detail">to full model copies.</text>
+  <rect x="257" y="101" width="109" height="53" rx="8" class="card"/>
+  <rect x="390" y="101" width="125" height="53" rx="8" class="card"/>
+  <rect x="549" y="101" width="109" height="53" rx="8" class="card"/>
+  <rect x="682" y="101" width="117" height="53" rx="8" class="card"/>
+  <text x="311.5" y="133" class="label">Request A</text>
+  <text x="452.5" y="123" class="label">Replica A</text>
+  <text x="452.5" y="143" class="detail">Full model</text>
+  <text x="603.5" y="133" class="label">Request B</text>
+  <text x="740.5" y="123" class="label">Replica B</text>
+  <text x="740.5" y="143" class="detail">Full model</text>
+  <path d="M 366 127.5 H 388" class="route"/>
+  <path d="M 658 127.5 H 680" class="route"/>
+
+  <rect x="24" y="202" width="792" height="143" rx="12" fill="#edf7f3"/>
+  <text x="40" y="237" class="lane-title">Tensor parallelism</text>
+  <text x="40" y="263" class="lane-detail">Split operations within</text>
+  <text x="40" y="284" class="lane-detail">the same layer.</text>
+  <rect x="257" y="248" width="109" height="52" rx="8" class="card"/>
+  <rect x="415" y="215" width="170" height="48" rx="8" class="card"/>
+  <rect x="415" y="285" width="170" height="48" rx="8" class="card"/>
+  <rect x="643" y="248" width="156" height="52" rx="8" class="card"/>
+  <text x="311.5" y="280" class="label">Layer input</text>
+  <text x="500" y="236" class="label">GPU A</text>
+  <text x="500" y="255" class="detail">Part of layer work</text>
+  <text x="500" y="306" class="label">GPU B</text>
+  <text x="500" y="325" class="detail">Part of layer work</text>
+  <text x="721" y="269" class="label">Combine</text>
+  <text x="721" y="289" class="detail">Partial results</text>
+  <path d="M 366 274 H 385 V 239 H 413" class="route"/>
+  <path d="M 366 274 H 385 V 309 H 413" class="route"/>
+  <path d="M 585 239 H 613 V 262 H 641" class="route"/>
+  <path d="M 585 309 H 613 V 286 H 641" class="route"/>
+
+  <rect x="24" y="359" width="792" height="126" rx="12" fill="#fff5e4"/>
+  <text x="40" y="394" class="lane-title">Pipeline parallelism</text>
+  <text x="40" y="420" class="lane-detail">Put successive groups of</text>
+  <text x="40" y="441" class="lane-detail">layers on different GPUs.</text>
+  <rect x="257" y="379" width="164" height="60" rx="8" class="card"/>
+  <rect x="446" y="379" width="164" height="60" rx="8" class="card"/>
+  <rect x="635" y="379" width="164" height="60" rx="8" class="card"/>
+  <text x="339" y="403" class="label">GPU A</text>
+  <text x="339" y="425" class="detail">Layers 1–4</text>
+  <text x="528" y="403" class="label">GPU B</text>
+  <text x="528" y="425" class="detail">Layers 5–8</text>
+  <text x="717" y="403" class="label">GPU C</text>
+  <text x="717" y="425" class="detail">Layers 9–12</text>
+  <path d="M 421 409 H 444" class="route"/>
+  <path d="M 610 409 H 633" class="route"/>
+  <text x="528" y="464" class="detail">Each stage passes activations to the next.</text>
+</svg>

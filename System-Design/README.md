@@ -27,6 +27,7 @@ This repository documents my self-study journey in system design. It contains no
 ### AI and Robotics
 
 - [AI Systems Design](AI-Systems-Design.md)
+- [LLM Inference and Serving](LLM-Inference-and-Serving.md)
 - [Agentic Systems Design](Agentic-Systems-Design.md)
 - [Distributed Intelligence and Robotics System Design](Distributed-Intelligence-and-Robotics-System-Design.md)
 

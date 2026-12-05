@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="392" viewBox="0 0 840 392" role="img" aria-labelledby="title description">
+  <title id="title">From prompt to streamed output</title>
+  <desc id="description">An assembled prompt waits in the model server’s queue. Prefill processes input tokens, builds the KV cache, and produces scores for the first output token. Decode reuses and extends the cache to generate further tokens. The stream can start once the first output is ready to send.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#40536b"/>
+    </marker>
+    <marker id="cache-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#0f766e"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #17283f; }
+      .title { font-size: 25px; font-weight: 700; }
+      .label { font-size: 19px; font-weight: 700; text-anchor: middle; }
+      .detail { font-size: 16px; text-anchor: middle; fill: #394d65; }
+      .transfer { font-size: 16px; font-weight: 650; text-anchor: middle; fill: #0f645e; }
+      .engine { fill: #edf3fe; stroke: #99aed1; }
+      .output { fill: #edf7f3; stroke: #7ab9a7; }
+      .route { fill: none; stroke: #40536b; stroke-width: 2; marker-end: url(#arrow); }
+      .state { fill: none; stroke: #0f766e; stroke-width: 2; stroke-dasharray: 5 4; marker-end: url(#cache-arrow); }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="838" height="390" rx="16" fill="#fafcfe" stroke="#cbd5e1"/>
+  <text x="28" y="44" class="title">From prompt to streamed output</text>
+
+  <text x="113" y="106" class="detail">Assembled prompt</text>
+  <path d="M 113 116 V 145" class="route"/>
+  <text x="523" y="98" class="transfer">Prefill builds the KV state that decode reuses and extends</text>
+  <path d="M 318 147 V 114 H 728 V 145" class="state"/>
+
+  <rect x="26" y="147" width="174" height="90" rx="10" class="engine"/>
+  <text x="113" y="180" class="label">Queue</text>
+  <text x="113" y="206" class="detail">Wait for capacity</text>
+
+  <rect x="231" y="147" width="174" height="90" rx="10" class="engine"/>
+  <text x="318" y="180" class="label">Prefill</text>
+  <text x="318" y="206" class="detail">Process input tokens</text>
+
+  <rect x="436" y="147" width="174" height="90" rx="10" class="output"/>
+  <text x="523" y="180" class="label">First token</text>
+  <text x="523" y="206" class="detail">Select initial output</text>
+
+  <rect x="641" y="147" width="174" height="90" rx="10" class="engine"/>
+  <text x="728" y="180" class="label">Decode</text>
+  <text x="728" y="206" class="detail">Generate more tokens</text>
+
+  <path d="M 200 192 H 229" class="route"/>
+  <path d="M 405 192 H 434" class="route"/>
+  <path d="M 610 192 H 639" class="route"/>
+  <path d="M 523 237 V 306" class="route"/>
+  <path d="M 728 237 V 306" class="route"/>
+  <text x="584" y="275" class="detail">First output</text>
+  <text x="775" y="275" class="detail">Later output</text>
+
+  <rect x="436" y="308" width="379" height="60" rx="10" class="output"/>
+  <text x="625.5" y="334" class="label">Stream to the client</text>
+  <text x="625.5" y="355" class="detail">Send eligible text as it becomes available</text>
+</svg>

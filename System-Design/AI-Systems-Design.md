@@ -24,6 +24,7 @@
 - [Grounding and Retrieval](#grounding-and-retrieval)
   - [RAG Request Flow](#rag-request-flow)
   - [Knowledge Ingestion and Retrieval](#knowledge-ingestion-and-retrieval)
+  - [Hybrid Retrieval and Reranking](#hybrid-retrieval-and-reranking)
   - [Context Engineering](#context-engineering)
 - [Tools and Agentic Workflows](#tools-and-agentic-workflows)
   - [Coordinator, Tools, and Workers](#coordinator-tools-and-workers)
@@ -77,6 +78,18 @@ An LLM processes **tokens** (pieces of text or other encoded input) and predicts
 - **Output constraints:** A schema, length limit, or allowed tool list.
 
 The **context window** limits what can be supplied in one request. Long histories and retrieved documents compete for that space. More context can increase cost and latency, and irrelevant context can reduce quality.
+
+A **tokenizer** breaks text into pieces and represents them as numerical IDs that its model can read. The two model calls in a retrieval-augmented application may use different tokenizers.
+
+```text
+Search query → embedding tokenizer → query token IDs
+             → embedding model → vector used to find relevant passages
+
+Assembled prompt → generation tokenizer → prompt token IDs
+                 → language model → output token IDs → text
+```
+
+The search query is the input to retrieval. The assembled prompt is the input to generation and can also include instructions, authorized evidence, and conversation history. Use the generation model’s tokenizer to budget space for the prompt and its reply.
 
 > <u>Prompting is an interface design task.</u> Specify the job clearly, keep trusted instructions separate from untrusted content, and validate the result in application code. A prompt alone is not an access-control boundary.
 
@@ -282,6 +295,8 @@ For the protocol guarantees and the four-robot example, see [BFT and AI/LLM-Base
 
 ## Latency and Throughput
 
+See [LLM Inference and Serving](LLM-Inference-and-Serving.md) for how queueing, prefill, decode, and batching affect a streamed answer.
+
 ### Synchronous, Asynchronous, and Streaming Work
 
 | Pattern | Use when | User experience |
@@ -294,8 +309,8 @@ Streaming reduces *perceived* waiting time; it does not necessarily reduce total
 
 Useful latency measures are:
 
-- **TTFT (time to first token):** Time until the first visible output.
-- **TPOT (time per output token):** Average interval between generated tokens.
+- **TTFT (time to first token):** Time from sending the request to receiving the first output token. State where you measure it. The app’s time to first visible output can also include retrieval and validation.
+- **TPOT (time per output token):** Average interval between output tokens after the first token arrives. Track individual gaps when users notice pauses within a stream.
 - **End-to-end latency:** Time from request to complete, validated result.
 - **Throughput:** Requests or generated tokens completed per unit time.
 
@@ -382,6 +397,21 @@ Choose the index based on what the query knows about the item it needs.
 | **Vector similarity** | A vector index that retrieves nearby embeddings | Find related policy passages or retrieve products for a shopper. |
 
 A feature store can look up the current feature values for a known shopper ID. A vector index can find similar items whose IDs the caller does not yet know. The [product recommendation example](#worked-design-for-product-recommendations) uses both roles.
+
+### Hybrid Retrieval and Reranking
+
+Suppose a shopper asks about the return rule **RET-30** and describes the situation in their own words. Keyword search can find the exact code. Vector search can find passages that describe a similar situation using different words. Run both against evidence the shopper is allowed to access.
+
+**Reciprocal Rank Fusion (RRF)** merges the ranked lists. It gives each passage more points for a higher place in a list and adds its points across lists. A missing passage contributes zero for that list. For example, use `1 / (60 + rank)` for each list that returned the passage.
+
+| Passage | Keyword rank | Vector rank | Fused score |
+| --- | --- | --- | --- |
+| **Return policy RET-30** | 1 | 2 | 0.03252 |
+| **Returning a delivered item** | 3 | 1 | 0.03227 |
+| **Returns glossary** | 2 | — | 0.01613 |
+| **Delivery delay FAQ** | — | 3 | 0.01587 |
+
+The policy passage ranks first after fusion. An optional **cross-encoder** can then read the question and each shortlisted passage together and score how well the passage answers the specific question. This adds work per candidate, so compare relevance and latency with a short list before expanding it. Check policy scope and freshness before adding a passage to the prompt. [Microsoft’s RRF documentation](https://learn.microsoft.com/en-us/azure/search/hybrid-search-ranking) · [Sentence Transformers retrieve and rerank](https://www.sbert.net/examples/sentence_transformer/applications/retrieve_rerank/README.html)
 
 ### Context Engineering
 
