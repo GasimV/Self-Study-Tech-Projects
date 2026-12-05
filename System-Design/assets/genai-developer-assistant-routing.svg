@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="652" viewBox="0 0 840 652" role="img" aria-labelledby="title description">
+  <title id="title">Request flow and model routing for an internal developer assistant</title>
+  <desc id="description">A developer’s IDE sends a request through the API gateway to the orchestrator. The orchestrator retrieves authorized evidence when needed and assembles a prompt. The model router checks data policy before selecting an eligible hosted or internal model. The application checks the returned output and sends the answer back to the IDE.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 Z" fill="#40536b"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #17283f; }
+      .title { font-size: 25px; font-weight: 700; }
+      .label { font-size: 19px; font-weight: 700; text-anchor: middle; }
+      .detail { font-size: 16px; text-anchor: middle; fill: #394d65; }
+      .lane-title { font-size: 18px; font-weight: 700; }
+      .card { fill: #fff; stroke: #9aabbf; }
+      .route-policy { fill: #fff5e4; stroke: #d7b77b; }
+      .internal { fill: #edf7f3; stroke: #83bba9; }
+      .hosted { fill: #edf3fe; stroke: #9aaed1; }
+      .route { fill: none; stroke: #40536b; stroke-width: 2; marker-end: url(#arrow); }
+      .join { fill: none; stroke: #40536b; stroke-width: 2; }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="838" height="650" rx="16" fill="#fafcfe" stroke="#cbd5e1"/>
+  <text x="28" y="43" class="title">How the developer assistant routes a request</text>
+
+  <rect x="27" y="125" width="115" height="73" rx="10" class="card"/>
+  <text x="84.5" y="155" class="label">IDE</text>
+  <text x="84.5" y="181" class="detail">Ask a question</text>
+  <rect x="170" y="125" width="176" height="73" rx="10" class="card"/>
+  <text x="258" y="155" class="label">API gateway</text>
+  <text x="258" y="181" class="detail">Authenticate and admit</text>
+  <path d="M 142 161.5 H 168" class="route"/>
+  <path d="M 346 161.5 H 372" class="route"/>
+
+  <rect x="374" y="83" width="438" height="132" rx="12" fill="#edf3fe"/>
+  <text x="390" y="110" class="lane-title">Orchestrator</text>
+  <rect x="388" y="125" width="189" height="73" rx="10" class="card"/>
+  <text x="482.5" y="155" class="label">Retrieve if needed</text>
+  <text x="482.5" y="181" class="detail">Check source access</text>
+  <rect x="603" y="125" width="195" height="73" rx="10" class="card"/>
+  <text x="700.5" y="155" class="label">Build prompt</text>
+  <text x="700.5" y="181" class="detail">Fit the token budget</text>
+  <path d="M 577 161.5 H 601" class="route"/>
+  <path d="M 700.5 198 V 242 H 420 V 267" class="route"/>
+  <text x="563" y="234" class="detail">Prompt and applicable data policy</text>
+
+  <rect x="264" y="269" width="312" height="69" rx="10" class="route-policy"/>
+  <text x="420" y="296" class="label">Model router</text>
+  <text x="420" y="321" class="detail">Apply policy and select a model</text>
+  <path d="M 420 338 V 360 H 227 V 395" class="route"/>
+  <path d="M 420 360 H 613 V 395" class="route"/>
+  <text x="322" y="382" class="detail">Hosted route selected</text>
+  <text x="710" y="382" class="detail">Internal route selected</text>
+
+  <rect x="101" y="397" width="252" height="70" rx="10" class="hosted"/>
+  <text x="227" y="425" class="label">Hosted model API</text>
+  <text x="227" y="451" class="detail">Approved provider endpoint</text>
+  <rect x="487" y="397" width="252" height="70" rx="10" class="internal"/>
+  <text x="613" y="425" class="label">Internal model</text>
+  <text x="613" y="451" class="detail">Approved internal endpoint</text>
+  <path d="M 227 467 V 495 H 613 V 467" class="join"/>
+  <path d="M 420 495 V 517" class="route"/>
+
+  <rect x="264" y="519" width="312" height="69" rx="10" class="card"/>
+  <text x="420" y="546" class="label">Check the output</text>
+  <text x="420" y="571" class="detail">Validate the format and citations</text>
+  <path d="M 420 588 V 610" class="route"/>
+  <text x="420" y="632" class="label">Answer to the IDE</text>
+</svg>

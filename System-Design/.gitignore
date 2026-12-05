@@ -50,6 +50,8 @@
 !assets/llm-serving-request-path.svg
 !assets/llm-serving-parallelism.svg
 !assets/ml-training-serving-decision-flow.svg
+!assets/genai-developer-assistant-dashboard.svg
+!assets/genai-developer-assistant-routing.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa

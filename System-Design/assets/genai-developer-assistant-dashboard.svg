@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="440" viewBox="0 0 840 440" role="img" aria-labelledby="title description">
+  <title id="title">Illustrative developer assistant dashboard</title>
+  <desc id="description">Comparing the 09:00 to 10:00 UTC baseline with 10:00 to 11:00 UTC, generation token use grows from 2.25 million to 2.70 million and estimated spend grows from $2.75 to $3.30. P99 completion latency remains 2.2 seconds. Overdue index changes rise from 1 of 50 to 9 of 50. Unsupported claims rise from 1 of 100 to 6 of 100 reviewed factual claims.</desc>
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #17283f; }
+      .title { font-size: 25px; font-weight: 700; }
+      .panel-title { font-size: 18px; font-weight: 700; }
+      .value { font-size: 23px; font-weight: 700; }
+      .detail { font-size: 15px; fill: #394d65; }
+      .window { font-size: 14px; font-weight: 650; fill: #394d65; }
+      .divider { stroke: #c9d4e1; }
+      .attention { fill: #923c12; }
+    </style>
+  </defs>
+  <rect x="1" y="1" width="838" height="438" rx="16" fill="#fafcfe" stroke="#cbd5e1"/>
+  <text x="28" y="43" class="title">Developer assistant dashboard</text>
+  <text x="28" y="72" class="detail">Illustrative one-hour windows · Times in UTC</text>
+
+  <rect x="26" y="96" width="384" height="151" rx="12" fill="#edf3fe" stroke="#a5b8da"/>
+  <text x="42" y="123" class="panel-title">Generation tokens and estimated spend</text>
+  <path d="M 218 136 V 229" class="divider"/>
+  <text x="42" y="152" class="window">09:00–10:00</text>
+  <text x="234" y="152" class="window">10:00–11:00</text>
+  <text x="42" y="183" class="value">2.25M · $2.75</text>
+  <text x="234" y="183" class="value">2.70M · $3.30</text>
+  <text x="42" y="205" class="detail">2.00M input</text>
+  <text x="234" y="205" class="detail">2.40M input</text>
+  <text x="42" y="225" class="detail">0.25M output</text>
+  <text x="234" y="225" class="detail">0.30M output</text>
+
+  <rect x="430" y="96" width="384" height="151" rx="12" fill="#edf3fe" stroke="#a5b8da"/>
+  <text x="446" y="123" class="panel-title">p99 completion latency</text>
+  <path d="M 622 136 V 229" class="divider"/>
+  <text x="446" y="152" class="window">09:00–10:00</text>
+  <text x="638" y="152" class="window">10:00–11:00</text>
+  <text x="446" y="183" class="value">2.2 s</text>
+  <text x="638" y="183" class="value">2.2 s</text>
+  <text x="446" y="211" class="detail">Successful answers</text>
+  <text x="638" y="211" class="detail">Successful answers</text>
+
+  <rect x="26" y="266" width="384" height="151" rx="12" fill="#fff5e4" stroke="#d7b77b"/>
+  <text x="42" y="293" class="panel-title">Overdue index changes</text>
+  <path d="M 218 306 V 399" class="divider"/>
+  <text x="42" y="322" class="window">09:00–10:00</text>
+  <text x="234" y="322" class="window">10:00–11:00</text>
+  <text x="42" y="353" class="value">2%</text>
+  <text x="234" y="353" class="value attention">18%</text>
+  <text x="42" y="381" class="detail">1 of 50 changes due</text>
+  <text x="234" y="381" class="detail">9 of 50 changes due</text>
+
+  <rect x="430" y="266" width="384" height="151" rx="12" fill="#fff5e4" stroke="#d7b77b"/>
+  <text x="446" y="293" class="panel-title">Unsupported claims in review</text>
+  <path d="M 622 306 V 399" class="divider"/>
+  <text x="446" y="322" class="window">09:00–10:00</text>
+  <text x="638" y="322" class="window">10:00–11:00</text>
+  <text x="446" y="353" class="value">1%</text>
+  <text x="638" y="353" class="value attention">6%</text>
+  <text x="446" y="381" class="detail">1 of 100 reviewed claims</text>
+  <text x="638" y="381" class="detail">6 of 100 reviewed claims</text>
+</svg>

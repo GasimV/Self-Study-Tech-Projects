@@ -26,15 +26,21 @@
   - [Knowledge Ingestion and Retrieval](#knowledge-ingestion-and-retrieval)
   - [Hybrid Retrieval and Reranking](#hybrid-retrieval-and-reranking)
   - [Context Engineering](#context-engineering)
+  - [Choosing Prompting, RAG, or Fine-Tuning](#choosing-prompting-rag-or-fine-tuning)
 - [Tools and Agentic Workflows](#tools-and-agentic-workflows)
   - [Coordinator, Tools, and Workers](#coordinator-tools-and-workers)
 - [Evaluation and Observability](#evaluation-and-observability)
   - [Evaluating Quality](#evaluating-quality)
   - [Measuring Production Behavior](#measuring-production-behavior)
+    - [Example Dashboard for a Developer Assistant](#example-dashboard-for-a-developer-assistant)
   - [Langfuse: Tracing and Evaluating LLM Applications](#langfuse-tracing-and-evaluating-llm-applications)
 - [Security, Privacy, and Data Residency](#security-privacy-and-data-residency)
   - [Threats and Controls](#threats-and-controls)
   - [Data Handling and Deployment Choices](#data-handling-and-deployment-choices)
+- [Worked Design: An Internal Developer Assistant](#worked-design-an-internal-developer-assistant)
+  - [Scope and Token Budget](#scope-and-token-budget)
+  - [Request Flow and Model Routing](#request-flow-and-model-routing)
+  - [Interview Walkthrough](#interview-walkthrough)
 - [Design Checklist](#design-checklist)
 - [Key Takeaways](#key-takeaways)
 - [Further Reading](#further-reading)
@@ -426,6 +432,20 @@ The policy passage ranks first after fusion. An optional **cross-encoder** can t
 - Define what to do when evidence is missing or conflicting.
 - Version prompts and retrieval settings so evaluations are reproducible.
 
+### Choosing Prompting, RAG, or Fine-Tuning
+
+| Requirement | Approach to evaluate | Example and check |
+| --- | --- | --- |
+| The model needs clearer instructions or a predictable response format | **Prompting**. Improve the instructions, examples, or output schema. | Ask for a code explanation in three sections. Validate the required fields in application code. |
+| The answer needs current or private facts | **RAG**. Fetch authorized sources at request time and include them in the prompt. | Retrieve the current engineering policy and cite the passage used. Check retrieval on a labeled set and check that citations support the claims. |
+| A recurring behavior gap persists across representative tests | **Fine-tuning**. Train a candidate on suitable, authorized examples. | Teach a consistent explanation style, then compare the candidate with the existing prompt on held-out tasks. Keep current facts in the retrieval path. |
+
+Start with a prompt baseline and diagnose the failure before choosing a remedy. Missing source material points to retrieval or ingestion. A repeated behavior problem with good context can justify testing a fine-tuned candidate. User feedback can help select examples after review. Train, evaluate, and release the candidate through a controlled process. [Microsoft Foundry fine-tuning overview](https://learn.microsoft.com/en-us/azure/foundry-classic/concepts/fine-tuning-overview) · [Model Registry and Safe Rollout](#model-registry-and-safe-rollout)
+
+**Temperature** adjusts how strongly sampling favors higher-scoring token options. **Top-p** limits sampling to the highest-probability options whose cumulative probability reaches the chosen cutoff. Tune these against representative tasks, and verify factual claims against the evidence they cite. [Hugging Face generation controls](https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+
+**Follow a document change.** Suppose the Billing runbook moves from version 7 to version 8. The source records version 8 as current. The ingestion pipeline indexes its eligible passages and retires version 7 from normal search. A deletion or access revocation removes eligibility at the source, then the pipeline removes or restricts the affected index entries. Until those background updates finish, check source version and access before using retrieved text or returning a cached answer. Invalidate cached answers that cite changed versions. If verified material is unavailable, say so or fetch the current authorized source directly when the design supports it.
+
 ## Tools and Agentic Workflows
 
 A **tool call** lets the model request an operation through a defined schema; the application validates and executes it. An **agentic workflow** uses repeated model decisions and tool results to pursue a goal whose exact path is not fixed in advance.
@@ -517,6 +537,19 @@ For the recommendation system, measure each stage and compare it with a baseline
 
 [Google’s Rules of ML](https://developers.google.com/machine-learning/guides/rules-of-ml) · [TensorFlow Ranking metrics](https://www.tensorflow.org/ranking/api_docs/python/tfr/keras/metrics)
 
+#### Example Dashboard for a Developer Assistant
+
+![Illustrative dashboard comparing 09:00–10:00 with 10:00–11:00 UTC. Generation use rises from 2.25 to 2.70 million tokens and estimated spend rises from $2.75 to $3.30. p99 completion latency stays at 2.2 seconds. Overdue index changes rise from 1 of 50 to 9 of 50. Unsupported claims rise from 1 of 100 to 6 of 100 reviewed claims.](assets/genai-developer-assistant-dashboard.svg)
+
+| Panel | What it counts | How to investigate |
+| --- | --- | --- |
+| **Token usage and estimated spend** | Input and output tokens for generation calls observed in each hour. Apply separate assumed prices of $1 per million input tokens and $3 per million output tokens. | Compare request counts, prompt lengths, retries, and model routes before attributing a change to one cause. |
+| **p99 completion latency** | The 99th percentile of client-observed time to the completed answer among successful requests that finished in the hour. Track failures and partial streams separately. | Compare request traces across retrieval, prompt assembly, model queueing, generation, and output checks. |
+| **Overdue index changes** | Changes due to be searchable or removed during the hour that are still pending at window end, divided by all changes due in that hour. | Compare active source versions and deletion records with the index watermark and the age of the oldest pending update. |
+| **Unsupported claims in review** | Factual claims without support in the cited, applicable sources divided by the factual claims checked by reviewers in that hour’s answer sample. | Check retrieved and cited source versions. The example uses 100 reviewed claims per window. Report the sample size and selection method alongside the rate. |
+
+**Investigate a stale answer.** A developer asks which retry policy applies to the Billing client. After version 8 became active, one answer still cites version 7. In this illustrative incident, latency is steady while overdue index changes and unsupported claims rise. The redacted trace for that answer shows an answer-cache hit linked to version 7 and a missing version check on the cache-hit path. An indexing backlog is also delaying version 8. The cache hit explains this answer, while the backlog explains why a fresh retrieval may still miss the current policy. Restore the version check, invalidate the affected entries, and replay the pending updates. Test edits, deletions, and access revocations through both the cache-hit and fresh retrieval paths. [OpenTelemetry GenAI metrics](https://github.com/open-telemetry/semantic-conventions/blob/main/docs/gen-ai/gen-ai-metrics.md)
+
 ### Langfuse: Tracing and Evaluating LLM Applications
 
 **Langfuse helps you inspect and improve an LLM application.** A **trace** records one request's path; its individual steps can include retrieval, model calls, and agent/tool actions. Your application or integrations must instrument the steps you want to observe.
@@ -577,6 +610,48 @@ Minimize transferred context, encrypt data in transit and at rest, apply tenant-
 
 > No deployment option is automatically compliant. Verify the concrete service configuration and legal requirements for the application and data involved.
 
+## Worked Design: An Internal Developer Assistant
+
+### Scope and Token Budget
+
+A developer can highlight a code snippet in an IDE and ask for an explanation, or ask a question such as “Which retry policy applies to our Billing client?” The assistant reads authorized code and engineering docs, then answers with citations when the answer depends on those sources. If there is no current, authorized evidence for an internal policy answer, it asks for clarification or says which fact it could not verify. The workflow is read-only. See [Agentic Systems Design](Agentic-Systems-Design.md#goals-authority-and-tool-contracts) for tools that can perform actions.
+
+Estimate the generation workload using **100,000 requests per day**, an assumed busy-period peak of **10 requests/s**, and **2,000 input tokens plus 250 output tokens per request**. The input includes the question, instructions, and any retrieved context. Assume one generation call per request for this baseline.
+
+| Estimate | Calculation | Result |
+| --- | --- | --- |
+| Daily input | 100,000 × 2,000 | **200 million tokens/day** |
+| Daily output | 100,000 × 250 | **25 million tokens/day** |
+| Peak input and output rates | 10 × 2,000 input and 10 × 250 output | **20,000 input tokens/s** and **2,500 output tokens/s** |
+| Daily generation cost | 200 million at $1 per million input plus 25 million at $3 per million output | **$275/day** at the assumed rates |
+
+The prices are illustrative. Estimate retrieval, embeddings, and service infrastructure separately. A cache hit can avoid generation, while retries and multi-step flows can add calls. Load-test the expected mix of short code explanations and longer documentation questions, including long prompts, bursts, and concurrent streams. Use measured time to first output, completion latency, and requests meeting the target to size each model route. [LLM serving metrics](LLM-Inference-and-Serving.md#measuring-serving-performance)
+
+### Request Flow and Model Routing
+
+![The IDE sends a request to the API gateway and orchestrator. The orchestrator fetches authorized evidence when needed and builds a bounded prompt. The router dispatches to an eligible hosted or internal model. Output checks run before the app returns the answer.](assets/genai-developer-assistant-routing.svg)
+
+1. **Admit and authorize.** The API gateway authenticates the developer and applies request and token quotas. The orchestrator checks repository access and what data the task may send to external services.
+2. **Gather and assemble.** Fetch current, authorized sources when the question needs evidence. Build the prompt with instructions, the question, and cited passages within an input budget. Reserve room for the output.
+3. **Choose an eligible model.** Restrict the route using the data policy for the complete payload. Apply it before sending text to an embedding service, too. Among eligible routes, choose one tested for the task’s quality, latency, and cost.
+4. **Check and return.** Validate the output shape and verify any required citations and source versions. If the task needs whole-answer validation, buffer the answer before release. If the stream can begin after incremental checks, make incomplete responses visible to the user. [LLM request lifecycle](LLM-Inference-and-Serving.md#from-prompt-to-stream) · [OWASP guidance on prompt injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)
+
+| Request | Route choice | If it cannot finish |
+| --- | --- | --- |
+| Explain a short snippet that the data policy permits sending to a hosted model | Use a tested low-latency eligible model. Use the snippet as context. | Try another eligible route within the deadline or report that the explanation is temporarily unavailable. |
+| Explain a behavior that depends on the current Billing runbook | Retrieve authorized passages from the applicable version, then choose an eligible model that meets the answer-quality checks. | Ask for missing details or say the policy could not be verified. |
+| Explain code whose data policy allows internal inference only | Keep the prompt and any needed retrieval or embedding calls on approved internal services. | Use an eligible internal fallback if available. Otherwise report that the internal assistant is temporarily unavailable. |
+
+> **Match the route to policy first, then to the task.** A fallback needs the same authorization checks as the primary route.
+
+### Interview Walkthrough
+
+1. **Scope the task.** Name supported questions, allowed sources, and when the assistant should ask or decline to answer.
+2. **Size the load.** State peak request rate, separate input and output token rates, and the latency and cost assumptions to test.
+3. **Trace a request.** Show where access is checked, evidence is retrieved, the prompt is assembled, a route is chosen, and the answer is validated.
+4. **Show a failure and recovery.** Explain how an internal-only request fails safely if the model is down, and how a stale citation leads to a version or cache fix. Point to the [example dashboard](#example-dashboard-for-a-developer-assistant).
+5. **State what you would improve next.** Use measured quality and latency to decide whether to refresh the retrieval pipeline, revise prompts, test model routing, or evaluate a fine-tuned candidate.
+
 ## Design Checklist
 
 1. **Task:** What outcome must the user achieve, and what does a correct answer look like?
@@ -614,6 +689,7 @@ Minimize transferred context, encrypt data in transit and at rest, apply tenant-
 - [Langfuse: Masking Sensitive Trace Data](https://langfuse.com/docs/observability/features/masking)
 - [Langfuse: Self-Hosting and Deployment Choices](https://langfuse.com/self-hosting)
 - [AI System Design Guide](https://www.systemdesignhandbook.com/guides/ai-system-design/)
+- [Generative AI System Design Interview Guide](https://www.systemdesignhandbook.com/guides/generative-ai-system-design-interview/)
 - [Google Cloud MLOps Architecture](https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning)
 - [Google’s Rules of ML](https://developers.google.com/machine-learning/guides/rules-of-ml)
 - [Feast Point-in-Time Joins](https://docs.feast.dev/getting-started/concepts/point-in-time-joins)
