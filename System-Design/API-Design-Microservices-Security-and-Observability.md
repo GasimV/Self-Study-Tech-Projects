@@ -46,6 +46,7 @@
 - [Alerting in a Distributed System](#alerting-in-a-distributed-system)
   - [Choose Alerting Tools by Requirement](#choose-alerting-tools-by-requirement)
 - [Distributed Tracing](#distributed-tracing)
+  - [Choose Tracing Tools by Requirement](#choose-tracing-tools-by-requirement)
   - [Langfuse for AI and Agent Traces](#langfuse-for-ai-and-agent-traces)
 - [Worked Incident and Recall](#worked-incident-and-recall)
 - [Related Notes and Source Coverage](#related-notes-and-source-coverage)
@@ -1224,15 +1225,22 @@ The trace covers each instrumented operation. The root span happens to enclose t
 
 **Context propagation** carries an ID across requests so spans can be connected. For HTTP, W3C **`traceparent`** carries the trace ID, parent span ID, and flags. SDKs can propagate context through supported RPC or message metadata. Use clear span names such as `EvidenceService.GetAlbum` and bounded attributes such as operation and result. Correlate logs with the trace ID. Control collection volume with a sampling policy and avoid sensitive payloads in attributes. A sample helps diagnose a case, while metrics help estimate how often it happens. [W3C Trace Context](https://www.w3.org/TR/trace-context/) · [OpenTelemetry traces](https://opentelemetry.io/docs/concepts/signals/traces/)
 
-| Technology | Role |
-| --- | --- |
-| [OpenTelemetry](https://opentelemetry.io/docs/concepts/signals/) and its [Collector](https://opentelemetry.io/docs/collector/) | Instrument applications and collect, process, and export traces, metrics, and logs to selected backends |
-| [Jaeger](https://www.jaegertracing.io/docs/2.dev/) | Trace collection, querying, and visualization. Supported deployments use backends such as Elasticsearch or Cassandra, with Kafka available as a pipeline buffer. |
-| [Zipkin](https://zipkin.io/pages/architecture.html) | Trace collection and visualization. Deployments can use storage including in-memory storage, MySQL, Cassandra, or Elasticsearch as documented by the project. |
-| [New Relic distributed tracing](https://docs.newrelic.com/docs/distributed-tracing/concepts/introduction-distributed-tracing/) | Managed tracing and waterfall analysis |
-| [Google Dapper](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/) | Historical large-scale tracing design that influenced systems such as Jaeger and Zipkin |
+### Choose Tracing Tools by Requirement
 
-**OpenTelemetry emits and moves telemetry.** Products such as Jaeger and New Relic can serve as destinations where operators query or inspect traces. A Kafka buffer can decouple ingestion from storage in a supported pipeline. [Jaeger storage backends](https://www.jaegertracing.io/docs/2.dev/storage/) · [Zipkin storage options](https://zipkin.io/pages/extensions_choices)
+| Customer or team need | Architecture requirement | Technology and what it handles | Typical use case |
+| --- | --- | --- | --- |
+| Follow a request across services built by different teams | Use common instrumentation and export telemetry to a compatible backend | [OpenTelemetry](https://opentelemetry.io/docs/concepts/signals/) instruments applications and emits traces, metrics, and logs. Its [Collector](https://opentelemetry.io/docs/collector/) can receive, process, and forward them. | Instrument the Support and Evidence services so their spans can appear together in the same trace. |
+| Investigate slow or failed requests while keeping traces in your environment | Self-host a trace backend that accepts OpenTelemetry Protocol (OTLP) and supports approved storage | [Jaeger](https://www.jaegertracing.io/docs/2.dev/) collects, stores, and lets teams query and visualize spans. Supported storage backends include Elasticsearch or Cassandra. | Find whether slow album reads spent most of their time in the Evidence Service or its datastore. |
+| Keep an existing Zipkin-based trace workflow | Accept spans from existing Zipkin clients and use a supported storage backend | [Zipkin](https://zipkin.io/pages/architecture.html) collects and visualizes traces. Documented storage options include in-memory storage, MySQL, Cassandra, and Elasticsearch. | Keep searching request waterfalls for services that already send Zipkin spans. |
+| Investigate traces in the same managed monitoring platform the team already uses | Use a hosted trace backend with approved telemetry export and suitable retention | [New Relic distributed tracing](https://docs.newrelic.com/docs/distributed-tracing/concepts/introduction-distributed-tracing/) provides managed trace search and waterfall views. | Open a slow Album API trace alongside the service's existing application monitoring. |
+| Find out why an AI assistant gave a poor answer or took too long | Inspect retrieval, model calls, and tool calls within one request, with sensitive data redacted | [Langfuse](#langfuse-for-ai-and-agent-traces) records and displays AI application steps and their context. | Check whether the assistant retrieved the wrong return policy or spent most of its time waiting on an order lookup. |
+| Learn how large systems trace requests with low overhead | Study a published design for shared instrumentation and sampling | [Google Dapper](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/) is a historical design reference that influenced later tracing systems such as Jaeger and Zipkin. | Use the paper when designing how much traffic to trace across many services. |
+
+For the **Album API**, if trace data must stay inside your environment, OpenTelemetry can send spans through a Collector to a self-hosted Jaeger deployment. If hosted export is approved and the team already uses New Relic, the Collector can send OTLP data there. [Jaeger architecture](https://www.jaegertracing.io/docs/2.dev/architecture/) · [New Relic OTLP endpoint](https://docs.newrelic.com/docs/opentelemetry/best-practices/opentelemetry-otlp/)
+
+Check that the destination accepts your telemetry format. Decide where trace data may go, how long to keep it, which requests to sample, who may read it, and who will operate the backend.
+
+A Kafka buffer can decouple ingestion from storage in a supported pipeline. [Jaeger storage backends](https://www.jaegertracing.io/docs/2.dev/storage/) · [Zipkin storage options](https://zipkin.io/pages/extensions_choices)
 
 ### Langfuse for AI and Agent Traces
 
