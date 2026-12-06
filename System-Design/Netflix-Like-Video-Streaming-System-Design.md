@@ -6,6 +6,7 @@
 - [Non-Functional Requirements](#non-functional-requirements)
 - [Designing the Data Model](#designing-the-data-model)
   - [Entities and Relationships](#entities-and-relationships)
+  - [Relationship Types in This Model](#relationship-types-in-this-model)
 - [Capacity Estimation & Scaling Calculations](#capacity-estimation--scaling-calculations)
 - [High-Level Design](#high-level-design)
   - [What Happens When You Press Play?](#what-happens-when-you-press-play)
@@ -94,6 +95,25 @@ A **Title** is the catalog entry a viewer can browse, save, or rate. A **Playabl
 | `MediaObject` | A stored playback file, such as a manifest or media segment, with its storage key and actual `size_bytes` | Each object belongs to one package. A segment also refers to a track in that package. A package-level manifest can omit the track reference. |
 
 > **Events record what happened. Watch history shows what was watched. Resume progress tells the player where to continue.**
+
+### Relationship Types in This Model
+
+**Cardinality** describes how many records can be linked at each end of a relationship.
+
+| Type | What it means | Example in this design |
+| --- | --- | --- |
+| **One-to-one (1:1)** | Each record can link to at most one record on the other side. | An episode can have at most one playable. Each playable refers to exactly one target, either a movie title or an episode. Each target can have at most one playable. |
+| **One-to-many (1:N)** | One parent can have several records linked to it. | An account can have multiple profiles. Each profile belongs to one account. |
+| **Many-to-one (N:1)** | Several records can share one parent. This reads the same relationship in reverse. | Many episodes can belong to the same season. Each episode belongs to one season. |
+| **Many-to-many (M:N)** | Records on either side can link to several on the other side. | A profile can save many titles, and a title can be saved by many profiles. `Watchlist` stores one row per profile–title pair. `Rating` models the same pattern for feedback. |
+
+Read the **one-to-many** links from the parent to the records it can have.
+
+- **Accounts and profiles.** An `Account` can have many `Profile` and `Subscription` records. A `Profile` can have many `Watchlist`, `Rating`, `PlaybackSession`, `WatchHistoryEntry`, and `ResumeProgress` records. Resume progress remains one record per profile and playable.
+- **Catalog.** A series `Title` can have many `Season` records, and a season can have many `Episode` records. A `Title` can have many `RightsWindow`, `Watchlist`, and `Rating` records.
+- **Playback and media.** A `Playable` can have many `MediaPackage` versions and be used by many playback sessions, history entries, and resume checkpoints across profiles. A `PlaybackSession` can produce many `ViewingEvent` records. A `MediaPackage` can have many tracks and stored media objects, and many playback sessions can pin that version. A `MediaTrack` can have many `MediaObject` records, such as its segments.
+
+**Optional** means zero is allowed. A profile can have **zero, one, or many** watchlist entries, and every entry belongs to **exactly one** profile. In the diagrams, a circle allows zero, a bar marks one, and a crow’s foot marks many. The dotted arrow from `ViewingEvent` to `WatchHistoryEntry` shows how watch history is built.
 
 ![Account and catalog ER diagram showing accounts, profiles, subscription history, catalog titles, seasons, episodes, playable items, territory rights, watchlists, and ratings.](assets/netflix/account-catalog.svg)
 
