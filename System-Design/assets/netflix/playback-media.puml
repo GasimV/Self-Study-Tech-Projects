@@ -1,0 +1,60 @@
+@startuml
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam nodesep 21
+skinparam ranksep 26
+hide circle
+hide empty members
+title Playback state and versioned media
+
+entity Profile #E5EEFF {
+  * profile_id [PK]
+}
+entity Playable #DFF5EC {
+  * playable_id [PK]
+}
+entity ResumeProgress #E5EEFF {
+  * profile_id, playable_id [PK]
+  --
+  epoch, sequence, position
+}
+entity PlaybackSession #E5EEFF {
+  * session_id [PK]
+  --
+  profile_id, playable_id
+  package_id, epoch, expires_at
+}
+entity ViewingEvent #F6EEDB {
+  * event_id [PK]
+  --
+  session_id [FK]
+  type, event_time, received_at
+}
+entity MediaPackage #DFF5EC {
+  * package_id [PK]
+  --
+  playable_id [FK], version
+  manifest reference, status
+}
+entity MediaTrack #DFF5EC {
+  * track_id [PK]
+  --
+  package_id [FK], kind
+  codec, language, bitrate
+}
+
+Profile ||-down-o{ ResumeProgress
+Playable ||-down-o{ ResumeProgress
+Profile ||-down-o{ PlaybackSession
+Playable ||-down-o{ MediaPackage
+MediaPackage ||-left-o{ PlaybackSession
+PlaybackSession ||-down-o{ ViewingEvent
+MediaPackage ||-down-o{ MediaTrack
+
+legend bottom
+  PK = primary key. FK = logical reference.
+  Progress stores one checkpoint per profile and playable.
+endlegend
+@enduml

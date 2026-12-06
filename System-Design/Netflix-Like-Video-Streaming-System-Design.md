@@ -1,0 +1,425 @@
+# Netflix-Like Video Streaming System Design
+
+## Table of Contents
+
+- [Functional Requirements](#functional-requirements)
+- [Non-Functional Requirements](#non-functional-requirements)
+- [Designing the Data Model](#designing-the-data-model)
+- [Scale Calculations](#scale-calculations)
+- [High-Level Design](#high-level-design)
+  - [What Happens When You Press Play?](#what-happens-when-you-press-play)
+  - [Technology Choices](#technology-choices)
+- [Low-Level Design](#low-level-design)
+  - [Video Service](#video-service)
+  - [User Service](#user-service)
+  - [Recommendation Service](#recommendation-service)
+  - [CDN](#cdn)
+  - [Supporting Services](#supporting-services)
+  - [Scaling, Failure Modes, and Recovery](#scaling-failure-modes-and-recovery)
+- [Summary and Design Recall](#summary-and-design-recall)
+- [Further Reading](#further-reading)
+
+## Functional Requirements
+
+Design a global subscription **video-on-demand (VOD)** service. A viewer chooses a movie or an episode that has already been processed for playback. Use **Harbor Lights** (`mov-101`, playable `pl-101`) and **Coastal Stories** (`ser-201`, first episode `ep-201-01`, playable `pl-201-01`) throughout the design. Profile `p-17` starts *Harbor Lights* on a TV and resumes it on a phone.
+
+| Area | What the service must do |
+| --- | --- |
+| **Accounts and subscriptions** | Register and sign in across supported devices. Manage sessions, plans, payments, renewals, and access to playback. |
+| **Profiles** | Support several profiles per account, including language, autoplay, viewing preferences, and parental controls. |
+| **Discover content** | Browse movie and series pages, genres, and personalized rows. Search by title, cast, director, and keywords. |
+| **Playback** | Play, pause, seek, change audio or subtitles, adapt video quality, and resume on another device. Support web, mobile, smart TVs, and consoles according to their capabilities. |
+| **Personalization** | Save titles, collect ratings or other feedback, show watch history, and recommend eligible titles for each profile. |
+| **Offline viewing** | Download selected titles to supported devices, play within license limits, and sync progress after reconnecting. |
+| **Publisher operations** | Ingest licensed masters, metadata, audio, and subtitles. Prepare playable versions, schedule releases by territory, and withdraw titles when rights expire. |
+| **Notifications** | Notify opted-in viewers about relevant releases or account changes. |
+
+Netflix documents account profiles and offline downloads as product features. The IDs, API contracts, storage choices, and capacities below are study assumptions. [Netflix profiles](https://help.netflix.com/en/node/10421) · [Netflix offline downloads](https://help.netflix.com/en/node/54816)
+
+## Non-Functional Requirements
+
+| Requirement | Illustrative target or design check |
+| --- | --- |
+| **Playback availability** | At least **99.95% of eligible attempts reach the first frame within 10 seconds over 30 days**. Count service failures and timeouts against the target. Track intentional cancellations, policy denials, and unsupported devices separately. |
+| **Startup latency** | **p95 within 2 seconds** from Play to first rendered frame among successful starts. Track failed and timed-out starts separately. |
+| **Playback quality** | **p95 rebuffer ratio at or below 1%** of measured sessions. Count unexpected stall time after startup divided by playing time plus those stalls. Track quality changes and report results by device, ISP, and region. |
+| **Progress freshness** | A committed online checkpoint is visible to another device within **5 seconds at p95** on the same profile. Offline progress appears after synchronization. |
+| **Scale and cost** | Handle peak stream concurrency, storage growth, and popular releases. Measure edge egress, origin egress, API demand, and encoding backlog separately. |
+| **Reliability and recovery** | Keep playback available through an edge or service-instance failure. Set recovery targets by data owner and verify restores. In this example, use a **30-minute RTO** and **5-minute RPO** for catalog metadata after regional loss. |
+| **Security and privacy** | Enforce account and profile permissions, content rights, and device capabilities. Protect media keys, limit viewing-data exposure, and audit entitlement changes. |
+
+**RTO** is the target time to restore service. **RPO** is the target limit on data lost, expressed as time. Recovery of a cached recommendation row and recovery of a billing record have different consequences. Keep separate SLOs for browse, playback, progress, and background publishing. [SLIs, SLOs, and SLAs](API-Design-Microservices-Security-and-Observability.md#slis-slos-and-slas)
+
+## Designing the Data Model
+
+Separate discovery from playback. A **Title** is the catalog entry for a movie or series. A **Playable** identifies a specific movie or episode that can be streamed. *Coastal Stories* belongs on a watchlist under `ser-201`. Progress on its first episode belongs to `pl-201-01`.
+
+![Account and catalog ER diagram showing accounts, profiles, subscription history, catalog titles, seasons, episodes, playable items, territory rights, watchlists, and ratings.](assets/netflix/account-catalog.svg)
+
+- An account owns multiple profiles and retains subscription history. The billing service enforces at most one current subscription for the account in this example.
+- A series owns seasons and episodes. A playable points to one movie title or one episode. Enforce exactly one of those references and uniqueness for each movie or episode. Watchlist and rating rows each use the pair `(profile_id, title_id)`.
+- A rights window defines the territory, plan, and effective interval for a title. Playback resolves a playable to its title and checks those rights before starting a session.
+
+![Playback and media ER diagram showing sessions, resume progress, viewing events, and versioned media packages with audio, video, and text tracks.](assets/netflix/playback-media.svg)
+
+- A **media package** is a versioned collection of manifests and tracks. Video renditions specify codec, resolution, and bitrate. Audio and text tracks carry language and role metadata. Manifests reference immutable media objects.
+- A **playback session** records the profile, playable, package version, and a session epoch used for ordering progress. **Progress** holds the latest accepted resume checkpoint for a profile and playable. **Viewing events** preserve individual observations with an event ID and timestamps.
+
+Each diagram presents a logical relationship. Services own their writes. References such as a catalog title ID in the profile service can cross storage boundaries through APIs or events.
+
+PlantUML sources for the [account/catalog ERD](assets/netflix/account-catalog.puml) and [playback/media ERD](assets/netflix/playback-media.puml) are available beside their previews.
+
+| Owner | Example storage | Access and consistency |
+| --- | --- | --- |
+| Identity and billing | Identity provider plus PostgreSQL | Account stores the provider subject. Protect credentials in the identity system. Use transactions for subscription state and unique payment-provider event IDs. |
+| Catalog and rights | PostgreSQL plus Elasticsearch projection | Store authoritative titles and rights in the catalog. Rebuild the search index from source events. Check current rights before playback. |
+| Profile and viewing | PostgreSQL for profiles, watchlists, and ratings. Cassandra-style partitioned tables for high-volume progress and history | Read by profile and playable. Keep one ordered progress record per pair. Bucket append-only histories to limit partition growth. |
+| Media | Object storage for masters, packages, images, and subtitles | Keep large objects outside the entity tables. Store object references and versions in metadata. Plan durable copies and restore tests. |
+| Recommendations and metadata cache | Redis plus service-owned source data | Key by profile or catalog scope and applicable versions. Recheck eligibility before returning cached recommendations. |
+| Events and analytics | Kafka and a warehouse or lake | Stream events for projections and analytics. Retain enough history for replay under the data policy. |
+
+See [Object Storage and Amazon S3](Databases-and-Storage.md#object-storage-and-amazon-s3), [Partitioning and Sharding](Databases-and-Storage.md#partitioning-and-sharding), and [Cache Layers](Distributed-Cache.md#cache-layers-browser-cdn-and-application).
+
+## Scale Calculations
+
+Use decimal units. A gigabyte is **10⁹ bytes** and one byte is **8 bits**. The study baseline assumes **50M accounts**, **10M daily active viewers**, **3 sessions/viewer/day**, **1.5 hours and 3 GB transferred per session on average**, and **3M concurrent streams at peak**. A session can end early in production. Measure its real duration and delivered bitrate distribution when sizing a deployment.
+
+| Quantity | Calculation and result |
+| --- | --- |
+| **Video inventory** | **10,000 movies + 5,000 series × 30 episodes = 160,000 playables**. At 3 GB each, one representation totals **480 TB**. Add masters, the measured sum of the encoding ladder, audio, backups, and regional or edge copies separately. |
+| **Account and catalog metadata** | At 1 KB/account, **50 GB**. Five profiles/account at 1 KB/profile would use **250 GB**. At 10 KB/playable, catalog metadata is **1.6 GB**. A 1 MB/profile history budget would reach **250 TB** under the five-profile assumption. Set retention and account for indexes and replicas. |
+| **Daily viewing** | **10M × 3 = 30M sessions/day** and **45M viewer-hours/day**. Dividing by 24 hours gives **1.875M average concurrent streams**. |
+| **Delivery** | **30M × 3 GB = 90 PB/day**. One session averages **3 GB × 8 ÷ 5,400 s ≈ 4.44 Mb/s**. At **3M** concurrent streams, that is **13.33 Tb/s** aggregate peak across edges. Budget CDN fills and origin egress separately. |
+| **Playback starts and segments** | **30M ÷ 86,400 ≈ 347 starts/s on average**. At peak, **3M ÷ 4 s = 750,000 video segment requests/s** with four-second segments. Audio, retries, manifests, and downloads add traffic. |
+| **Encoding** | **100 new playables/day × 1.5 source hours × 5 renditions = 750 worker-hours/day** if each rendition encodes at real-time speed on one worker. Job duration, codec, hardware, and release deadlines determine actual worker capacity. |
+| **Recommendations** | **10M × 10 = 100M requests/day**, or about **1,157 requests/s** on average. At **100 ms** each, that totals about **2,778 request-hours/day** of elapsed work. Measure cache hits, batch work, and model-server saturation to size compute. |
+
+**Units check.** The inventory calculation is **480,000 GB**, or **480 TB**. A peak of 1M viewers would be below this baseline’s daily average. With a separate workload of 500 PB/day, conversion from bytes to bits gives about **46.3 Tb/s average**. To derive a server count, use **measured peak concurrency**, per-instance capacity at the latency target, workload mix, and headroom for failures. Keep each estimate tied to its own assumptions.
+
+## High-Level Design
+
+![Three paths for a video-on-demand service. The app uses the cloud control plane for accounts, catalog, and playback coordination. The player fetches media directly from the CDN. Background jobs package media for distribution and process events for analytics and recommendations.](assets/netflix/service-architecture.svg)
+
+> **The application coordinates playback. The CDN delivers media to the player.** Encoding and audience analytics run on background paths.
+
+- **Application control plane.** Clients reach a regional load balancer and API gateway. Application services handle identity, profiles, catalog and search, billing, recommendations, and playback coordination. Their databases, caches, and event streams support these APIs.
+- **Media delivery data plane.** The player uses manifest information to request media directly from a selected CDN edge. License acquisition has its own application endpoint. Link and license validity are checked independently of how the bytes are delivered.
+- **Background processing.** Publisher jobs prepare media in object storage and publish approved packages for distribution. Client and service events feed progress, analytics, search projections, notifications, and personalization asynchronously.
+
+**Netflix in practice.** Netflix publicly describes application services on AWS and Open Connect delivery of video to members. Open Connect Appliances (OCAs) are deployed inside eligible ISP networks and at interconnection sites. The study architecture illustrates those responsibilities. [Netflix cloud migration](https://about.netflix.com/en/news/completing-the-netflix-cloud-migration) · [Open Connect](https://openconnect.netflix.com/en/)
+
+### What Happens When You Press Play?
+
+1. The TV sends a playback request for `pl-101` from profile `p-17`.
+2. The application validates the session, profile, subscription, territory, title rights, and supported media capabilities.
+3. Playback coordination selects a published package and eligible delivery endpoints. The player receives a session ID and manifest access. For protected content, it obtains a compatible license.
+4. The player requests the first segments from the CDN and renders the first frame. Subsequent segments come from the edge as the player monitors buffer and throughput.
+5. The player reports progress and playback quality separately. Later the phone reads the accepted checkpoint and starts its own authorized playback session.
+
+The [Video Service](#video-service) sequence expands steps 2–4 to show the manifest request, license exchange, and first media segments.
+
+The [Video Service](#video-service) sequence expands steps 2–4 to show the manifest request, license exchange, and first media segments.
+
+The [Video Service](#video-service) sequence expands steps 2–4 to show the manifest request, license exchange, and first media segments.
+
+### Technology Choices
+
+| Requirement | Reference design choice | Why it fits |
+| --- | --- | --- |
+| Device coverage | Web app such as React, mobile apps in Kotlin or Swift, TV and console clients with platform players | Use the platform’s decoding, DRM, and download capabilities. |
+| Application APIs | REST over HTTPS, load balancer and gateway, services such as Java/Spring Boot | Make ownership, idempotency, and endpoint behavior explicit. |
+| Online state, discovery, and hot reads | PostgreSQL, Cassandra-style progress/history, Elasticsearch search, and Redis caches | Choose each from its consistency, lookup, and write needs. |
+| Media and delivery | Object storage such as S3, HLS or MPEG-DASH manifests, a managed CDN or dedicated delivery network | Store durable objects once per version and serve repeat reads at the edge. |
+| Background jobs and integration | A work queue for encoding tasks. Kafka for retained viewing and catalog events | Workers share encoding jobs. Consumers can independently read the event log. |
+| Deployment and visibility | Containers and Kubernetes in a cloud deployment, Prometheus and Grafana, distributed traces | Scale API requests, encoding jobs, and model serving independently and check user-visible symptoms. |
+| Device notifications | APNs or FCM behind a notification service | Use platform delivery channels and enforce viewer opt-in. |
+
+Published examples from Netflix include EVCache for application caching, Cassandra and DynamoDB behind its key-value abstraction, Titus for containers, Cosmos and Stratum for media processing, and Metaflow in its ML tooling. These examples describe particular systems or points in time. The table above supplies the choices used in this design. [EVCache](https://netflixtechblog.com/announcing-evcache-distributed-in-memory-datastore-for-cloud-c26a698c27f7) · [Netflix key-value data layer](https://netflixtechblog.com/introducing-netflixs-key-value-data-abstraction-layer-1ea8a0a11b30) · [Titus](https://netflixtechblog.com/single-tenant-titus-vm-level-isolation-on-a-multi-tenant-container-platform-6d8b1909d163) · [Stratum](https://netflixtechblog.com/netflix-stratum-media-processing-automated-container-right-sizing-ddf9aa68a801) · [Metaflow](https://netflixtechblog.com/open-sourcing-metaflow-a-human-centric-framework-for-data-science-fa72e04a5d9)
+
+Netflix has also published examples of Zuul for its cloud gateway and Kafka in its Keystone event pipeline. Open Connect lists FreeBSD and NGINX as appliance software. These examples show where the gateway, event pipeline, and media server sit. [Zuul 2](https://netflixtechblog.com/open-sourcing-zuul-2-82ea476cb2b3) · [Keystone](https://netflixtechblog.com/keystone-real-time-stream-processing-platform-a3ee651812a) · [Open Connect Appliances](https://openconnect.netflix.com/en/appliances/)
+
+## Low-Level Design
+
+### Video Service
+
+The **asset API** manages publisher uploads and job status. **Encoding orchestration** schedules workers, verifies outputs, and coordinates publication. The **playback API** resolves rights and package versions for viewers. The **license service** issues licenses for supported devices. Use a metadata cache for catalog lookups and the CDN for media.
+
+| API | Contract |
+| --- | --- |
+| `POST /v1/assets` | An authorized publisher supplies the playable ID, expected format, size, and checksum. Return `201 Created` with an asset ID and scoped, expiring multipart upload authorization. |
+| `POST /v1/assets/{assetId}/complete` | Verify the uploaded object version and checksum. Commit the processing state and an encoding outbox entry together. After that commit, return `202 Accepted` and a status URL. Repeat completions for the same verified object return the same job. |
+| `GET /v1/assets/{assetId}` | Return the publisher-visible job state and a safe error reason when applicable. |
+| `POST /v1/playback-sessions` | Accept `profileId`, `playableId`, and a device capability descriptor. Return a session ID, manifest access, expiration, and license endpoint for protected content. Respond with a policy denial or a temporary service error as appropriate. |
+| `POST /v1/playback-sessions/{sessionId}/license` | Accept the device’s DRM challenge and issue a license after checking session, rights, and device policy. When a license expires, renew it only within the applicable policy. |
+
+**Upload, encode, and publish.** Maintain states **awaiting upload → queued → processing → ready → published**, with **failed** and **withdrawn** states. Use the asset and source version plus the recipe version to identify an encoding job. Each subtask writes to a versioned staging location. Retry transient failures with backoff. Keep failed jobs inspectable and redrive only after resolving the cause. Promote the package after verifying required tracks, manifests, media objects, and QA results. Keep a previous approved version for a compatible rollback. Schedule viewer visibility through rights and release metadata.
+
+```mermaid
+sequenceDiagram
+    participant P as Publisher
+    participant A as Asset API
+    participant O as Object storage
+    participant J as Job and outbox
+    participant W as Encoding workers
+    P->>A: Create asset for pl-101
+    A-->>P: Asset ID and upload authorization
+    P->>O: Upload master with resumable parts
+    P->>A: Confirm object version and checksum
+    A->>O: Verify completed object
+    A->>J: Commit queued job and outbox entry
+    A-->>P: 202 with asset status URL
+    J-->>W: Deliver encoding work
+    W->>O: Read master
+    O-->>W: Master object
+    W->>W: Encode, package, and encrypt
+    W->>O: Write staged outputs
+    W->>W: Validate tracks, manifests, and media
+    alt All required outputs pass validation
+        W->>J: Mark ready, then promote when approved
+    else A required output fails
+        W->>J: Record failure and retain published version
+    end
+```
+
+The **codec** compresses video or audio, such as AVC/H.264, HEVC, or AV1. The **container** organizes tracks and media data, such as fragmented MP4. A **rendition** is an encoded representation with particular settings. **Packaging** builds media segments and the HLS playlists or MPEG-DASH manifests that describe how the player can fetch them. Align segment boundaries at suitable decoding points for switching. Keep audio, subtitles, captions, and accessibility tracks synchronized. Encode once ahead of playback and publish only combinations supported by the intended devices.
+
+**Netflix in practice.** Netflix describes its Cosmos-based video encoding service, per-title encode optimization, perceptual quality measurement through VMAF, and AV1 streaming to supported devices. In this design, compare bitrate and quality per title on representative devices before approving a new encoding ladder. [Netflix video encoding](https://netflixtechblog.com/the-making-of-ves-the-cosmos-microservice-for-netflix-video-encoding-946b9b3cd300) · [Per-title encoding](https://netflixtechblog.com/per-title-encode-optimization-7e99442b62a2) · [VMAF](https://github.com/Netflix/vmaf) · [Netflix AV1 rollout](https://netflixtechblog.com/av1-now-powering-30-of-netflix-streaming-02f592242d80)
+
+**Start playback.** A request such as `{"profileId":"p-17","playableId":"pl-101","deviceClass":"tv"}` uses the authenticated client’s registered capabilities. An example success returns `sessionId: ps-481-tv`, `packageVersion: 7`, a short-lived `manifestUrl` on an illustrative media domain, and a `licenseUrl`. The manifest lists permitted tracks and renditions. Let the player choose initial and subsequent quality. On seek, it requests the appropriate media range and resumes decoding from a suitable point.
+
+```mermaid
+sequenceDiagram
+    participant P as Player
+    participant A as Playback API
+    participant C as Catalog and rights
+    participant L as License service
+    participant E as Selected CDN edge
+    P->>A: Start p-17 / pl-101
+    A->>C: Check entitlement, window, and compatible package
+    alt Eligible
+        C-->>A: Approved package version 7
+        A-->>P: ps-481-tv and manifest access
+        P->>E: Fetch manifest and media information
+        opt Encrypted media
+            P->>L: Send DRM challenge and session proof
+            L-->>P: License under current policy
+        end
+        P->>E: Fetch initial media segments
+        E-->>P: Media bytes
+        P->>P: Render first frame and adapt quality
+    else Denied or unable to verify
+        A-->>P: Policy denial or temporary error
+    end
+```
+
+Short-lived media access authorizes delivery. DRM controls playback of the encrypted content on the device. Keep signing keys and content keys in authorized systems. Issue device-compatible licenses such as Widevine, PlayReady, or FairPlay where the chosen platform supports them. Respect license expiration and entitlement checks on renewal. [Apple HLS](https://developer.apple.com/streaming/) · [DASH Industry Forum](https://dashif.org/) · [W3C Encrypted Media Extensions](https://www.w3.org/TR/encrypted-media/)
+
+![Playback class diagram showing a coordinator using an entitlement checker, package selector, session repository, and delivery selector, with adaptive bitrate selection kept in the player.](assets/netflix/playback-classes.svg)
+
+Use a **strategy** interface to change delivery selection or ranking without rewriting the coordinator. Use a **factory** where clients need a platform-specific player adapter behind a common contract. Keep each coordinator focused on one job, use small interfaces, and inject dependencies for tests. Require adapters to honor the same capability and error contract so they can substitute for each other safely. Reuse dependency-managed connection pools. Use published events when changes must reach independent observers. [PlantUML source](assets/netflix/playback-classes.puml)
+
+### User Service
+
+| API | Contract |
+| --- | --- |
+| `POST /v1/auth/register`, `POST /v1/auth/login`, `POST /v1/auth/logout` | Delegate credentials and session lifecycle to the identity layer. Rate-limit and audit authentication. Expire or revoke sessions according to policy. |
+| `GET /v1/me`, `PATCH /v1/me` | Read or update the signed-in account’s allowed settings. Verify changes to sensitive contact details through the identity layer. |
+| `GET /v1/profiles`, `POST /v1/profiles`, `PATCH /v1/profiles/{profileId}`, `DELETE /v1/profiles/{profileId}` | List and manage profiles for the verified account. Enforce ownership, plan limits, and parental-control permissions. Invalidate affected profile caches after committed changes. |
+| `GET /v1/profiles/{profileId}/watchlist`, `PUT` or `DELETE /v1/profiles/{profileId}/watchlist/{titleId}` | Read or change the profile’s saved titles. Retrying a save or removal preserves the requested state. |
+| `PUT /v1/profiles/{profileId}/ratings/{titleId}`, `GET /v1/profiles/{profileId}/history` | Record or replace a rating and page through viewing history. |
+| `GET` or `PUT /v1/profiles/{profileId}/progress/{playableId}` | Read the accepted checkpoint or submit a session ID, sequence, position, and event ID. Acknowledge a committed update or return the existing result for a duplicate. |
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant G as Gateway
+    participant I as Identity service
+    participant P as Profile service
+    participant D as Profile storage
+    C->>G: Sign in
+    G->>I: Verify credentials
+    alt Identity verified
+        I-->>G: Session credentials
+        G-->>C: Sign-in success
+        C->>G: List or update profiles
+        G->>I: Validate session
+        I-->>G: Verified account identity
+        G->>P: Forward verified account identity
+        P->>P: Check ownership and allowed operation
+        alt List profiles
+            P->>P: Check account-scoped cache
+            opt Cache miss
+                P->>D: Read profiles
+                D-->>P: Profiles
+                P->>P: Cache scoped result
+            end
+        else Create or change profile
+            P->>D: Commit allowed profile change
+            D-->>P: Saved profile
+            P->>P: Invalidate affected cache after commit
+        end
+        P-->>G: Profiles or updated settings
+        G-->>C: Operation result
+    else Verification fails
+        G-->>C: Sign-in failure
+    end
+```
+
+Resume by **session epoch, then client sequence** for the same profile and playable. The progress service assigns a monotonically increasing epoch when a playback session starts. The authoritative writer compares and updates the checkpoint atomically. With `ps-481-tv` at epoch 12, sequence 7 can record 12:00 and sequence 8 can record a deliberate seek back to 10:30. When the phone starts epoch 13 and commits its first checkpoint, a late sequence 9 from epoch 12 cannot replace it. Keep delayed events in history when policy allows. Use a home write region or equivalent fencing for failover so two writers cannot assign competing epochs.
+
+**Offline viewing.** Authorize eligible downloads and check device and title limits. Store encrypted media and a device-bound offline license. Playback during disconnection is bounded by the license’s validity. Reconnect for renewal or removal when required. Synchronize history and submit progress using the same ordering rules. Old offline events can arrive after online viewing has moved on. [Netflix offline downloads](https://help.netflix.com/en/node/54816) · [Identity and Access Management](Identity-and-Access-Management.md)
+
+### Recommendation Service
+
+| API | Contract |
+| --- | --- |
+| `GET /v1/profiles/{profileId}/recommendations` | Return personalized rows with catalog title IDs and presentation metadata. Accept a bounded page size and apply the current territory, parental, and device rules. |
+| `POST /v1/playback-events` | Accept a bounded batch with event IDs, session references, types, and occurrence timestamps. Validate ownership and schema, then acknowledge after durable acceptance. Process accepted events asynchronously. |
+
+**Find candidates → rank → assemble rows.** Start with editorial, recent, and popular eligible content. Add collaborative or embedding retrieval to build a candidate set, then rank it using viewing context and preferences. Build rows that balance relevance and diversity. Cold-start profiles can use language, current region, or chosen preferences. Cold-start titles can use metadata and content features. Filter for current rights and profile restrictions after ranking, including on cache hits.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant R as Recommendation API
+    participant K as Row cache
+    participant M as Warm model service
+    participant E as Eligibility
+    C->>R: Get recommendations for p-17
+    R->>K: Look up scoped rows and versions
+    alt Fresh cache entry
+        K-->>R: Cached candidates
+    else Cache miss or expired entry
+        R->>M: Retrieve candidates and rank
+        M-->>R: Ranked candidates or timeout
+        opt Ranking unavailable
+            R->>R: Choose regional popular candidates
+        end
+    end
+    R->>E: Check current rights and profile restrictions
+    E-->>R: Eligible titles
+    R-->>C: Personalized or fallback rows
+```
+
+Separate **durable resume updates** from **telemetry events**. Progress belongs to the viewing service and should survive player reconnects. Impressions, plays, completions, skips, and quality signals can enter a retained event stream and feed independent consumers. Record model and experiment versions on impressions to evaluate what was shown. Deduplicate event effects by event ID and respect event time and retention when building features.
+
+```mermaid
+flowchart TD
+    P["Player for p-17"] -->|"Update position with session epoch and sequence"| V["Viewing service"]
+    V --> G{"Newer than stored checkpoint?"}
+    G -->|"Yes"| D["Commit resume position"]
+    G -->|"No"| N["Keep current position"]
+    P -->|"Send viewing and quality events"| A["Event intake"]
+    A --> S["Durable event log"]
+    S --> F["Deduplicate and update features"]
+    S --> Q["Quality and analytics consumers"]
+```
+
+```mermaid
+flowchart TD
+    H["Historical impressions and mature outcomes"] --> F["Build versioned datasets and features"]
+    F --> T["Train retrieval or ranking candidate"]
+    T --> E["Time-based offline evaluation"]
+    E --> G{"Meets quality and safety checks?"}
+    G -->|"No"| T
+    G -->|"Yes"| R["Register candidate and compatible artifacts"]
+    R --> C["Canary and controlled experiment"]
+    C -->|"Guardrails pass"| W["Promote and warm model version"]
+    C -->|"Guardrail fails"| B["Keep or restore approved release"]
+    W --> H
+```
+
+Use offline recall and ranking metrics, then evaluate online engagement and quality guardrails such as diversity, latency, and title availability. Control access to viewing data and delete or expire derived records under the same policy as the source. Version features, models, indexes, and caches together. Watch for presentation bias and changing traffic before treating a click or play as evidence of preference. See [AI product recommendations](AI-Systems-Design.md#worked-design-for-product-recommendations) and [ML Systems Design](ML-Systems-Design.md).
+
+**Netflix in practice.** Netflix describes a personalization foundation model that supports downstream applications. Its GenRec report describes an LLM-native recommendation approach and an A/B test on batch-computed recommendation surfaces. The study service can begin with conventional retrieval and ranking and evaluate more complex models when the task warrants them. [Netflix personalization foundation model](https://netflixtechblog.com/foundation-model-for-personalized-recommendation-1a0bd8e02d39) · [Netflix GenRec](https://netflixtechblog.com/genrec-towards-llm-native-recommendation-at-netflix-f20be6f643e3) · [Measuring personalized recommendations](https://netflixtechblog.com/measuring-the-impact-of-personalized-recommendations-4c26be3a4d96)
+
+### CDN
+
+![Open Connect delivery view. The application authorizes playback, steering considers ISP network routes and edge eligibility, and the device fetches media from an embedded appliance or via a peered site. Scheduled fill is a separate path from viewer delivery.](assets/netflix/open-connect-delivery.svg)
+
+**Generic CDN.** Versioned media objects can be cached by package, track, and segment. Validate viewer access before a shared-cache lookup, and use a media key that identifies the actual bytes. On a pull-through miss, fetch through an origin shield where available, coalesce requests for the same bytes, and bound origin traffic. Catalog and manifest caching have their own freshness rules. Personalized manifests and session data require appropriate private or scoped caching.
+
+**Netflix Open Connect.** Netflix documents **push fill**, with embedded appliances primarily filling during their off-peak window. Peering provides delivery and resilience, including when embedded appliances are unavailable or unsuitable. Netflix describes steering with ISP BGP advertisements and its Open Connect control plane. Content placement and network eligibility both matter. [Open Connect fill patterns](https://openconnect.zendesk.com/hc/en-us/articles/360035618071-Fill-patterns) · [Open Connect network configuration](https://openconnect.zendesk.com/hc/en-us/articles/360035533071-Network-configuration) · [Netflix cache-miss analysis](https://netflixtechblog.com/driving-content-delivery-efficiency-through-classifying-cache-misses-ffcf08026b6c)
+
+```mermaid
+sequenceDiagram
+    participant V as Media publishing
+    participant S as Distribution scheduler
+    participant F as Approved fill source
+    participant E as Open Connect appliance
+    V-->>S: Approved package available
+    S-->>E: Schedule package in fill plan
+    Note over E: Fill primarily during off-peak window
+    E->>F: Request planned content
+    F-->>E: Transfer media files
+    E->>E: Store and report available content
+```
+
+```mermaid
+flowchart TD
+    P["Player has authorized manifest"] --> E{"Eligible delivery endpoint?"}
+    E -->|"Yes"| R["Request versioned media bytes"]
+    E -->|"Unavailable or unreachable"| B["Select alternate eligible edge or peered site"]
+    B --> R
+    R --> C{"Requested bytes available?"}
+    C -->|"Hit"| V["Deliver media directly to player"]
+    C -->|"Generic pull CDN miss"| O["Fetch via origin shield and cache"]
+    O --> V
+    C -->|"Open Connect object unavailable"| B
+```
+
+The retry loop is bounded. Refresh steering information or switch to another eligible delivery endpoint within the playback budget. If there is no viable path, surface a playback error and record the reason. For version withdrawal, enforce rights on the authorization path and invalidate relevant manifests and caches. Short-lived access and licenses bound previously issued access.
+
+![Adaptive bitrate example. A slow connection leads the player to request a 1.5 megabit-per-second rendition. With a faster connection and a healthy buffer, it can request a higher rendition at a later segment boundary.](assets/netflix/adaptive-bitrate.svg)
+
+**Adaptive bitrate (ABR)** is the player choosing a representation for the next segment. With four-second segments, renditions at **1.5, 3, and 6 Mb/s** average around **0.75, 1.50, and 3.00 MB** per segment. At **2 Mb/s** measured throughput, a 1.5 Mb/s segment takes about **3 s** to download. A 6 Mb/s segment takes about **12 s**, putting a short buffer at risk. At **8 Mb/s**, a 6 Mb/s segment takes about **3 s**, so a supported device with a healthy buffer can consider switching up. These estimates use idealized throughput. The player also accounts for round trips, variable segment sizes, and safety margin before increasing quality. [HLS specification](https://www.rfc-editor.org/rfc/rfc8216.html) · [CDNs and Origin Traffic](Distributed-Systems-Building-Blocks.md#cdns-and-origin-traffic)
+
+### Supporting Services
+
+| Service | Interface and workflow | Failure behavior |
+| --- | --- | --- |
+| **Catalog and search** | `GET /v1/catalog/{titleId}` and `GET /v1/search?q=...`. Apply region and profile filters. Update indexed titles from versioned catalog events, including withdrawals. Start with lexical search for names and identifiers. Evaluate semantic search when it improves discovery on judged queries. | Search can use a recently verified projection. Playback checks authoritative rights independently. Recover missing index updates through replay or rebuild. |
+| **Billing and entitlement** | `GET /v1/subscription` plus a verified payment-provider webhook. Deduplicate by provider event ID, track processing state, and reconcile against provider records if the event sequence is unclear. Update subscription and outbox in one transaction. | Handle delayed or duplicate callbacks without charging twice or restoring expired rights from an older event. Pause new playback grants if the required entitlement cannot be verified. |
+| **Analytics and reporting** | Stream client quality events and service events to governed storage. Aggregate play-start failures, regional throughput, rebuffering, and business outcomes. | Keep analytics off the playback path. Track consumer lag and replay within retention. Protect profile identifiers and avoid exporting media or secrets in traces. |
+| **Notifications** | Send approved release and account events through a consent-aware worker to APNs, FCM, or email. Use an event and channel idempotency key. | Retry transient failures within a deadline. Expire notifications whose information is no longer current. |
+
+See [Distributed Messaging and Event-Driven Architecture](Distributed-Messaging-and-Event-Driven-Architecture.md) for the outbox, work queues, and retained event streams. See [REST and HTTP Semantics](API-Design-Microservices-Security-and-Observability.md#rest-and-http-semantics) for API contracts.
+
+### Scaling, Failure Modes, and Recovery
+
+| Scenario | Signal | Design response |
+| --- | --- | --- |
+| Popular season release | Edge egress saturation, rising fill backlog, regional startup failures | Preposition versions by likely demand. Reserve capacity, spread eligible delivery load, and limit fallback traffic to origin. Prefer measured regional demand forecasts over global popularity counts. |
+| Edge or regional service loss | Abrupt failures grouped by ISP, region, or service | Pick an eligible alternate edge within the player retry budget. Shift API traffic with health and headroom checks. Fence writers before changing the home region for state. |
+| Catalog cache is cold | Cache hit rate falls and database wait rises | Coalesce misses, warm hot entries, and shed optional homepage requests first. Retain current entitlement checks for playback. |
+| Hot viewing partition | Write latency and queue age rise for a key or shard | Partition progress by profile and playable. Bucket history, limit redundant client updates, and monitor skew. |
+| Partial encoding job or queue delay | Oldest queued job rises before a release, or a required rendition fails QA | Isolate worker pools by workload, retry the failed subtask, and leave the currently published package intact. Verify release readiness before announcing availability. |
+| Recommendation timeout or stale features | Fallback use, feature age, and recommendation latency rise | Use eligible regional rows and fix the affected feature or deployment. Verify playback availability independently. |
+| License expiry or entitlement change | License errors and playback denials increase | Reauthorize before renewal. Give the viewer a clear reason when the title is unavailable under current policy. |
+| Playback events lag or arrive out of order | Consumer lag, duplicate rate, and progress age rise | Replay retained events and deduplicate side effects. Keep progress ordering local to its authoritative write, then validate catch-up by profile and playable. |
+
+Use independent capacity controls for CDN egress, application APIs, model servers, and encoding workers. Route by availability and load, and promote a replica only when its service is ready. Exercise failover, backups, restores, and priority shedding before a major release. Monitor both server telemetry and player quality, with alerts tied to startup, rebuffering, and errors. [Netflix prioritized load shedding](https://netflixtechblog.com/enhancing-netflix-reliability-with-service-level-prioritized-load-shedding-e735e6ce8f7d) · [SLIs, SLOs, and SLAs](API-Design-Microservices-Security-and-Observability.md#slis-slos-and-slas)
+
+Netflix’s published chaos engineering examples test how systems respond to instance and regional loss. In this design, a controlled exercise could take one delivery edge out of rotation and verify that eligible players switch within their startup budget. Define the expected outcome and when to stop the exercise before injecting a failure. [Netflix chaos engineering](https://netflixtechblog.com/chaos-engineering-upgraded-878d341f15fa)
+
+## Summary and Design Recall
+
+*Harbor Lights* starts with a licensed source upload. A background pipeline builds and validates a playable package before publication. An eligible TV session receives manifest access and a license. The player obtains media from an edge and adapts quality as conditions change. The phone later reads the profile’s accepted checkpoint. Viewing events can improve the next recommendations while the playback path keeps serving.
+
+> **Recall:** Authorize in the application, deliver from the edge, adapt in the player, and process new content and feedback in the background.
+
+1. Start with viewer and publisher requirements. Define what counts as a successful start.
+2. Separate titles from playables and resume state from event history.
+3. Calculate storage, playback starts, segment requests, and delivery bandwidth separately.
+4. Trace both the control and media paths. Show where DRM, ABR, and cache checks occur.
+5. Explain what happens when encoding fails, a title becomes ineligible, an edge is lost, or a profile resumes on another device.
+
+## Further Reading
+
+- [System Design Guide for Software Professionals](https://www.oreilly.com/library/view/system-design-guide/9781805124993/), chapter *Designing a Service Like Netflix*
+- [GeeksforGeeks, System Design Netflix](https://www.geeksforgeeks.org/system-design/system-design-netflix-a-complete-architecture/)
+- [Netflix Open Connect](https://openconnect.netflix.com/en/) and [Partner Deployment Guide](https://openconnect.netflix.com/en/deploymentGuide)
+- [Netflix, Rebuilding the Video Processing Pipeline](https://netflixtechblog.com/rebuilding-netflix-video-processing-pipeline-with-microservices-4e5e6310e359)
+- [Netflix, Supporting Diverse ML Systems](https://netflixtechblog.com/supporting-diverse-ml-systems-at-netflix-2d2e6b6d205d)
+- [Netflix, Foundation Model for Personalized Recommendation](https://netflixtechblog.com/foundation-model-for-personalized-recommendation-1a0bd8e02d39)
+- [Netflix, Service-Level Prioritized Load Shedding](https://netflixtechblog.com/enhancing-netflix-reliability-with-service-level-prioritized-load-shedding-e735e6ce8f7d)

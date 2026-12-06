@@ -1,0 +1,85 @@
+@startuml
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam nodesep 21
+skinparam ranksep 26
+hide circle
+hide empty members
+title Accounts, profiles, and the catalog
+
+entity Account #E5EEFF {
+  * account_id [PK]
+  --
+  identity_subject
+}
+entity Subscription #E5EEFF {
+  * subscription_id [PK]
+  --
+  account_id [FK]
+  plan, status, valid interval
+}
+entity Profile #E5EEFF {
+  * profile_id [PK]
+  --
+  account_id [FK]
+  language, parental settings
+}
+entity Watchlist #F6EEDB {
+  * profile_id, title_id [PK]
+  --
+  added_at
+}
+entity Rating #F6EEDB {
+  * profile_id, title_id [PK]
+  --
+  feedback, updated_at
+}
+entity Title #DFF5EC {
+  * title_id [PK]
+  --
+  kind, name, genre, artwork
+}
+entity RightsWindow #DFF5EC {
+  * rights_id [PK]
+  --
+  title_id [FK]
+  territory, plan, valid interval
+}
+entity Season #DFF5EC {
+  * season_id [PK]
+  --
+  series_title_id [FK]
+  season_number
+}
+entity Episode #DFF5EC {
+  * episode_id [PK]
+  --
+  season_id [FK]
+  episode_number
+}
+entity Playable #DFF5EC {
+  * playable_id [PK]
+  --
+  movie_title_id [FK] or
+  episode_id [FK]
+}
+
+Account ||-down-o{ Subscription
+Account ||-down-o{ Profile
+Profile ||-down-o{ Watchlist
+Profile ||-down-o{ Rating
+Watchlist }o-down-|| Title
+Rating }o-down-|| Title
+Title ||-down-o{ RightsWindow
+Title ||-down-o{ Season : series
+Season ||-down-o{ Episode
+Title |o-down-o| Playable : movie
+Episode |o-down-o| Playable
+
+legend bottom
+  PK = primary key. FK = logical reference.
+  Each playable references exactly one movie or one episode.
+endlegend
+@enduml

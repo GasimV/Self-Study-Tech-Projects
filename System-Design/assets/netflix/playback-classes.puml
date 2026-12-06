@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam nodesep 21
+skinparam ranksep 26
+hide circle
+hide empty members
+title Playback responsibilities
+
+class Player #DFF5EC {
+  startPlayback()
+  requestNextSegment()
+}
+interface BitratePolicy #DFF5EC {
+  chooseRendition()
+}
+class PlaybackCoordinator #E5EEFF {
+  startSession()
+}
+interface EntitlementChecker #E5EEFF {
+  checkAccess()
+}
+interface PackageSelector #E5EEFF {
+  selectPackage()
+}
+interface SessionRepository #E5EEFF {
+  saveSession()
+}
+interface DeliverySelector #E5EEFF {
+  selectEndpoints()
+}
+
+Player *-right- BitratePolicy
+Player ..> PlaybackCoordinator : calls API
+PlaybackCoordinator ..> EntitlementChecker
+PlaybackCoordinator ..> PackageSelector
+PlaybackCoordinator ..> DeliverySelector
+PlaybackCoordinator ..> SessionRepository
+@enduml

@@ -32,6 +32,10 @@ This repository documents my self-study journey in system design. It contains no
 - [Agentic Systems Design](Agentic-Systems-Design.md)
 - [Distributed Intelligence and Robotics System Design](Distributed-Intelligence-and-Robotics-System-Design.md)
 
+### Worked System Designs
+
+- [Netflix-Like Video Streaming System Design](Netflix-Like-Video-Streaming-System-Design.md)
+
 ## Runnable Examples
 
 Each C++17 example links to its own guide with build and run instructions.

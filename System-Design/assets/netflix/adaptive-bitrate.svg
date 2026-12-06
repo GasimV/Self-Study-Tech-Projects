@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="358" viewBox="0 0 860 358" role="img" aria-labelledby="title desc">
+<title id="title">Adaptive bitrate at segment boundaries</title>
+<desc id="desc">For a four-second segment, the 1.5 Mbps rendition is 0.75 MB, the 3 Mbps rendition is 1.5 MB, and the 6 Mbps rendition is 3 MB. At 2 Mbps, low takes three seconds and high takes twelve seconds. At 8 Mbps, high takes three seconds, and the player can step up when the buffer is healthy.</desc>
+<defs>
+  <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" viewBox="0 0 8 8">
+    <path d="M1 1l5 3-5 3" fill="none" stroke="#475569" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<style>
+  text { font-family: Arial, sans-serif; fill: #15263b; }
+  .title { font-size: 29px; font-weight: 700; }
+  .heading { font-size: 23px; font-weight: 700; }
+  .label { font-size: 19px; font-weight: 700; }
+  .detail { font-size: 17px; fill: #364b62; }
+  .wire { fill: none; stroke: #475569; stroke-width: 2; marker-end: url(#arrow); }
+  .dash { stroke-dasharray: 6 5; }
+</style>
+<rect x="1" y="1" width="858" height="356" rx="18" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="430" y="40" text-anchor="middle" class="title">How the player chooses the next segment</text>
+<text x="430" y="66" text-anchor="middle" class="detail">Each segment represents 4 seconds of video</text>
+<rect x="37" y="89" width="238" height="68" rx="12" fill="#ffffff" stroke="#b9c9da"/>
+<text x="156" y="117" text-anchor="middle" class="heading">1.5 Mb/s</text>
+<text x="156" y="141" text-anchor="middle" class="detail">0.75 MB</text>
+<rect x="311" y="89" width="238" height="68" rx="12" fill="#ffffff" stroke="#b9c9da"/>
+<text x="430" y="117" text-anchor="middle" class="heading">3 Mb/s</text>
+<text x="430" y="141" text-anchor="middle" class="detail">1.50 MB</text>
+<rect x="585" y="89" width="238" height="68" rx="12" fill="#ffffff" stroke="#b9c9da"/>
+<text x="704" y="117" text-anchor="middle" class="heading">6 Mb/s</text>
+<text x="704" y="141" text-anchor="middle" class="detail">3.00 MB</text>
+<rect x="37" y="183" width="382" height="135" rx="12" fill="#eaf2ff" stroke="#91a9df"/>
+<rect x="441" y="183" width="382" height="135" rx="12" fill="#ebf6ef" stroke="#87b5a1"/>
+<text x="228" y="215" text-anchor="middle" class="heading">Slow connection · 2 Mb/s</text>
+<text x="632" y="215" text-anchor="middle" class="heading">Faster connection · 8 Mb/s</text>
+<text x="228" y="245" text-anchor="middle" class="detail">1.5 Mb/s segment downloads in 3 s</text>
+<text x="632" y="245" text-anchor="middle" class="detail">6 Mb/s segment downloads in 3 s</text>
+<text x="228" y="272" text-anchor="middle" class="detail">6 Mb/s would take 12 s</text>
+<text x="632" y="272" text-anchor="middle" class="detail">Step up when the buffer is healthy</text>
+<text x="228" y="299" text-anchor="middle" class="label">Choose 1.5 Mb/s</text>
+<text x="632" y="299" text-anchor="middle" class="label">Request a higher rendition</text>
+<text x="430" y="340" text-anchor="middle" class="detail">The player can change rendition at a later segment boundary.</text>
+</svg>

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="620" viewBox="0 0 860 620" role="img" aria-labelledby="title desc">
+<title id="title">Architecture of a video-on-demand service</title>
+<desc id="desc">Clients send API commands to the cloud and request video directly from an edge. An independent pipeline processes and places content. Events feed analytics and recommendations.</desc>
+<defs>
+  <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" viewBox="0 0 8 8">
+    <path d="M1 1l5 3-5 3" fill="none" stroke="#475569" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </marker>
+</defs>
+<style>
+  text { font-family: Arial, sans-serif; fill: #15263b; }
+  .title { font-size: 29px; font-weight: 700; }
+  .heading { font-size: 23px; font-weight: 700; }
+  .label { font-size: 19px; font-weight: 700; }
+  .detail { font-size: 17px; fill: #364b62; }
+  .wire { fill: none; stroke: #475569; stroke-width: 2; marker-end: url(#arrow); }
+  .dash { stroke-dasharray: 6 5; }
+</style>
+<rect x="1" y="1" width="858" height="618" rx="18" fill="#f8fafc" stroke="#cbd5e1"/>
+<text x="430" y="39" text-anchor="middle" class="title">Video-on-demand service</text>
+<rect x="278" y="58" width="304" height="61" rx="12" fill="#ffffff" stroke="#b9c9da"/>
+<text x="430" y="84" text-anchor="middle" class="label">Viewers and players</text>
+<text x="430" y="107" text-anchor="middle" class="detail">Web · mobile · TV · console</text>
+<path d="M338 119V149H246V180" class="wire "/>
+<path d="M674 180V149H527V119" class="wire "/>
+<text x="239" y="140" text-anchor="middle" class="detail">API requests</text>
+<text x="632" y="140" text-anchor="middle" class="detail">Media bytes to player</text>
+<rect x="25" y="180" width="472" height="293" rx="12" fill="#eaf2ff" stroke="#91a9df"/>
+<rect x="514" y="180" width="321" height="293" rx="12" fill="#ebf6ef" stroke="#87b5a1"/>
+<text x="261" y="213" text-anchor="middle" class="heading">Application control plane</text>
+<text x="674" y="213" text-anchor="middle" class="heading">Media delivery data plane</text>
+<rect x="43" y="230" width="436" height="43" rx="12" fill="#ffffff" stroke="#b9c9da"/>
+<text x="261" y="257" text-anchor="middle" class="label">Load balancer → API gateway</text>
+<path d="M261 273V285" class="wire "/>
+<rect x="43" y="286" width="436" height="88" rx="12" fill="#ffffff" stroke="#b9c9da"/>
+<text x="261" y="312" text-anchor="middle" class="detail">Identity · profiles · billing</text>
+<text x="261" y="336" text-anchor="middle" class="detail">Catalog and search · recommendations</text>
+<text x="261" y="359" text-anchor="middle" class="detail">Playback authorization and session setup</text>
+<path d="M261 374V389" class="wire "/>
+<rect x="43" y="390" width="436" height="60" rx="12" fill="#ffffff" stroke="#b9c9da"/>
+<text x="261" y="415" text-anchor="middle" class="label">Databases · caches · event log</text>
+<text x="261" y="438" text-anchor="middle" class="detail">Progress · analytics · model feedback</text>
+<rect x="534" y="230" width="281" height="60" rx="12" fill="#ffffff" stroke="#b9c9da"/>
+<text x="674" y="254" text-anchor="middle" class="label">Content delivery network</text>
+<text x="674" y="277" text-anchor="middle" class="detail">Player requests media segments</text>
+<rect x="534" y="300" width="281" height="49" rx="12" fill="#ffffff" stroke="#b9c9da"/>
+<text x="674" y="330" text-anchor="middle" class="label">Distributed edge servers</text>
+<text x="674" y="379" text-anchor="middle" class="detail">Example at Netflix</text>
+<text x="674" y="406" text-anchor="middle" class="heading">Open Connect</text>
+<text x="674" y="436" text-anchor="middle" class="detail">Serves media near viewers</text>
+<rect x="25" y="502" width="810" height="71" rx="12" fill="#fff3da" stroke="#d2b97a"/>
+<text x="430" y="529" text-anchor="middle" class="label">Background content preparation</text>
+<text x="430" y="553" text-anchor="middle" class="detail">Studio upload → Encode and validate → Object storage → Edge placement</text>
+<path d="M674 502V474" class="wire dash"/>
+<text x="430" y="600" text-anchor="middle" class="detail">Across the service: security · observability · scaling · recovery</text>
+</svg>
