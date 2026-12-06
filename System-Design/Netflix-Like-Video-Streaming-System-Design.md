@@ -103,6 +103,8 @@ A **Title** is the catalog entry a viewer can browse, save, or rate. A **Playabl
 
 The diagrams show **logical types**. Each storage engine can choose its corresponding physical types. A `Text ID` is an identifier such as `p-17`. Fields marked **PK part** together form one primary key. Timestamps represent UTC instants. Suffixes give units, such as `_ms` for milliseconds, `_bps` for bits per second, and `_bytes` for bytes.
 
+**On publish** means the field is required when the record becomes published. For example, `MediaPackage.manifest_key` can be empty while encoding is underway. Before publishing the package for playback, the service must set the key and verify that it points to the package’s manifest in object storage.
+
 PlantUML sources for the [account/catalog ERD](assets/netflix/account-catalog.puml) and [playback/media ERD](assets/netflix/playback-media.puml) are available beside their previews.
 
 | Owner | Example storage | Access and consistency |
