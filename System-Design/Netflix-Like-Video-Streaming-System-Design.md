@@ -13,6 +13,7 @@
   - [Video Service](#video-service)
   - [User Service](#user-service)
   - [Recommendation Service](#recommendation-service)
+    - [Homepage Personalization and Evaluation](#homepage-personalization-and-evaluation)
   - [CDN](#cdn)
   - [Supporting Services](#supporting-services)
   - [Scaling, Failure Modes, and Recovery](#scaling-failure-modes-and-recovery)
@@ -333,6 +334,16 @@ Use offline recall and ranking metrics, then evaluate online engagement and qual
 
 **Netflix in practice.** Netflix describes a personalization foundation model that supports downstream applications. Its GenRec report describes an LLM-native recommendation approach and an A/B test on batch-computed recommendation surfaces. The study service can begin with conventional retrieval and ranking and evaluate more complex models when the task warrants them. [Netflix personalization foundation model](https://netflixtechblog.com/foundation-model-for-personalized-recommendation-1a0bd8e02d39) · [Netflix GenRec](https://netflixtechblog.com/genrec-towards-llm-native-recommendation-at-netflix-f20be6f643e3) · [Measuring personalized recommendations](https://netflixtechblog.com/measuring-the-impact-of-personalized-recommendations-4c26be3a4d96)
 
+#### Homepage Personalization and Evaluation
+
+**Build the page.** *Harbor Lights* could qualify for both **New Releases** and **Because You Watched Coastal Stories**. The page builder can keep it in the second row and use the open slot in **New Releases** for another eligible title. It chooses the rows, their order, and the titles within each row. Netflix’s **GenPage** generates rows and titles together. Netflix evaluated it against its existing homepage recommender in an online A/B test using existing candidate sets that help enforce eligibility. [Netflix GenPage](https://netflixtechblog.com/genpage-towards-end-to-end-generative-homepage-construction-at-netflix-77146fba8a08)
+
+**Choose the artwork.** One viewer might see a portrait of the lead actor on the *Harbor Lights* tile. Another might see a coastal scene. Both images represent the same title. Netflix’s **MAPS** work describes using embeddings for artwork and video previews. An embedding represents features of the image or clip, so a new asset can be matched to a viewer’s existing preferences even when it has little interaction history. [Netflix MAPS](https://netflixtechblog.com/maps-netflixs-multimodal-asset-personalization-at-scale-32f96320785e)
+
+**Record the impression.** When profile `p-17` sees *Harbor Lights*, record the impression ID, title, row, tile position, artwork ID, model version, and experiment variant. If the viewer presses Play from that tile, link the play to the impression. Interest in the title, its position, and the artwork may all influence that choice. [Measuring personalized recommendations](https://netflixtechblog.com/measuring-the-impact-of-personalized-recommendations-4c26be3a4d96)
+
+**Evaluate a change.** Off-policy evaluation estimates how a different recommendation rule might perform using interactions logged under the earlier rule. To estimate how a different *Harbor Lights* poster would perform, the logs need relevant exposures to that poster. Some methods also need the probability that the earlier rule chose it. Follow promising offline results with an A/B test that randomly assigns viewers to the current or proposed rule. Compare engagement and check guardrails such as homepage latency and title diversity. [Netflix research on off-policy evaluation](https://research.netflix.com/publication/control-variates-for-slate-off-policy-evaluation)
+
 ### CDN
 
 ![Open Connect delivery view. The application authorizes playback, steering considers ISP network routes and edge eligibility, and the device fetches media from an embedded appliance or via a peered site. Scheduled fill is a separate path from viewer delivery.](assets/netflix/open-connect-delivery.svg)
@@ -422,4 +433,5 @@ Netflix’s published chaos engineering examples test how systems respond to ins
 - [Netflix, Rebuilding the Video Processing Pipeline](https://netflixtechblog.com/rebuilding-netflix-video-processing-pipeline-with-microservices-4e5e6310e359)
 - [Netflix, Supporting Diverse ML Systems](https://netflixtechblog.com/supporting-diverse-ml-systems-at-netflix-2d2e6b6d205d)
 - [Netflix, Foundation Model for Personalized Recommendation](https://netflixtechblog.com/foundation-model-for-personalized-recommendation-1a0bd8e02d39)
+- Netflix Research has topic collections for [Recommendations](https://research.netflix.com/research-area/recommendations) and [Machine Learning](https://research.netflix.com/research-area/machine-learning), plus a searchable [Publications Archive](https://research.netflix.com/archive).
 - [Netflix, Service-Level Prioritized Load Shedding](https://netflixtechblog.com/enhancing-netflix-reliability-with-service-level-prioritized-load-shedding-e735e6ce8f7d)
