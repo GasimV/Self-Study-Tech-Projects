@@ -101,6 +101,8 @@ A **Title** is the catalog entry a viewer can browse, save, or rate. A **Playabl
 
 > **A foreign key (FK) is enforced by the database.** Here, `MediaTrack` and `MediaPackage` share a metadata database, so a foreign-key constraint ensures that each track points to an existing package. `Watchlist.title_id` points to a title owned by the catalog service. The diagram marks it as a **logical reference (Ref)**. The services handle that relationship through APIs or events across their storage boundaries.
 
+The diagrams show **logical types**. Each storage engine can choose its corresponding physical types. A `Text ID` is an identifier such as `p-17`. Fields marked **PK part** together form one primary key. Timestamps represent UTC instants. Suffixes give units, such as `_ms` for milliseconds, `_bps` for bits per second, and `_bytes` for bytes.
+
 PlantUML sources for the [account/catalog ERD](assets/netflix/account-catalog.puml) and [playback/media ERD](assets/netflix/playback-media.puml) are available beside their previews.
 
 | Owner | Example storage | Access and consistency |

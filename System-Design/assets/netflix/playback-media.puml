@@ -3,64 +3,82 @@ skinparam backgroundColor #F8FAFC
 skinparam defaultFontName Arial
 skinparam defaultFontSize 16
 skinparam shadowing false
-skinparam nodesep 21
+skinparam nodesep 28
 skinparam ranksep 26
 hide circle
 hide empty members
 title Playback state and versioned media
 
 entity Profile #E5EEFF {
-  * profile_id [PK]
+  |= Field      |= Type    |= Constraint |
+  | profile_id | Text ID | PK         |
 }
 entity Playable #DFF5EC {
-  * playable_id [PK]
+  |= Field       |= Type    |= Constraint |
+  | playable_id | Text ID | PK         |
 }
 entity ResumeProgress #E5EEFF {
-  * profile_id, playable_id [PK, Ref]
-  --
-  epoch, sequence, position
+  |= Field       |= Type    |= Constraint   |
+  | profile_id  | Text ID | PK part, Ref |
+  | playable_id | Text ID | PK part, Ref |
+  | epoch       | Int64   | Positive     |
+  | sequence    | Int64   | Non-negative |
+  | position_ms | Int64   | Non-negative |
 }
 entity PlaybackSession #E5EEFF {
-  * session_id [PK]
-  --
-  profile_id, playable_id [Ref]
-  package_id [Ref]
-  epoch, expires_at
+  |= Field       |= Type      |= Constraint |
+  | session_id  | Text ID   | PK         |
+  | profile_id  | Text ID   | Ref        |
+  | playable_id | Text ID   | Ref        |
+  | package_id  | Text ID   | Ref        |
+  | epoch       | Int64     | Positive   |
+  | expires_at  | Timestamp | Required   |
 }
 entity ViewingEvent #F6EEDB {
-  * event_id [PK]
-  --
-  session_id [Ref]
-  type, event_time, received_at
+  |= Field       |= Type      |= Constraint |
+  | event_id    | Text ID   | PK         |
+  | session_id  | Text ID   | Ref        |
+  | type        | Enum      | Required   |
+  | event_time  | Timestamp | Required   |
+  | received_at | Timestamp | Required   |
 }
 entity WatchHistoryEntry #F6EEDB {
-  * profile_id, session_id [PK, Ref]
-  --
-  playable_id [Ref]
-  watched_at
+  |= Field       |= Type      |= Constraint   |
+  | profile_id  | Text ID   | PK part, Ref |
+  | session_id  | Text ID   | PK part, Ref |
+  | playable_id | Text ID   | Ref          |
+  | watched_at  | Timestamp | Required     |
 }
 entity MediaPackage #DFF5EC {
-  * package_id [PK]
-  --
-  playable_id [Ref], version
-  manifest reference, status
+  |= Field        |= Type    |= Constraint |
+  | package_id   | Text ID | PK         |
+  | playable_id  | Text ID | Ref        |
+  | version      | Integer | Positive   |
+  | manifest_key | Text    | On publish |
+  | status       | Enum    | Required   |
 }
 entity MediaTrack #DFF5EC {
-  * track_id [PK]
-  --
-  package_id [FK], kind
-  codec, language, bitrate
+  |= Field       |= Type    |= Constraint           |
+  | track_id    | Text ID | PK                   |
+  | package_id  | Text ID | FK                   |
+  | kind        | Enum    | Video / Audio / Text |
+  | codec       | Text    | Optional             |
+  | language    | Text    | Audio / Text         |
+  | width_px    | Integer | Video                |
+  | height_px   | Integer | Video                |
+  | bitrate_bps | Int64   | Video / Audio        |
 }
 entity MediaObject #DFF5EC {
-  * object_id [PK]
-  --
-  package_id [FK]
-  track_id [FK, optional]
-  object_key, size_bytes
+  |= Field      |= Type    |= Constraint   |
+  | object_id  | Text ID | PK           |
+  | package_id | Text ID | FK           |
+  | track_id   | Text ID | FK, optional |
+  | object_key | Text    | Required     |
+  | size_bytes | Int64   | Non-negative |
 }
 
-Profile ||-down-o{ ResumeProgress
-Playable ||-down-o{ ResumeProgress
+Profile ||-up-o{ ResumeProgress
+Playable ||-up-o{ ResumeProgress
 Profile ||-down-o{ PlaybackSession
 Playable ||-down-o{ MediaPackage
 MediaPackage ||-left-o{ PlaybackSession
@@ -73,6 +91,7 @@ MediaTrack |o-down-o{ MediaObject
 legend bottom
   PK = primary key. FK = database-enforced foreign key.
   Ref = cross-service reference.
-  Progress stores one checkpoint per profile and playable.
+  PK part = one field of a composite primary key.
+  Int64 = 64-bit integer. Timestamps are in UTC.
 endlegend
 @enduml

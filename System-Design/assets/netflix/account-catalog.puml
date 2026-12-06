@@ -10,62 +10,74 @@ hide empty members
 title Accounts, profiles, and the catalog
 
 entity Account #E5EEFF {
-  * account_id [PK]
-  --
-  identity_subject
+  |= Field            |= Type    |= Constraint |
+  | account_id       | Text ID | PK         |
+  | identity_subject | Text    | Required   |
 }
 entity Subscription #E5EEFF {
-  * subscription_id [PK]
-  --
-  account_id [FK]
-  plan, status, valid interval
+  |= Field           |= Type      |= Constraint |
+  | subscription_id | Text ID   | PK         |
+  | account_id      | Text ID   | FK         |
+  | plan            | Text      | Required   |
+  | status          | Enum      | Required   |
+  | starts_at       | Timestamp | Required   |
+  | ends_at         | Timestamp | Optional   |
 }
 entity Profile #E5EEFF {
-  * profile_id [PK]
-  --
-  account_id [Ref]
-  language, parental settings
+  |= Field            |= Type    |= Constraint |
+  | profile_id       | Text ID | PK         |
+  | account_id       | Text ID | Ref        |
+  | language         | Text    | Required   |
+  | autoplay_enabled | Boolean | Required   |
+  | maturity_limit   | Enum    | Required   |
 }
 entity Watchlist #F6EEDB {
-  * profile_id [PK, FK]
-  * title_id [PK, Ref]
-  --
-  added_at
+  |= Field      |= Type      |= Constraint   |
+  | profile_id | Text ID   | PK part, FK  |
+  | title_id   | Text ID   | PK part, Ref |
+  | added_at   | Timestamp | Required     |
 }
 entity Rating #F6EEDB {
-  * profile_id [PK, FK]
-  * title_id [PK, Ref]
-  --
-  feedback, updated_at
+  |= Field      |= Type      |= Constraint   |
+  | profile_id | Text ID   | PK part, FK  |
+  | title_id   | Text ID   | PK part, Ref |
+  | feedback   | Enum      | Required     |
+  | updated_at | Timestamp | Required     |
 }
 entity Title #DFF5EC {
-  * title_id [PK]
-  --
-  kind, name, genre, artwork
+  |= Field       |= Type    |= Constraint     |
+  | title_id    | Text ID | PK             |
+  | kind        | Enum    | Movie / Series |
+  | name        | Text    | Required       |
+  | genre       | Text    | Optional       |
+  | artwork_key | Text    | Optional       |
 }
 entity RightsWindow #DFF5EC {
-  * rights_id [PK]
-  --
-  title_id [FK]
-  territory, plan, valid interval
+  |= Field     |= Type      |= Constraint  |
+  | rights_id | Text ID   | PK          |
+  | title_id  | Text ID   | FK          |
+  | territory | Text      | Required    |
+  | plan      | Text      | Required    |
+  | starts_at | Timestamp | Required    |
+  | ends_at   | Timestamp | After start |
 }
 entity Season #DFF5EC {
-  * season_id [PK]
-  --
-  series_title_id [FK]
-  season_number
+  |= Field           |= Type    |= Constraint |
+  | season_id       | Text ID | PK         |
+  | series_title_id | Text ID | FK         |
+  | season_number   | Integer | Positive   |
 }
 entity Episode #DFF5EC {
-  * episode_id [PK]
-  --
-  season_id [FK]
-  episode_number
+  |= Field          |= Type    |= Constraint |
+  | episode_id     | Text ID | PK         |
+  | season_id      | Text ID | FK         |
+  | episode_number | Integer | Positive   |
 }
 entity Playable #DFF5EC {
-  * playable_id [PK]
-  --
-  movie_title_id [FK] or
-  episode_id [FK]
+  |= Field          |= Type    |= Constraint   |
+  | playable_id    | Text ID | PK           |
+  | movie_title_id | Text ID | FK, optional |
+  | episode_id     | Text ID | FK, optional |
 }
 
 Account ||-down-o{ Subscription
@@ -83,6 +95,7 @@ Episode |o-down-o| Playable
 legend bottom
   PK = primary key. FK = database-enforced foreign key.
   Ref = cross-service reference.
-  Each playable references exactly one movie or one episode.
+  PK part = one field of a composite primary key.
+  Each playable has exactly one target. Each target appears at most once.
 endlegend
 @enduml
