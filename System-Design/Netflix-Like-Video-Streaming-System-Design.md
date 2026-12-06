@@ -256,7 +256,9 @@ sequenceDiagram
 
 Short-lived media access authorizes delivery. DRM controls playback of the encrypted content on the device. Keep signing keys and content keys in authorized systems. Issue device-compatible licenses such as Widevine, PlayReady, or FairPlay where the chosen platform supports them. Respect license expiration and entitlement checks on renewal. [Apple HLS](https://developer.apple.com/streaming/) · [DASH Industry Forum](https://dashif.org/) · [W3C Encrypted Media Extensions](https://www.w3.org/TR/encrypted-media/)
 
-![Playback class diagram showing a coordinator using an entitlement checker, package selector, session repository, and delivery selector, with adaptive bitrate selection kept in the player.](assets/netflix/playback-classes.svg)
+![Playback class diagram listing method inputs and returns. The player uses a bitrate policy on the client device and calls the playback backend over HTTPS. The coordinator uses interfaces for entitlement, package selection, delivery selection, and session storage.](assets/netflix/playback-classes.svg)
+
+The player sends the profile ID, playable ID, and device capabilities to `POST /v1/playback-sessions` over HTTPS. The API invokes the backend coordinator. Its `StartSessionResult` carries the session and manifest access on success, a policy denial, or a temporary failure. The player uses its local bitrate policy to choose the next rendition based on eligible renditions, measured throughput, and buffer level.
 
 Use a **strategy** interface to change delivery selection or ranking without rewriting the coordinator. Use a **factory** where clients need a platform-specific player adapter behind a common contract. Keep each coordinator focused on one job, use small interfaces, and inject dependencies for tests. Require adapters to honor the same capability and error contract so they can substitute for each other safely. Reuse dependency-managed connection pools. Use published events when changes must reach independent observers. [PlantUML source](assets/netflix/playback-classes.puml)
 

@@ -3,39 +3,57 @@ skinparam backgroundColor #F8FAFC
 skinparam defaultFontName Arial
 skinparam defaultFontSize 16
 skinparam shadowing false
-skinparam nodesep 21
-skinparam ranksep 26
+skinparam nodesep 24
+skinparam ranksep 32
+skinparam packageStyle rectangle
+skinparam packageBackgroundColor #F1F5F9
+skinparam packageBorderColor #A1B4C8
 hide circle
 hide empty members
 title Playback responsibilities
 
-class Player #DFF5EC {
-  startPlayback()
-  requestNextSegment()
-}
-interface BitratePolicy #DFF5EC {
-  chooseRendition()
-}
-class PlaybackCoordinator #E5EEFF {
-  startSession()
-}
-interface EntitlementChecker #E5EEFF {
-  checkAccess()
-}
-interface PackageSelector #E5EEFF {
-  selectPackage()
-}
-interface SessionRepository #E5EEFF {
-  saveSession()
-}
-interface DeliverySelector #E5EEFF {
-  selectEndpoints()
+package "Client device" {
+  class Player #DFF5EC {
+    |= Method            |= Inputs                  |= Returns         |
+    | startPlayback       | Profile and playable IDs | Playback status |
+    | requestNextSegment  | Rendition, segment index | Segment bytes   |
+  }
+  interface BitratePolicy #DFF5EC {
+    |= Method         |= Inputs                          |= Returns          |
+    | chooseRendition  | Renditions, throughput, buffer   | Chosen rendition |
+  }
+  Player *-up- BitratePolicy
 }
 
-Player *-right- BitratePolicy
-Player ..> PlaybackCoordinator : calls API
-PlaybackCoordinator ..> EntitlementChecker
-PlaybackCoordinator ..> PackageSelector
-PlaybackCoordinator ..> DeliverySelector
-PlaybackCoordinator ..> SessionRepository
+package "Playback backend" {
+  class PlaybackCoordinator #E5EEFF {
+    |= Method     |= Inputs                    |= Returns            |
+    | startSession | Profile, playable, device  | StartSessionResult |
+  }
+  interface EntitlementChecker #E5EEFF {
+    |= Method    |= Inputs           |= Returns         |
+    | checkAccess | Viewer, playable  | Access decision |
+  }
+  interface PackageSelector #E5EEFF {
+    |= Method      |= Inputs           |= Returns            |
+    | selectPackage | Playable, device  | Compatible package |
+  }
+  interface SessionRepository #E5EEFF {
+    |= Method     |= Inputs        |= Returns        |
+    | saveSession  | Session draft | Stored session |
+  }
+  interface DeliverySelector #E5EEFF {
+    |= Method        |= Inputs                  |= Returns            |
+    | selectEndpoints | Package, client network  | Eligible endpoints |
+  }
+
+  PlaybackCoordinator .down.> EntitlementChecker
+  PlaybackCoordinator .down.> PackageSelector
+  PlaybackCoordinator ..> DeliverySelector
+  PlaybackCoordinator ..> SessionRepository
+  EntitlementChecker -[hidden]down-> DeliverySelector
+  PackageSelector -[hidden]down-> SessionRepository
+}
+
+Player .down.> PlaybackCoordinator : HTTPS via Playback API
 @enduml
