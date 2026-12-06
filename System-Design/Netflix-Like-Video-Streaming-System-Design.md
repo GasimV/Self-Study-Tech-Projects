@@ -26,14 +26,17 @@ Design a global subscription **video-on-demand (VOD)** service. A viewer chooses
 
 | Area | What the service must do |
 | --- | --- |
-| **Accounts and subscriptions** | Register and sign in across supported devices. Manage sessions, plans, payments, renewals, and access to playback. |
-| **Profiles** | Support several profiles per account, including language, autoplay, viewing preferences, and parental controls. |
-| **Discover content** | Browse movie and series pages, genres, and personalized rows. Search by title, cast, director, and keywords. |
-| **Playback** | Play, pause, seek, change audio or subtitles, adapt video quality, and resume on another device. Support web, mobile, smart TVs, and consoles according to their capabilities. |
-| **Personalization** | Save titles, collect ratings or other feedback, show watch history, and recommend eligible titles for each profile. |
+| **Accounts and subscriptions** | Register, sign in, and sign out across supported devices. Manage account settings, sessions, subscription plans, payments, and renewals. |
+| **Profiles** | Create and manage multiple profiles per account. Set language, autoplay, viewing preferences, and parental controls for each profile. |
+| **Catalog and search** | Browse movies, series, episode lists, and genres. Search by title, cast, director, and keywords. Show titles eligible for the viewer’s territory and profile. |
+| **Playback authorization** | Check the viewer’s account, profile, subscription, territory, and device before starting playback. Provide access to a compatible media package and issue a license when required. |
+| **Playback and resume** | Play, pause, seek, switch audio or subtitles, and adapt video quality to the connection. Save watch progress and resume on another device. Support web, mobile, smart TVs, and consoles according to their capabilities. |
+| **Watchlist, history, and feedback** | Let viewers save or remove titles, see their viewing history, and submit ratings or other feedback. Keep these actions scoped to the selected profile. |
+| **Personalization** | Recommend eligible titles for each profile. Assemble homepage rows, select approved artwork, and use recorded impressions and viewing activity to evaluate and improve recommendations. |
 | **Offline viewing** | Download selected titles to supported devices, play within license limits, and sync progress after reconnecting. |
-| **Publisher operations** | Ingest licensed masters, metadata, audio, and subtitles. Prepare playable versions, schedule releases by territory, and withdraw titles when rights expire. |
+| **Publisher operations** | Ingest licensed masters, metadata, audio, and subtitles. Encode and validate playable versions, publish them on schedule by territory, and withdraw titles when rights expire. Let publishers check processing status. |
 | **Notifications** | Notify opted-in viewers about relevant releases or account changes. |
+| **Analytics and reporting** | Record viewing and playback-quality events. Report playback failures, startup time, rebuffering, and viewing trends to operators. |
 
 Netflix documents account profiles and offline downloads as product features. The IDs, API contracts, storage choices, and capacities below are study assumptions. [Netflix profiles](https://help.netflix.com/en/node/10421) · [Netflix offline downloads](https://help.netflix.com/en/node/54816)
 
@@ -45,9 +48,13 @@ Netflix documents account profiles and offline downloads as product features. Th
 | **Startup latency** | **p95 within 2 seconds** from Play to first rendered frame among successful starts. Track failed and timed-out starts separately. |
 | **Playback quality** | **p95 rebuffer ratio at or below 1%** of measured sessions. Count unexpected stall time after startup divided by playing time plus those stalls. Track quality changes and report results by device, ISP, and region. |
 | **Progress freshness** | A committed online checkpoint is visible to another device within **5 seconds at p95** on the same profile. Offline progress appears after synchronization. |
-| **Scale and cost** | Handle peak stream concurrency, storage growth, and popular releases. Measure edge egress, origin egress, API demand, and encoding backlog separately. |
+| **Concurrency and library growth** | Serve peak demand, including popular releases, as the video library grows. Size for an illustrative **3 million concurrent streams** and **160,000 playable movies and episodes**. Use the startup and playback-quality targets above when testing peak load. [Scale Calculations](#scale-calculations) |
+| **Horizontal scaling** | Add application instances and processing workers as request and job volumes grow. Expand storage and CDN capacity independently by adding storage or edge capacity where demand increases. [Scaling, Failure Modes, and Recovery](#scaling-failure-modes-and-recovery) |
+| **Distributed content delivery** | Distribute media across edge servers at multiple data centers and ISP sites so viewers can stream from a nearby eligible site. Keep enough capacity on alternate delivery paths to handle edge or site failures. [CDN](#cdn) |
+| **Layered caching** | Reduce response times and avoid repeated work at the database and media origin. Cache eligible metadata and recommendations in application caches, and media segments at the CDN edge. Check cache-hit rates and backend load while enforcing freshness and access rules. [Technology Choices](#technology-choices) · [CDN](#cdn) |
 | **Reliability and recovery** | Keep playback available through an edge or service-instance failure. Set recovery targets by data owner and verify restores. In this example, use a **30-minute RTO** and **5-minute RPO** for catalog metadata after regional loss. |
 | **Security and privacy** | Enforce account and profile permissions, content rights, and device capabilities. Protect media keys, limit viewing-data exposure, and audit entitlement changes. |
+| **Observability and cost** | Measure playback quality, edge and origin traffic, API demand, and encoding backlog separately. Use these signals to detect failures and plan capacity. Track delivery and processing costs separately. [Scaling, Failure Modes, and Recovery](#scaling-failure-modes-and-recovery) |
 
 **RTO** is the target time to restore service. **RPO** is the target limit on data lost, expressed as time. Recovery of a cached recommendation row and recovery of a billing record have different consequences. Keep separate SLOs for browse, playback, progress, and background publishing. [SLIs, SLOs, and SLAs](API-Design-Microservices-Security-and-Observability.md#slis-slos-and-slas)
 
