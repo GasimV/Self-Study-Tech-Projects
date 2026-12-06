@@ -16,26 +16,27 @@ entity Playable #DFF5EC {
   * playable_id [PK]
 }
 entity ResumeProgress #E5EEFF {
-  * profile_id, playable_id [PK]
+  * profile_id, playable_id [PK, Ref]
   --
   epoch, sequence, position
 }
 entity PlaybackSession #E5EEFF {
   * session_id [PK]
   --
-  profile_id, playable_id
-  package_id, epoch, expires_at
+  profile_id, playable_id [Ref]
+  package_id [Ref]
+  epoch, expires_at
 }
 entity ViewingEvent #F6EEDB {
   * event_id [PK]
   --
-  session_id [FK]
+  session_id [Ref]
   type, event_time, received_at
 }
 entity MediaPackage #DFF5EC {
   * package_id [PK]
   --
-  playable_id [FK], version
+  playable_id [Ref], version
   manifest reference, status
 }
 entity MediaTrack #DFF5EC {
@@ -54,7 +55,8 @@ PlaybackSession ||-down-o{ ViewingEvent
 MediaPackage ||-down-o{ MediaTrack
 
 legend bottom
-  PK = primary key. FK = logical reference.
+  PK = primary key. FK = database-enforced foreign key.
+  Ref = cross-service reference.
   Progress stores one checkpoint per profile and playable.
 endlegend
 @enduml

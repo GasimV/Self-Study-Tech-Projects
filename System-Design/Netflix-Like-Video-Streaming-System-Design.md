@@ -74,7 +74,7 @@ Separate discovery from playback. A **Title** is the catalog entry for a movie o
 - A **media package** is a versioned collection of manifests and tracks. Video renditions specify codec, resolution, and bitrate. Audio and text tracks carry language and role metadata. Manifests reference immutable media objects.
 - A **playback session** records the profile, playable, package version, and a session epoch used for ordering progress. **Progress** holds the latest accepted resume checkpoint for a profile and playable. **Viewing events** preserve individual observations with an event ID and timestamps.
 
-Each diagram presents a logical relationship. Services own their writes. References such as a catalog title ID in the profile service can cross storage boundaries through APIs or events.
+> **A foreign key (FK) is enforced by the database.** Here, `MediaTrack` and `MediaPackage` share a metadata database, so a foreign-key constraint ensures that each track points to an existing package. `Watchlist.title_id` points to a title owned by the catalog service. The diagram marks it as a **logical reference (Ref)**. The services handle that relationship through APIs or events across their storage boundaries.
 
 PlantUML sources for the [account/catalog ERD](assets/netflix/account-catalog.puml) and [playback/media ERD](assets/netflix/playback-media.puml) are available beside their previews.
 
@@ -83,7 +83,7 @@ PlantUML sources for the [account/catalog ERD](assets/netflix/account-catalog.pu
 | Identity and billing | Identity provider plus PostgreSQL | Account stores the provider subject. Protect credentials in the identity system. Use transactions for subscription state and unique payment-provider event IDs. |
 | Catalog and rights | PostgreSQL plus Elasticsearch projection | Store authoritative titles and rights in the catalog. Rebuild the search index from source events. Check current rights before playback. |
 | Profile and viewing | PostgreSQL for profiles, watchlists, and ratings. Cassandra-style partitioned tables for high-volume progress and history | Read by profile and playable. Keep one ordered progress record per pair. Bucket append-only histories to limit partition growth. |
-| Media | Object storage for masters, packages, images, and subtitles | Keep large objects outside the entity tables. Store object references and versions in metadata. Plan durable copies and restore tests. |
+| Media | Metadata database for package and track records. Object storage for masters, packaged media, images, and subtitles | Store object references and versions in the metadata database. The database enforces the track-to-package relationship. Plan durable copies and restore tests. |
 | Recommendations and metadata cache | Redis plus service-owned source data | Key by profile or catalog scope and applicable versions. Recheck eligibility before returning cached recommendations. |
 | Events and analytics | Kafka and a warehouse or lake | Stream events for projections and analytics. Retain enough history for replay under the data policy. |
 

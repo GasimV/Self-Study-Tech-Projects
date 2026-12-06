@@ -23,16 +23,18 @@ entity Subscription #E5EEFF {
 entity Profile #E5EEFF {
   * profile_id [PK]
   --
-  account_id [FK]
+  account_id [Ref]
   language, parental settings
 }
 entity Watchlist #F6EEDB {
-  * profile_id, title_id [PK]
+  * profile_id [PK, FK]
+  * title_id [PK, Ref]
   --
   added_at
 }
 entity Rating #F6EEDB {
-  * profile_id, title_id [PK]
+  * profile_id [PK, FK]
+  * title_id [PK, Ref]
   --
   feedback, updated_at
 }
@@ -79,7 +81,8 @@ Title |o-down-o| Playable : movie
 Episode |o-down-o| Playable
 
 legend bottom
-  PK = primary key. FK = logical reference.
+  PK = primary key. FK = database-enforced foreign key.
+  Ref = cross-service reference.
   Each playable references exactly one movie or one episode.
 endlegend
 @enduml
