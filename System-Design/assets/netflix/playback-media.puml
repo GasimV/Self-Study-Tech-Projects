@@ -51,6 +51,13 @@ entity MediaTrack #DFF5EC {
   package_id [FK], kind
   codec, language, bitrate
 }
+entity MediaObject #DFF5EC {
+  * object_id [PK]
+  --
+  package_id [FK]
+  track_id [FK, optional]
+  object_key, size_bytes
+}
 
 Profile ||-down-o{ ResumeProgress
 Playable ||-down-o{ ResumeProgress
@@ -60,6 +67,8 @@ MediaPackage ||-left-o{ PlaybackSession
 PlaybackSession ||-down-o{ ViewingEvent
 ViewingEvent .down.> WatchHistoryEntry : qualifying plays
 MediaPackage ||-down-o{ MediaTrack
+MediaPackage ||-down-o{ MediaObject
+MediaTrack |o-down-o{ MediaObject
 
 legend bottom
   PK = primary key. FK = database-enforced foreign key.

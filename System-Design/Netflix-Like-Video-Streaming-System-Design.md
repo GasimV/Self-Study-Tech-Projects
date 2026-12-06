@@ -91,12 +91,13 @@ A **Title** is the catalog entry a viewer can browse, save, or rate. A **Playabl
 | `ResumeProgress` | The latest accepted position for continuing playback | One checkpoint per profile and playable. Use the session epoch and sequence to order updates. |
 | `MediaPackage` | One published or staged version of a playable’s manifests and media | Each package belongs to one playable and contains the tracks and renditions referenced by its manifests. |
 | `MediaTrack` | One video rendition, audio track, or text track | Each track belongs to one package. Video rendition metadata includes codec, resolution, and bitrate. Audio and text tracks carry language and role metadata. |
+| `MediaObject` | A stored playback file, such as a manifest or media segment, with its storage key and actual `size_bytes` | Each object belongs to one package. A segment also refers to a track in that package. A package-level manifest can omit the track reference. |
 
 > **Events record what happened. Watch history shows what was watched. Resume progress tells the player where to continue.**
 
 ![Account and catalog ER diagram showing accounts, profiles, subscription history, catalog titles, seasons, episodes, playable items, territory rights, watchlists, and ratings.](assets/netflix/account-catalog.svg)
 
-![Playback and media ER diagram showing sessions, resume progress, viewing events that feed watch history, and versioned media packages with audio, video, and text tracks.](assets/netflix/playback-media.svg)
+![Playback and media ER diagram showing sessions, resume progress, viewing events that feed watch history, and versioned media packages with tracks and stored objects whose metadata includes size in bytes.](assets/netflix/playback-media.svg)
 
 > **A foreign key (FK) is enforced by the database.** Here, `MediaTrack` and `MediaPackage` share a metadata database, so a foreign-key constraint ensures that each track points to an existing package. `Watchlist.title_id` points to a title owned by the catalog service. The diagram marks it as a **logical reference (Ref)**. The services handle that relationship through APIs or events across their storage boundaries.
 
@@ -107,7 +108,7 @@ PlantUML sources for the [account/catalog ERD](assets/netflix/account-catalog.pu
 | Identity and billing | Identity provider plus PostgreSQL | Account stores the provider subject. Protect credentials in the identity system. Use transactions for subscription state and unique payment-provider event IDs. |
 | Catalog and rights | PostgreSQL plus Elasticsearch projection | Store authoritative titles and rights in the catalog. Rebuild the search index from source events. Check current rights before playback. |
 | Profile and viewing | PostgreSQL for profiles, watchlists, and ratings. Cassandra-style partitioned tables for high-volume progress and history | Look up progress by profile and playable. Read history by profile and time. Create history entries asynchronously from qualifying events and deduplicate by profile and session. Bucket history by time to limit partition growth. |
-| Media | Metadata database for package and track records. Object storage for masters, packaged media, images, and subtitles | Store object references and versions in the metadata database. Manifests reference immutable media objects. The database enforces the track-to-package relationship. Plan durable copies and restore tests. |
+| Media | Metadata database for packages, tracks, and media object records. Object storage for masters, packaged media, images, and subtitles | Record the storage key and actual byte size of each packaged file before publishing. Manifests reference immutable media objects. The metadata database enforces the relationships between packages, tracks, and object records. Plan durable copies and restore tests. |
 | Recommendations and metadata cache | Redis plus service-owned source data | Key by profile or catalog scope and applicable versions. Recheck eligibility before returning cached recommendations. |
 | Events and analytics | Kafka and a warehouse or lake | Stream events for projections and analytics. Retain enough history for replay under the data policy. |
 
@@ -123,7 +124,7 @@ Use decimal units. A gigabyte is **10⁹ bytes** and one byte is **8 bits**. The
 
 | Quantity | Calculation and result |
 | --- | --- |
-| **Video inventory** | **10,000 movies + 5,000 series × 30 episodes = 160,000 playables**. At 3 GB each, one representation totals **480 TB**. Add masters, the measured sum of the encoding ladder, audio, backups, and regional or edge copies separately. |
+| **Video inventory** | **10,000 movies + 5,000 series × 30 episodes = 160,000 playables**. At 3 GB each, one representation totals **480 TB**. For the real packaged inventory, sum `MediaObject.size_bytes` once per stored file across published and staged packages, including video, audio, text, and manifests. Budget source masters, backups, and regional or edge copies separately. |
 | **Account and catalog metadata** | At 1 KB/account, **50 GB**. Five profiles/account at 1 KB/profile would use **250 GB**. At 10 KB/playable, catalog metadata is **1.6 GB**. A 1 MB/profile history budget would reach **250 TB** under the five-profile assumption. Set retention and account for indexes and replicas. |
 | **Daily viewing** | **10M × 3 = 30M sessions/day** and **45M viewer-hours/day**. Dividing by 24 hours gives **1.875M average concurrent streams**. |
 | **Delivery** | **30M × 3 GB = 90 PB/day**. One session averages **3 GB × 8 ÷ 5,400 s ≈ 4.44 Mb/s**. At **3M** concurrent streams, that is **13.33 Tb/s** aggregate peak across edges. Budget CDN fills and origin egress separately. |
