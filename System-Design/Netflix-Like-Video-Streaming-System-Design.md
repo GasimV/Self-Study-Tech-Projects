@@ -8,6 +8,12 @@
   - [Entities and Relationships](#entities-and-relationships)
   - [Relationship Types in This Model](#relationship-types-in-this-model)
 - [Capacity Estimation & Scaling Calculations](#capacity-estimation--scaling-calculations)
+  - [Storage Estimation](#storage-estimation)
+  - [Bandwidth and Concurrent Streams](#bandwidth-and-concurrent-streams)
+  - [Requests per Second](#requests-per-second)
+  - [Server Estimation](#server-estimation)
+  - [Encoding and Recommendation Processing](#encoding-and-recommendation-processing)
+  - [Scaling Decisions](#scaling-decisions)
 - [High-Level Design](#high-level-design)
   - [What Happens When You Press Play?](#what-happens-when-you-press-play)
   - [Technology Choices](#technology-choices)
@@ -156,7 +162,51 @@ Use decimal units. A gigabyte is **10⁹ bytes** and one byte is **8 bits**. The
 | **Encoding** | **100 new playables/day × 1.5 source hours × 5 renditions = 750 worker-hours/day** if each rendition encodes at real-time speed on one worker. Job duration, codec, hardware, and release deadlines determine actual worker capacity. |
 | **Recommendations** | **10M × 10 = 100M requests/day**, or about **1,157 requests/s** on average. At **100 ms** each, that totals about **2,778 request-hours/day** of elapsed work. Measure cache hits, batch work, and model-server saturation to size compute. |
 
-**Units check.** The inventory calculation is **480,000 GB**, or **480 TB**. A peak of 1M viewers would be below this baseline’s daily average. With a separate workload of 500 PB/day, conversion from bytes to bits gives about **46.3 Tb/s average**. To derive a server count, use **measured peak concurrency**, per-instance capacity at the latency target, workload mix, and headroom for failures. Keep each estimate tied to its own assumptions.
+### Storage Estimation
+
+Start with the files already in the library. **10,000 movies + 5,000 series × 30 episodes = 160,000 playables**. One 3 GB representation per playable gives **160,000 × 3 GB = 480,000 GB = 480 TB**. To count the actual packaged inventory, sum `MediaObject.size_bytes` once per stored file across renditions, audio, text tracks, and manifests. Budget masters, backups, and regional and CDN copies separately. Metadata and viewing history have their own sizes, retention periods, and indexing costs.
+
+**Inventory growth** estimates how much storage is added over time. In a separate example with **100,000 uploads/day at 500 MB each**, incoming files add **50 TB/day**, or **1.5 PB over 30 days** if all are retained. That figure covers the uploaded files before adding encoded renditions, replicas, or backups.
+
+### Bandwidth and Concurrent Streams
+
+1. **Daily volume.** At **10M viewers × 3 sessions × 3 GB**, viewers receive **90 PB/day**.
+2. **Average concurrency.** **30M sessions × 1.5 hours = 45M viewer-hours/day**. Dividing by **24 hours** gives **1.875M simultaneous streams on average**. The baseline assumes **3M** at peak. A peak of **1M** would be below the calculated average for this workload.
+3. **Peak delivery rate.** The average stream transfers **3 GB × 8 ÷ 5,400 seconds ≈ 4.44 Mb/s**. If the bitrate mix stays similar at peak, multiply the unrounded rate by **3M concurrent streams** for approximately **13.33 Tb/s** across the serving CDN edges.
+
+Use the resulting estimate for traffic from edges to viewers. Size origin traffic and scheduled edge fills separately based on content placement, cache behavior, and demand by region. [CDN](#cdn)
+
+**Separate high-volume scenario.** At **1B views/day × 500 MB delivered per view**, daily transfer is **500 PB**. Multiply by 8 to convert bytes to bits, then divide by **86,400 seconds** to get **46.3 Tb/s on average**.
+
+### Requests per Second
+
+- **Playback starts** reach the playback API. With **30M starts/day**, the average is **30M ÷ 86,400 ≈ 347 starts/s**.
+- **Video segment requests** go to the CDN. At peak, **3M streams ÷ 4 seconds per segment = 750,000 video segment requests/s**, assuming one video segment request per stream every four seconds on average. Budget audio, manifests, retries, and downloads separately.
+- **One billion starts per day**, if each view in the separate scenario represents one start, gives **1B ÷ 86,400 ≈ 11,574 starts/s on average**.
+
+Measure peak rates by endpoint and region. A release can create a burst of playback starts, while streams already playing continue to generate segment requests.
+
+### Server Estimation
+
+**Playback API.** Divide peak playback starts per second by the sustainable starts per second of one instance, then round up. Test instance capacity with representative traffic at the required latency. For example, an illustrative peak of **1,000 starts/s** and a tested capacity of **250 starts/s per instance** give **4 serving instances**. Deploying **2 instances in each of 3 zones** leaves 4 if one zone fails, assuming the remaining zones and dependencies can absorb the traffic.
+
+**CDN edges.** For each region, divide peak media bandwidth by tested bandwidth per edge server. Also divide peak simultaneous streams by tested simultaneous streams per edge server. Take the larger count, round up, and add capacity for failures. Verify that the servers can sustain both limits under the same playback workload. Daily active viewers measure how many people visit in a day. Peak concurrent streams measure how many streams the edges need to serve at once.
+
+### Encoding and Recommendation Processing
+
+- **Encoding.** **100 new playables/day × 1.5 source hours × 5 renditions = 750 worker-hours/day** when each rendition takes one worker as long to encode as the video takes to play. That averages **31.25 busy workers** if the work spreads evenly over 24 hours. Size the pool using measured encode times, job arrival rates, and release deadlines.
+- **Recommendations.** **10M viewers × 10 requests/day = 100M requests/day**, or **about 1,157 requests/s on average**. At **100 ms per request**, the total is **10M seconds ≈ 2,778 request-hours/day** of elapsed request time. Requests can overlap and spend time waiting for other services. Size model serving from cache-miss traffic, measured throughput, and the latency target.
+
+### Scaling Decisions
+
+| When this grows | Capacity decision |
+| --- | --- |
+| **Playback API load** | Distribute requests with a load balancer. Autoscale instance count with demand and set capacity limits using tested throughput and room for zone failures. [Scaling, Failure Modes, and Recovery](#scaling-failure-modes-and-recovery) |
+| **Repeated reads and viewer traffic** | Cache hot metadata and recommendations, and place popular media at CDN edges before demand spikes. Measure cache hits, origin load, and startup latency to see where capacity is needed. [Cache Layers](Distributed-Cache.md#cache-layers-browser-cdn-and-application) · [CDN](#cdn) |
+| **Database storage and write traffic** | Shard high-volume data when one database instance can no longer meet storage or traffic goals. Replicate data to support recovery and, where the consistency requirements allow, distribute reads. [Partitioning and Sharding](Databases-and-Storage.md#partitioning-and-sharding) |
+| **Background jobs and model traffic** | Scale encoding workers from queue age and release deadlines. Scale recommendation serving from cache misses, request latency, and measured model throughput. [Video Service](#video-service) · [Recommendation Service](#recommendation-service) |
+
+Revisit the estimates as viewing duration, bitrate mix, regional demand, and the catalog change.
 
 ## High-Level Design
 
