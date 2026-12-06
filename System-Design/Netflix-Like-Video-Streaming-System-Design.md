@@ -91,6 +91,8 @@ See [Object Storage and Amazon S3](Databases-and-Storage.md#object-storage-and-a
 
 ## Scale Calculations
 
+> **Video bitrate** (also called *bit rate* or *data rate*) is the number of bits used to encode one second of video (or, *the amount of data used to store or transmit one second of video*), usually expressed as an average in **megabits per second (Mb/s; Mbps)** or *kilobits per second (kbps)*. At **6 Mb/s**, one second of video uses about **0.75 MB**. For the same duration, codec, resolution, and frame rate, a higher bitrate increases file size and the bandwidth needed to stream it, and can preserve more visual detail.
+
 Use decimal units. A gigabyte is **10⁹ bytes** and one byte is **8 bits**. The study baseline assumes **50M accounts**, **10M daily active viewers**, **3 sessions/viewer/day**, **1.5 hours and 3 GB transferred per session on average**, and **3M concurrent streams at peak**. A session can end early in production. Measure its real duration and delivered bitrate distribution when sizing a deployment.
 
 | Quantity | Calculation and result |
