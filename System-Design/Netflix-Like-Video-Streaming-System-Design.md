@@ -6,7 +6,7 @@
 - [Non-Functional Requirements](#non-functional-requirements)
 - [Designing the Data Model](#designing-the-data-model)
   - [Entities and Relationships](#entities-and-relationships)
-- [Scale Calculations](#scale-calculations)
+- [Capacity Estimation & Scaling Calculations](#capacity-estimation--scaling-calculations)
 - [High-Level Design](#high-level-design)
   - [What Happens When You Press Play?](#what-happens-when-you-press-play)
   - [Technology Choices](#technology-choices)
@@ -50,7 +50,7 @@ Netflix documents account profiles and offline downloads as product features. Th
 | **Playback quality** | **p95 rebuffer ratio at or below 1%** of measured sessions. Count unexpected stall time after startup divided by playing time plus those stalls. Track quality changes and report results by device, ISP, and region. |
 | **Playback compatibility** | Provide multiple resolutions and bitrates and support the media formats and codecs required by supported devices. Choose options the device can decode, then adapt streaming quality to measured bandwidth and buffer conditions. Check compatibility and playback quality across devices and regions. [Video Service](#video-service) · [CDN](#cdn) |
 | **Progress freshness** | A committed online checkpoint is visible to another device within **5 seconds at p95** on the same profile. Offline progress appears after synchronization. |
-| **Concurrency and library growth** | Serve peak demand, including popular releases, as the video library grows. Size for an illustrative **3 million concurrent streams** and **160,000 playable movies and episodes**. Use the startup and playback-quality targets above when testing peak load. [Scale Calculations](#scale-calculations) |
+| **Concurrency and library growth** | Serve peak demand, including popular releases, as the video library grows. Size for an illustrative **3 million concurrent streams** and **160,000 playable movies and episodes**. Use the startup and playback-quality targets above when testing peak load. [Capacity Estimation & Scaling Calculations](#capacity-estimation--scaling-calculations) |
 | **Horizontal scaling** | Add application instances and processing workers as request and job volumes grow. Expand storage and CDN capacity independently by adding storage or edge capacity where demand increases. [Scaling, Failure Modes, and Recovery](#scaling-failure-modes-and-recovery) |
 | **Distributed content delivery** | Distribute media across edge servers at multiple data centers and ISP sites so viewers can stream from a nearby eligible site. Keep enough capacity on alternate delivery paths to handle edge or site failures. [CDN](#cdn) |
 | **Layered caching** | Reduce response times and avoid repeated work at the database and media origin. Cache eligible metadata and recommendations in application caches, and media segments at the CDN edge. Check cache-hit rates and backend load while enforcing freshness and access rules. [Technology Choices](#technology-choices) · [CDN](#cdn) |
@@ -118,7 +118,7 @@ PlantUML sources for the [account/catalog ERD](assets/netflix/account-catalog.pu
 
 See [Object Storage and Amazon S3](Databases-and-Storage.md#object-storage-and-amazon-s3), [Partitioning and Sharding](Databases-and-Storage.md#partitioning-and-sharding), and [Cache Layers](Distributed-Cache.md#cache-layers-browser-cdn-and-application).
 
-## Scale Calculations
+## Capacity Estimation & Scaling Calculations
 
 > **Video bitrate** (also called *bit rate* or *data rate*) is the number of bits used to encode one second of video (or, *the amount of data used to store or transmit one second of video*), usually expressed as an average in **megabits per second (Mb/s; Mbps)** or *kilobits per second (kbps)*. At **6 Mb/s**, one second of video uses about **0.75 MB**. For the same duration, codec, resolution, and frame rate, a higher bitrate increases file size and the bandwidth needed to stream it, and can preserve more visual detail.
 >
