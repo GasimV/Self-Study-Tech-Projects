@@ -5,6 +5,7 @@
 - [Functional Requirements](#functional-requirements)
 - [Non-Functional Requirements](#non-functional-requirements)
 - [Designing the Data Model](#designing-the-data-model)
+  - [Entities and Relationships](#entities-and-relationships)
 - [Scale Calculations](#scale-calculations)
 - [High-Level Design](#high-level-design)
   - [What Happens When You Press Play?](#what-happens-when-you-press-play)
@@ -61,18 +62,41 @@ Netflix documents account profiles and offline downloads as product features. Th
 
 ## Designing the Data Model
 
-Separate discovery from playback. A **Title** is the catalog entry for a movie or series. A **Playable** identifies a specific movie or episode that can be streamed. *Coastal Stories* belongs on a watchlist under `ser-201`. Progress on its first episode belongs to `pl-201-01`.
+### Entities and Relationships
+
+A **Title** is the catalog entry a viewer can browse, save, or rate. A **Playable** identifies a specific movie or episode the viewer can stream. Profile `p-17` saves *Coastal Stories* under its series title `ser-201`. After the viewer starts the first episode, the history entry and resume checkpoint refer to the episode’s playable ID `pl-201-01`.
+
+**Accounts and catalog**
+
+| Entity | What it represents | Main relationships |
+| --- | --- | --- |
+| `Account` | A customer’s sign-in and billing identity | One account can have multiple profiles and subscription records. |
+| `Subscription` | A plan and its period of validity | Each record belongs to one account. The example allows at most one current subscription per account. |
+| `Profile` | A viewer’s preferences and settings, such as language and parental controls | Each profile belongs to one account and has its own watchlist, ratings, viewing history, and resume progress. |
+| `Title` | A movie or series in the catalog, with a name, genre, and artwork | A movie can have one playable. A series can contain multiple seasons. Either type can be saved, rated, and subject to rights windows. |
+| `Season` | A numbered group of episodes | Each season belongs to one series and can contain multiple episodes. |
+| `Episode` | A specific installment with its own catalog details | Each episode belongs to one season and can have one playable. |
+| `Playable` | A streamable movie or episode | Each playable refers to exactly one movie title or one episode. Each movie or episode has at most one playable. A playable can have multiple media package versions. |
+| `RightsWindow` | Permission to offer a title in a territory, on a plan, during a time interval | Each window applies to one title. Playback resolves the playable to its title to check the applicable rights. |
+| `Watchlist` | A title a viewer has saved | One entry per `(profile_id, title_id)` pair. |
+| `Rating` | A viewer’s feedback on a title | One current rating per `(profile_id, title_id)` pair. |
+
+**Playback and media**
+
+| Entity | What it represents | Main relationships |
+| --- | --- | --- |
+| `PlaybackSession` | One authorized playback session | Connects a profile to a playable, pins a media package version, and carries the epoch used to order progress updates. |
+| `ViewingEvent` | A timestamped observation, such as a play or completion | Each event has its own ID and refers to the playback session. A session can produce many events. |
+| `WatchHistoryEntry` | A past watch visible on the profile’s history page | Built from play events that qualify for history. In this example, keep one entry per profile and session, with the playable ID and the time it was watched. |
+| `ResumeProgress` | The latest accepted position for continuing playback | One checkpoint per profile and playable. Use the session epoch and sequence to order updates. |
+| `MediaPackage` | One published or staged version of a playable’s manifests and media | Each package belongs to one playable and contains the tracks and renditions referenced by its manifests. |
+| `MediaTrack` | One video rendition, audio track, or text track | Each track belongs to one package. Video rendition metadata includes codec, resolution, and bitrate. Audio and text tracks carry language and role metadata. |
+
+> **Events record what happened. Watch history shows what was watched. Resume progress tells the player where to continue.**
 
 ![Account and catalog ER diagram showing accounts, profiles, subscription history, catalog titles, seasons, episodes, playable items, territory rights, watchlists, and ratings.](assets/netflix/account-catalog.svg)
 
-- An account owns multiple profiles and retains subscription history. The billing service enforces at most one current subscription for the account in this example.
-- A series owns seasons and episodes. A playable points to one movie title or one episode. Enforce exactly one of those references and uniqueness for each movie or episode. Watchlist and rating rows each use the pair `(profile_id, title_id)`.
-- A rights window defines the territory, plan, and effective interval for a title. Playback resolves a playable to its title and checks those rights before starting a session.
-
-![Playback and media ER diagram showing sessions, resume progress, viewing events, and versioned media packages with audio, video, and text tracks.](assets/netflix/playback-media.svg)
-
-- A **media package** is a versioned collection of manifests and tracks. Video renditions specify codec, resolution, and bitrate. Audio and text tracks carry language and role metadata. Manifests reference immutable media objects.
-- A **playback session** records the profile, playable, package version, and a session epoch used for ordering progress. **Progress** holds the latest accepted resume checkpoint for a profile and playable. **Viewing events** preserve individual observations with an event ID and timestamps.
+![Playback and media ER diagram showing sessions, resume progress, viewing events that feed watch history, and versioned media packages with audio, video, and text tracks.](assets/netflix/playback-media.svg)
 
 > **A foreign key (FK) is enforced by the database.** Here, `MediaTrack` and `MediaPackage` share a metadata database, so a foreign-key constraint ensures that each track points to an existing package. `Watchlist.title_id` points to a title owned by the catalog service. The diagram marks it as a **logical reference (Ref)**. The services handle that relationship through APIs or events across their storage boundaries.
 
@@ -82,8 +106,8 @@ PlantUML sources for the [account/catalog ERD](assets/netflix/account-catalog.pu
 | --- | --- | --- |
 | Identity and billing | Identity provider plus PostgreSQL | Account stores the provider subject. Protect credentials in the identity system. Use transactions for subscription state and unique payment-provider event IDs. |
 | Catalog and rights | PostgreSQL plus Elasticsearch projection | Store authoritative titles and rights in the catalog. Rebuild the search index from source events. Check current rights before playback. |
-| Profile and viewing | PostgreSQL for profiles, watchlists, and ratings. Cassandra-style partitioned tables for high-volume progress and history | Read by profile and playable. Keep one ordered progress record per pair. Bucket append-only histories to limit partition growth. |
-| Media | Metadata database for package and track records. Object storage for masters, packaged media, images, and subtitles | Store object references and versions in the metadata database. The database enforces the track-to-package relationship. Plan durable copies and restore tests. |
+| Profile and viewing | PostgreSQL for profiles, watchlists, and ratings. Cassandra-style partitioned tables for high-volume progress and history | Look up progress by profile and playable. Read history by profile and time. Create history entries asynchronously from qualifying events and deduplicate by profile and session. Bucket history by time to limit partition growth. |
+| Media | Metadata database for package and track records. Object storage for masters, packaged media, images, and subtitles | Store object references and versions in the metadata database. Manifests reference immutable media objects. The database enforces the track-to-package relationship. Plan durable copies and restore tests. |
 | Recommendations and metadata cache | Redis plus service-owned source data | Key by profile or catalog scope and applicable versions. Recheck eligibility before returning cached recommendations. |
 | Events and analytics | Kafka and a warehouse or lake | Stream events for projections and analytics. Retain enough history for replay under the data policy. |
 

@@ -33,6 +33,12 @@ entity ViewingEvent #F6EEDB {
   session_id [Ref]
   type, event_time, received_at
 }
+entity WatchHistoryEntry #F6EEDB {
+  * profile_id, session_id [PK, Ref]
+  --
+  playable_id [Ref]
+  watched_at
+}
 entity MediaPackage #DFF5EC {
   * package_id [PK]
   --
@@ -52,6 +58,7 @@ Profile ||-down-o{ PlaybackSession
 Playable ||-down-o{ MediaPackage
 MediaPackage ||-left-o{ PlaybackSession
 PlaybackSession ||-down-o{ ViewingEvent
+ViewingEvent .down.> WatchHistoryEntry : qualifying plays
 MediaPackage ||-down-o{ MediaTrack
 
 legend bottom
