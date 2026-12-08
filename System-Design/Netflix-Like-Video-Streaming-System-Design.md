@@ -228,7 +228,7 @@ See [FFmpeg on transcoding](https://ffmpeg.org/ffmpeg.html#Transcoding) and [FFm
 
 **Vertical partitioning** splits a record’s columns into related tables. For example, keep frequently read title fields in one table and large descriptions in another, using `title_id` in both. Both tables can live in the same database. [Horizontal and Vertical Partitioning](Databases-and-Storage.md#horizontal-and-vertical-partitioning)
 
-Revisit the estimates as viewing duration, bitrate mix, regional demand, and the catalog change.
+Use these estimates to size the initial infrastructure. As the service grows, regularly compare the estimates with measured peak traffic by region, viewing duration, delivered bitrates, and growth in accounts and catalog size. Update the forecast with those measurements and use it to decide when to add storage, CDN capacity, or compute.
 
 ## High-Level Design
 
