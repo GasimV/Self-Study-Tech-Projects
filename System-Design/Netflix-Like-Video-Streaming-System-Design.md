@@ -16,8 +16,11 @@
   - [Scaling Decisions](#scaling-decisions)
 - [High-Level Design](#high-level-design)
   - [1. System Architecture](#1-system-architecture)
+    - [C4 System Context](#c4-system-context)
+    - [C4 Container Diagram](#c4-container-diagram)
   - [2. Request Flow](#2-request-flow)
     - [What Happens When You Press Play?](#what-happens-when-you-press-play)
+    - [Play and Resume Sequence](#play-and-resume-sequence)
   - [3. Data Flow](#3-data-flow)
   - [Technology Choices](#technology-choices)
 - [Low-Level Design](#low-level-design)
@@ -253,6 +256,24 @@ See [FFmpeg on transcoding](https://ffmpeg.org/ffmpeg.html#Transcoding) and [FFm
 
 **Netflix in practice.** Netflix’s published architecture describes application services on AWS and media delivery through Open Connect. Open Connect Appliances (OCAs) are deployed inside eligible ISP networks and at interconnection sites. The diagram illustrates a reference design for a similar service. [Netflix cloud migration](https://about.netflix.com/en/news/completing-the-netflix-cloud-migration) · [Open Connect](https://openconnect.netflix.com/en/)
 
+> **Context** shows who uses the system and which other systems it depends on. **Containers** show the applications and data stores inside it. **Sequence** shows the order in which they interact.
+
+#### C4 System Context
+
+Start with the people and systems around the streaming service. Viewers browse and request playback. Publishers supply the content. In this reference design, external providers handle CDN delivery, payment processing, and notification delivery. The viewer's device streams directly from the managed CDN. [C4 System Context](https://c4model.com/diagrams/system-context)
+
+![C4 System Context for the Netflix-like streaming service. Viewers and publishers use the service, which works with external CDN, payment, and notification providers. The viewer also streams directly from the CDN.](assets/netflix/c4-system-context.svg)
+
+[PlantUML source](assets/netflix/c4-system-context.puml)
+
+#### C4 Container Diagram
+
+Open the streaming service boundary to see where each responsibility lives. A **C4 container** is an application or data store, such as a TV app, a playback API, or a database. It can run in several deployment setups, including on a server or in Docker. Related APIs and stores are grouped for readability. The managed CDN stays outside this boundary, and the player fetches manifests and segments from it directly. [C4 Container diagram](https://c4model.com/diagrams/container)
+
+![C4 Container diagram showing viewer apps, the API gateway, backend services, service-owned data stores, Redis, Kafka, and the encoding pipeline. External providers handle delivery, payments, and notifications.](assets/netflix/c4-containers.svg)
+
+[Open full-size SVG](assets/netflix/c4-containers.svg) · [PlantUML source](assets/netflix/c4-containers.puml)
+
 ### 2. Request Flow
 
 #### What Happens When You Press Play?
@@ -268,6 +289,14 @@ See [FFmpeg on transcoding](https://ffmpeg.org/ffmpeg.html#Transcoding) and [FFm
 7. **Report progress and viewing activity.** The progress API commits resume checkpoints. Viewing and quality events go to event intake for asynchronous processing. Later, the phone reads the accepted checkpoint and opens its own authorized session.
 
 See the [Video Service](#video-service) sequence for the manifest request, license exchange, and first media segments.
+
+#### Play and Resume Sequence
+
+Follow the same *Harbor Lights* session across services. The diagram shows the services that handle each call. Client API calls pass through the gateway shown in the container diagram. After playback starts, the viewing service saves the resume position and event intake sends viewing events to Kafka. As soon as the checkpoint is available, the phone can read it and request its own authorized playback session. Event processing can catch up independently. [C4 Dynamic diagrams](https://c4model.com/diagrams/dynamic)
+
+![PlantUML sequence for Harbor Lights. The TV gets playback access and a DRM license when required, then streams directly from the CDN. Viewing saves the resume checkpoint while Event Intake publishes to Kafka. The phone reads the checkpoint and opens a new session.](assets/netflix/play-and-resume-sequence.svg)
+
+[Open full-size SVG](assets/netflix/play-and-resume-sequence.svg) · [PlantUML source](assets/netflix/play-and-resume-sequence.puml)
 
 ### 3. Data Flow
 

@@ -1,0 +1,68 @@
+@startuml
+!include <C4/C4_Container>
+
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 146
+skinparam nodesep 20
+skinparam ranksep 36
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+UpdateElementStyle("external_system", $bgColor="#55677A", $fontColor="#FFFFFF", $borderColor="#55677A")
+
+AddRelTag("media", $lineColor="#267258", $textColor="#195941", $legendText="Media transfer")
+AddRelTag("async", $lineColor="#8B5719", $textColor="#734610", $lineStyle=DashedLine(), $legendText="Background work or events")
+
+title <size:22>C4 Containers | Netflix-like video streaming</size>
+
+Person(viewer, "Viewer")
+Person(publisher, "Content publisher")
+System_Ext(cdn, "Managed CDN")
+System_Ext(payment, "Payment provider")
+System_Ext(delivery, "Notification delivery providers")
+
+System_Boundary(streaming, "Netflix-like streaming service") {
+  Container(player, "Viewer apps and player", "Web, mobile, TV, console")
+  Container(gateway, "API gateway", "HTTPS", "Validates and routes calls.")
+
+  Container(account, "Account and viewing APIs", "Application services", "Sign-in, billing, profiles, and progress.")
+  Container(playback, "Playback and license APIs", "Application services", "Grant playback access.")
+  Container(discovery, "Catalog and discovery APIs", "Application services", "Titles, search, and recommendations.")
+  Container(intake, "Event intake", "Application service", "Validate viewing events.")
+  Container(asset, "Asset API", "Application service", "Register publisher uploads.")
+
+  ContainerDb(records, "Service-owned stores", "Databases and search index")
+  ContainerDb(cache, "Discovery cache", "Redis")
+  ContainerQueue(events, "Retained event log", "Kafka")
+  Container(worker, "Event consumers", "Background services", "History, analytics, recommendation features, and notifications.")
+  ContainerQueue(jobs, "Encoding work queue", "Job broker")
+  Container(encoder, "Encoding workers", "Background service", "Encode, package, and verify.")
+  ContainerDb(media, "Media storage", "Object storage")
+}
+
+Rel_D(viewer, player, "Uses")
+Rel_D(player, gateway, "Calls APIs", "HTTPS")
+Rel_R(player, cdn, "Fetches media", "HTTPS", $tags="media")
+Rel_D(gateway, account, "Account and progress")
+Rel_D(gateway, playback, "Sessions and licenses")
+Rel_D(gateway, discovery, "Browse and search")
+Rel_D(gateway, intake, "Event batches")
+Rel_D(playback, account, "Checks entitlement")
+Rel_D(playback, discovery, "Checks rights")
+Rel_D(account, records, "Commits progress")
+Rel_D(discovery, cache, "Caches reads")
+Rel_D(discovery, records, "Reads catalog")
+Rel_D(account, payment, "Reconciles payments")
+Rel_D(intake, events, "Appends events", $tags="async")
+Rel_D(events, worker, "Supplies events", $tags="async")
+Rel_D(worker, delivery, "Sends with consent")
+
+Rel_D(publisher, asset, "Registers uploads")
+Rel_D(asset, jobs, "Schedules preparation", $tags="async")
+Rel_D(jobs, encoder, "Assigns jobs", $tags="async")
+Rel_D(encoder, media, "Stores packages")
+Rel_R(media, cdn, "Supplies packages", $tags="media")
+
+SHOW_LEGEND()
+@enduml

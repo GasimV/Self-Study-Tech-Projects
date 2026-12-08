@@ -1,0 +1,31 @@
+@startuml
+!include <C4/C4_Context>
+
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+UpdateElementStyle("external_system", $bgColor="#55677A", $fontColor="#FFFFFF", $borderColor="#55677A")
+
+title <size:22>C4 System Context | Netflix-like video streaming</size>
+
+Person(viewer, "Viewer", "Browses titles and watches on supported devices.")
+Person(publisher, "Content publisher", "Supplies and publishes licensed content.")
+System(streaming, "Netflix-like streaming service", "Manages viewing, subscriptions, playback access, and media preparation.")
+
+System_Ext(cdn, "Managed CDN", "Serves published media from edge servers.")
+System_Ext(payment, "Payment provider", "Processes subscription payments.")
+System_Ext(delivery, "Notification delivery providers", "Deliver push messages or email.")
+
+Rel_D(viewer, streaming, "Browses titles and requests playback")
+Rel_D(publisher, streaming, "Uploads and publishes content")
+Rel_D(streaming, cdn, "Makes approved media available for delivery")
+Rel_D(streaming, payment, "Processes and reconciles payments")
+Rel_D(streaming, delivery, "Sends opted-in notifications")
+Rel_L(viewer, cdn, "Streams video on a device")
+
+Lay_R(publisher, viewer)
+Lay_R(payment, delivery)
+Lay_R(delivery, cdn)
+SHOW_LEGEND()
+@enduml
