@@ -15,7 +15,10 @@
   - [Encoding and Recommendation Processing](#encoding-and-recommendation-processing)
   - [Scaling Decisions](#scaling-decisions)
 - [High-Level Design](#high-level-design)
-  - [What Happens When You Press Play?](#what-happens-when-you-press-play)
+  - [1. System Architecture](#1-system-architecture)
+  - [2. Request Flow](#2-request-flow)
+    - [What Happens When You Press Play?](#what-happens-when-you-press-play)
+  - [3. Data Flow](#3-data-flow)
   - [Technology Choices](#technology-choices)
 - [Low-Level Design](#low-level-design)
   - [Video Service](#video-service)
@@ -232,29 +235,47 @@ See [FFmpeg on transcoding](https://ffmpeg.org/ffmpeg.html#Transcoding) and [FFm
 
 ## High-Level Design
 
-![Three paths for a video-on-demand service. The app uses the cloud control plane for accounts, catalog, and playback coordination. The player fetches media directly from the CDN. Background jobs package media for distribution and process events for analytics and recommendations.](assets/netflix/service-architecture.svg)
+### 1. System Architecture
 
-> **The application coordinates playback. The CDN delivers media to the player.** Encoding and audience analytics run on background paths.
+![Netflix-like system architecture. Clients call backend services through the regional load balancer and API gateway, and fetch video directly from the CDN. Services use databases, Redis, and Kafka. Encoding workers prepare packages in object storage for delivery.](assets/netflix/service-architecture.svg)
 
-- **Application control plane.** Clients reach a regional load balancer and API gateway. Application services handle identity, profiles, catalog and search, billing, recommendations, and playback coordination. Their databases, caches, and event streams support these APIs.
-- **Media delivery data plane.** The player uses manifest information to request media directly from a selected CDN edge. License acquisition has its own application endpoint. Link and license validity are checked independently of how the bytes are delivered.
-- **Background processing.** Publisher jobs prepare media in object storage and publish approved packages for distribution. Client and service events feed progress, analytics, search projections, notifications, and personalization asynchronously.
+> **The application coordinates playback. The CDN delivers media to the player.** Background workers prepare content and process viewing events.
 
-**Netflix in practice.** Netflix publicly describes application services on AWS and Open Connect delivery of video to members. Open Connect Appliances (OCAs) are deployed inside eligible ISP networks and at interconnection sites. The study architecture illustrates those responsibilities. [Netflix cloud migration](https://about.netflix.com/en/news/completing-the-netflix-cloud-migration) · [Open Connect](https://openconnect.netflix.com/en/)
+- **Client and player.** Web, mobile, TV, and console apps let viewers browse, search, and manage profiles. The player fetches media, renders it, adapts quality, and reports progress and playback events.
+- **Regional load balancer and API gateway.** The load balancer distributes application requests among healthy gateway instances. The gateway validates the client session, applies rate limits, and routes each request to the responsible service.
+- **Identity, profiles, and billing.** Identity manages sign-in and sessions. Profiles and viewing manage preferences, watchlists, history, and resume positions. Billing tracks subscriptions and supplies entitlement information for playback.
+- **Catalog and search.** The catalog manages title metadata and rights. Search serves title, cast, genre, and keyword queries from a searchable projection of the catalog.
+- **Playback and licensing.** Playback checks eligibility and selects a compatible package and delivery endpoints. The license service issues device-compatible DRM licenses for protected titles.
+- **Recommendations and notifications.** Recommendations assemble personalized rows. Notifications send release and account updates to opted-in viewers.
+- **Databases and Redis.** Services own their durable records. Redis caches frequently read results such as catalog data and recommendation rows.
+- **Work queue and Kafka.** The work queue assigns encoding jobs to workers. Kafka retains viewing and catalog events for consumers that update history, analytics, recommendation features, and search projections.
+- **Object storage and CDN.** Object storage holds masters, packaged video, audio, subtitles, thumbnails, and manifests. CDN edge servers store and deliver published media near viewers.
 
-### What Happens When You Press Play?
+**Netflix in practice.** Netflix’s published architecture describes application services on AWS and media delivery through Open Connect. Open Connect Appliances (OCAs) are deployed inside eligible ISP networks and at interconnection sites. The diagram illustrates a reference design for a similar service. [Netflix cloud migration](https://about.netflix.com/en/news/completing-the-netflix-cloud-migration) · [Open Connect](https://openconnect.netflix.com/en/)
 
-1. The TV sends a playback request for `pl-101` from profile `p-17`.
-2. The application validates the session, profile, subscription, territory, title rights, and supported media capabilities.
-3. Playback coordination selects a published package and eligible delivery endpoints. The player receives a session ID and manifest access. For protected content, it obtains a compatible license.
-4. The player requests the first segments from the CDN and renders the first frame. Subsequent segments come from the edge as the player monitors buffer and throughput.
-5. The player reports progress and playback quality separately. Later the phone reads the accepted checkpoint and starts its own authorized playback session.
+### 2. Request Flow
 
-The [Video Service](#video-service) sequence expands steps 2–4 to show the manifest request, license exchange, and first media segments.
+#### What Happens When You Press Play?
 
-The [Video Service](#video-service) sequence expands steps 2–4 to show the manifest request, license exchange, and first media segments.
+![Seven-step playback flow for Harbor Lights. The TV requests a session through the application, receives manifest access and a license when required, fetches segments directly from the CDN, and reports resume checkpoints separately from viewing events.](assets/netflix/playback-request-flow.svg)
 
-The [Video Service](#video-service) sequence expands steps 2–4 to show the manifest request, license exchange, and first media segments.
+1. **Request a playback session.** Profile `p-17` selects *Harbor Lights* on the TV. The player sends `POST /v1/playback-sessions` for playable `pl-101` with its device capabilities.
+2. **Route the request.** The regional load balancer forwards the request to a healthy gateway instance. The gateway validates the viewer’s session and routes the call to the playback service.
+3. **Check eligibility and choose media.** Playback checks profile access, subscription, territory, and title rights. It chooses a compatible published package and an eligible edge based on availability and content placement. If policy denies the request or the service cannot verify eligibility, it returns the corresponding denial or temporary error.
+4. **Get access and a license.** The player receives session `ps-481-tv` and short-lived access to the manifest. It fetches the manifest from the edge and, for protected content, obtains a compatible license from the license service.
+5. **Fetch segments directly.** The player requests video segments from the CDN edge. A generic pull-through CDN can fetch missing media through the origin. If a delivery endpoint is unavailable, the player can try an eligible alternate within its retry budget.
+6. **Render and adapt.** The player renders the first frame and uses its measured throughput and playback buffer to choose the quality of upcoming segments.
+7. **Report progress and viewing activity.** The progress API commits resume checkpoints. Viewing and quality events go to event intake for asynchronous processing. Later, the phone reads the accepted checkpoint and opens its own authorized session.
+
+See the [Video Service](#video-service) sequence for the manifest request, license exchange, and first media segments.
+
+### 3. Data Flow
+
+- **Catalog and account data.** The owning services store account, subscription, profile, and catalog records. Search reads a catalog projection, and Redis serves eligible cached reads. Playback checks current entitlement and title rights before granting access. [Supporting Services](#supporting-services)
+- **Media files.** The encoding work queue feeds workers that validate and store versioned packages in object storage. A generic pull-through CDN can fetch missing media via the origin, while Open Connect primarily fills embedded appliances ahead of demand and can steer viewers to another eligible appliance or site. [CDN](#cdn) · [Open Connect fill patterns](https://openconnect.zendesk.com/hc/en-us/articles/360035618071-Fill-patterns)
+- **Resume checkpoints.** The player sends the session ID, sequence, and position to the progress API. The viewing service commits the accepted checkpoint so another device can resume from it. [User Service](#user-service)
+- **Viewing events.** Event intake writes plays, completions, and quality signals to Kafka. Independent consumers build watch history, aggregate quality metrics, and update recommendation features. [Recommendation Service](#recommendation-service)
+- **Recommendations and notifications.** Updated features can improve future browse requests. The recommendation service serves eligible rows and can reuse cached results. Notification workers consume relevant release and account events and check viewer opt-in before sending. [Supporting Services](#supporting-services)
 
 ### Technology Choices
 
