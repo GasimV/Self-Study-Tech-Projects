@@ -194,7 +194,15 @@ Measure peak rates by endpoint and region. A release can create a burst of playb
 
 ### Encoding and Recommendation Processing
 
-- **Encoding.** **100 new playables/day × 1.5 source hours × 5 renditions = 750 worker-hours/day** when each rendition takes one worker as long to encode as the video takes to play. That averages **31.25 busy workers** if the work spreads evenly over 24 hours. Size the pool using measured encode times, job arrival rates, and release deadlines.
+| Operation | What happens |
+| --- | --- |
+| **Encoding** | Turns video frames into a coded stream, such as H.264. This is also the final step of transcoding. |
+| **Transcoding** | Decodes an already encoded video and encodes it again, for example to make a lower-resolution rendition. Lossy re-encoding can reduce quality. |
+| **Remuxing** | Copies compatible encoded streams into another container, such as MP4. This preserves the quality of the existing streams. |
+
+See [FFmpeg on transcoding](https://ffmpeg.org/ffmpeg.html#Transcoding) and [FFmpeg on stream copying](https://ffmpeg.org/ffmpeg.html#Streamcopy).
+
+- **Transcoding.** In this example, the service makes five playback renditions from each already encoded master. Allow one worker-hour per source hour for each rendition’s decoding and re-encoding. **100 new playables/day × 1.5 source hours × 5 renditions = 750 worker-hours/day** under that assumption. That averages **31.25 busy workers** if the work spreads evenly over 24 hours. Size the pool using measured transcode times, job arrival rates, and release deadlines. [AWS MediaConvert output documentation](https://docs.aws.amazon.com/mediaconvert/latest/ug/output-settings.html)
 - **Recommendations.** **10M viewers × 10 requests/day = 100M requests/day**, or **about 1,157 requests/s on average**. At **100 ms per request**, the total is **10M seconds ≈ 2,778 request-hours/day** of elapsed request time. Requests can overlap and spend time waiting for other services. Size model serving from cache-miss traffic, measured throughput, and the latency target.
 
 ### Scaling Decisions
