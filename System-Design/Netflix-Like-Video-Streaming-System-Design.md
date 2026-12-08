@@ -217,12 +217,14 @@ See [FFmpeg on transcoding](https://ffmpeg.org/ffmpeg.html#Transcoding) and [FFm
 
 ### Scaling Decisions
 
-| When this grows | Capacity decision |
-| --- | --- |
-| **Playback API load** | Distribute requests with a load balancer. Autoscale instance count with demand and set capacity limits using tested throughput and room for zone failures. [Scaling, Failure Modes, and Recovery](#scaling-failure-modes-and-recovery) |
-| **Repeated reads and viewer traffic** | Cache hot metadata and recommendations, and place popular media at CDN edges before demand spikes. Measure cache hits, origin load, and startup latency to see where capacity is needed. [Cache Layers](Distributed-Cache.md#cache-layers-browser-cdn-and-application) · [CDN](#cdn) |
-| **Database storage and write traffic** | Shard high-volume data when one database instance can no longer meet storage or traffic goals. Replicate data to support recovery and, where the consistency requirements allow, distribute reads. [Partitioning and Sharding](Databases-and-Storage.md#partitioning-and-sharding) |
-| **Background jobs and model traffic** | Scale encoding workers from queue age and release deadlines. Scale recommendation serving from cache misses, request latency, and measured model throughput. [Video Service](#video-service) · [Recommendation Service](#recommendation-service) |
+| Scaling technique | What drives the decision | Capacity decision |
+| --- | --- | --- |
+| **Horizontal scaling** | Playback API demand approaches what the current instances can serve at the latency target. | Add application instances and distribute requests with a load balancer. Autoscale with demand and set capacity limits using tested throughput and room for zone failures. [Scaling, Failure Modes, and Recovery](#scaling-failure-modes-and-recovery) |
+| **Layered caching** | Repeated reads for the same data add load to databases or the media origin. | Cache frequently read profile data, catalog metadata, and recommendations in the application tier. Cache popular video segments at the CDN edge. Measure cache hits and backend load. [Cache Layers](Distributed-Cache.md#cache-layers-browser-cdn-and-application) |
+| **CDN** | Viewers are geographically spread out and media delivery needs substantial bandwidth. | Place popular media at edge servers close to viewers before demand spikes. Check startup latency and origin traffic to see how well placement is working. [CDN](#cdn) |
+| **Database sharding** | One database instance is approaching its storage or write capacity. | Partition a growing dataset, such as viewing history, by key across database nodes. [Partitioning and Sharding](Databases-and-Storage.md#partitioning-and-sharding) |
+| **Database replication** | The database must recover from a server or zone failure. | Keep copies across failure domains and test failover. Use replicas to distribute reads where consistency requirements allow. [Scaling, Failure Modes, and Recovery](#scaling-failure-modes-and-recovery) |
+| **Worker and model-serving scaling** | Encoding jobs queue up or recommendation latency rises. | Scale encoding workers using queue age and release deadlines. Scale recommendation serving using cache misses, request latency, and measured model throughput. [Video Service](#video-service) · [Recommendation Service](#recommendation-service) |
 
 Revisit the estimates as viewing duration, bitrate mix, regional demand, and the catalog change.
 
