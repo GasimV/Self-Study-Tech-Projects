@@ -196,8 +196,8 @@ Measure peak rates by endpoint and region. A release can create a burst of playb
 
 | Operation | What happens |
 | --- | --- |
-| **Encoding** | Turns video frames into a coded stream, such as H.264. This is also the final step of transcoding. |
-| **Transcoding** | Decodes an already encoded video and encodes it again, for example to make a lower-resolution rendition. Lossy re-encoding can reduce quality. |
+| **Encoding** | Compresses raw or uncompressed video using a codec such as H.264 or HEVC for storage or transmission. |
+| **Transcoding** | Starts with an already encoded video, decodes it, and re-encodes it to change its codec, resolution, or bitrate. Lossy re-encoding can reduce quality. |
 | **Remuxing** | Copies compatible encoded streams into another container, such as MP4. This preserves the quality of the existing streams. |
 
 See [FFmpeg on transcoding](https://ffmpeg.org/ffmpeg.html#Transcoding) and [FFmpeg on stream copying](https://ffmpeg.org/ffmpeg.html#Streamcopy).
