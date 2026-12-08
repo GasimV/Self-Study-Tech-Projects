@@ -300,6 +300,10 @@ Follow the same *Harbor Lights* session across services. The diagram shows the s
 
 ### 3. Data Flow
 
+![Playback data flow for Harbor Lights. The Viewing service saves the TV's resume position and returns it when the phone asks. Separately, event intake sends viewing events to Kafka for consumers that build watch history, playback analytics, and recommendation features.](assets/netflix/playback-data-flow.svg)
+
+> **The phone can resume from the saved checkpoint while viewing events are still being processed.**
+
 - **Catalog and account data.** The owning services store account, subscription, profile, and catalog records. Search reads a catalog projection, and Redis serves eligible cached reads. Playback checks current entitlement and title rights before granting access. [Supporting Services](#supporting-services)
 - **Media files.** The encoding work queue feeds workers that validate and store versioned packages in object storage. A generic pull-through CDN can fetch missing media via the origin, while Open Connect primarily fills embedded appliances ahead of demand and can steer viewers to another eligible appliance or site. [CDN](#cdn) · [Open Connect fill patterns](https://openconnect.zendesk.com/hc/en-us/articles/360035618071-Fill-patterns)
 - **Resume checkpoints.** The player sends the session ID, sequence, and position to the progress API. The viewing service commits the accepted checkpoint so another device can resume from it. [User Service](#user-service)
