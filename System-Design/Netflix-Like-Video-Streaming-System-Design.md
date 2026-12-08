@@ -152,15 +152,15 @@ See [Object Storage and Amazon S3](Databases-and-Storage.md#object-storage-and-a
 
 Use decimal units. A gigabyte is **10⁹ bytes** and one byte is **8 bits**. The study baseline assumes **50M accounts**, **10M daily active viewers**, **3 sessions/viewer/day**, **1.5 hours and 3 GB transferred per session on average**, and **3M concurrent streams at peak**. A session can end early in production. Measure its real duration and delivered bitrate distribution when sizing a deployment.
 
-| Quantity | Calculation and result |
-| --- | --- |
-| **Video inventory** | **10,000 movies + 5,000 series × 30 episodes = 160,000 playables**. At 3 GB each, one representation totals **480 TB**. For the real packaged inventory, sum `MediaObject.size_bytes` once per stored file across published and staged packages, including video, audio, text, and manifests. Budget source masters, backups, and regional or edge copies separately. |
-| **Account and catalog metadata** | At 1 KB/account, **50 GB**. Five profiles/account at 1 KB/profile would use **250 GB**. At 10 KB/playable, catalog metadata is **1.6 GB**. A 1 MB/profile history budget would reach **250 TB** under the five-profile assumption. Set retention and account for indexes and replicas. |
-| **Daily viewing** | **10M × 3 = 30M sessions/day** and **45M viewer-hours/day**. Dividing by 24 hours gives **1.875M average concurrent streams**. |
-| **Delivery** | **30M × 3 GB = 90 PB/day**. One session averages **3 GB × 8 ÷ 5,400 s ≈ 4.44 Mb/s**. At **3M** concurrent streams, that is **13.33 Tb/s** aggregate peak across edges. Budget CDN fills and origin egress separately. |
-| **Playback starts and segments** | **30M ÷ 86,400 ≈ 347 starts/s on average**. At peak, **3M ÷ 4 s = 750,000 video segment requests/s** with four-second segments. Audio, retries, manifests, and downloads add traffic. |
-| **Encoding** | **100 new playables/day × 1.5 source hours × 5 renditions = 750 worker-hours/day** if each rendition encodes at real-time speed on one worker. Job duration, codec, hardware, and release deadlines determine actual worker capacity. |
-| **Recommendations** | **10M × 10 = 100M requests/day**, or about **1,157 requests/s** on average. At **100 ms** each, that totals about **2,778 request-hours/day** of elapsed work. Measure cache hits, batch work, and model-server saturation to size compute. |
+| Quantity | Calculation | Result |
+| --- | --- | --- |
+| **Video inventory** | **10,000 movies + 5,000 series × 30 episodes = 160,000 playables**. At 3 GB each, one representation totals **480 TB**. For the real packaged inventory, sum `MediaObject.size_bytes` once per stored file across published and staged packages, including video, audio, text, and manifests. Budget source masters, backups, and regional or edge copies separately. | **160,000 playables**<br>**480 TB** at one representation each |
+| **Account and catalog metadata** | At 1 KB/account, **50 GB**. Five profiles/account at 1 KB/profile would use **250 GB**. At 10 KB/playable, catalog metadata is **1.6 GB**. A 1 MB/profile history budget would reach **250 TB** under the five-profile assumption. Set retention and account for indexes and replicas. | **50 GB** accounts<br>**250 GB** profiles<br>**1.6 GB** catalog<br>**250 TB** history |
+| **Daily viewing** | **10M × 3 = 30M sessions/day** and **45M viewer-hours/day**. Dividing by 24 hours gives **1.875M average concurrent streams**. | **30M sessions/day**<br>**45M viewer-hours/day**<br>**1.875M** average concurrent streams |
+| **Delivery** | **30M × 3 GB = 90 PB/day**. One session averages **3 GB × 8 ÷ 5,400 s ≈ 4.44 Mb/s**. At **3M** concurrent streams, that is **13.33 Tb/s** aggregate peak across edges. Budget CDN fills and origin egress separately. | **90 PB/day** to viewers<br>**13.33 Tb/s** peak edge delivery |
+| **Playback starts and segments** | **30M ÷ 86,400 ≈ 347 starts/s on average**. At peak, **3M ÷ 4 s = 750,000 video segment requests/s** with four-second segments. Audio, retries, manifests, and downloads add traffic. | **347 starts/s** average<br>**750,000 video segment requests/s** peak |
+| **Encoding** | **100 new playables/day × 1.5 source hours × 5 renditions = 750 worker-hours/day** if each rendition encodes at real-time speed on one worker. Job duration, codec, hardware, and release deadlines determine actual worker capacity. | **750 worker-hours/day** |
+| **Recommendations** | **10M × 10 = 100M requests/day**, or about **1,157 requests/s** on average. At **100 ms** each, that totals about **2,778 request-hours/day** of elapsed work. Measure cache hits, batch work, and model-server saturation to size compute. | **100M requests/day**<br>**1,157 requests/s** average<br>**2,778 request-hours/day** elapsed |
 
 ### Storage Estimation
 
