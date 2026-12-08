@@ -168,6 +168,8 @@ Start with the files already in the library. **10,000 movies + 5,000 series × 3
 
 **Inventory growth** estimates how much storage is added over time. In a separate example with **100,000 uploads/day at 500 MB each**, incoming files add **50 TB/day**, or **1.5 PB over 30 days** if all are retained. That figure covers the uploaded files before adding encoded renditions, replicas, or backups.
 
+> **Storage result.** **480 TB** for one stored representation of each of the 160,000 playables.
+
 ### Bandwidth and Concurrent Streams
 
 1. **Daily volume.** At **10M viewers × 3 sessions × 3 GB**, viewers receive **90 PB/day**.
@@ -178,6 +180,8 @@ Use the resulting estimate for traffic from edges to viewers. Size origin traffi
 
 **Separate high-volume scenario.** At **1B views/day × 500 MB delivered per view**, daily transfer is **500 PB**. Multiply by 8 to convert bytes to bits, then divide by **86,400 seconds** to get **46.3 Tb/s on average**.
 
+> **Bandwidth and concurrency result.** **90 PB/day** delivered to viewers, **1.875M concurrent streams on average**, and **13.33 Tb/s** of edge delivery at the assumed peak of **3M streams**.
+
 ### Requests per Second
 
 - **Playback starts** reach the playback API. With **30M starts/day**, the average is **30M ÷ 86,400 ≈ 347 starts/s**.
@@ -186,11 +190,15 @@ Use the resulting estimate for traffic from edges to viewers. Size origin traffi
 
 Measure peak rates by endpoint and region. A release can create a burst of playback starts, while streams already playing continue to generate segment requests.
 
+> **Request rate result.** **347 average playback starts/s** at the API and **750,000 peak video segment requests/s** at the CDN.
+
 ### Server Estimation
 
 **Playback API.** Divide peak playback starts per second by the sustainable starts per second of one instance, then round up. Test instance capacity with representative traffic at the required latency. For example, an illustrative peak of **1,000 starts/s** and a tested capacity of **250 starts/s per instance** give **4 serving instances**. Deploying **2 instances in each of 3 zones** leaves 4 if one zone fails, assuming the remaining zones and dependencies can absorb the traffic.
 
 **CDN edges.** For each region, divide peak media bandwidth by tested bandwidth per edge server. Also divide peak simultaneous streams by tested simultaneous streams per edge server. Take the larger count, round up, and add capacity for failures. Verify that the servers can sustain both limits under the same playback workload. Daily active viewers measure how many people visit in a day. Peak concurrent streams measure how many streams the edges need to serve at once.
+
+> **Server sizing result.** For the example peak of 1,000 playback starts/s, the API needs **4 serving instances**. Deploy **6 across three zones** to keep 4 available if one zone fails.
 
 ### Encoding and Recommendation Processing
 
@@ -204,6 +212,8 @@ See [FFmpeg on transcoding](https://ffmpeg.org/ffmpeg.html#Transcoding) and [FFm
 
 - **Transcoding.** In this example, the service makes five playback renditions from each already encoded master. Allow one worker-hour per source hour for each rendition’s decoding and re-encoding. **100 new playables/day × 1.5 source hours × 5 renditions = 750 worker-hours/day** under that assumption. That averages **31.25 busy workers** if the work spreads evenly over 24 hours. Size the pool using measured transcode times, job arrival rates, and release deadlines. [AWS MediaConvert output documentation](https://docs.aws.amazon.com/mediaconvert/latest/ug/output-settings.html)
 - **Recommendations.** **10M viewers × 10 requests/day = 100M requests/day**, or **about 1,157 requests/s on average**. At **100 ms per request**, the total is **10M seconds ≈ 2,778 request-hours/day** of elapsed request time. Requests can overlap and spend time waiting for other services. Size model serving from cache-miss traffic, measured throughput, and the latency target.
+
+> **Processing result.** **750 transcoding worker-hours/day** and about **2,778 elapsed recommendation request-hours/day**.
 
 ### Scaling Decisions
 
