@@ -20,7 +20,7 @@
     - [C4 Container Diagram](#c4-container-diagram)
   - [2. Request Flow](#2-request-flow)
     - [What Happens When You Press Play?](#what-happens-when-you-press-play)
-    - [Play and Resume Sequence](#play-and-resume-sequence)
+    - [C4 Dynamic Diagram (Sequence Style)](#c4-dynamic-diagram-sequence-style)
     - [C4 Dynamic Diagram (Collaboration Style)](#c4-dynamic-diagram-collaboration-style)
   - [3. Data Flow](#3-data-flow)
   - [Technology Choices](#technology-choices)
@@ -291,7 +291,9 @@ Open the streaming service boundary to see where each responsibility lives. A **
 
 See the [Video Service](#video-service) sequence for the manifest request, license exchange, and first media segments.
 
-#### Play and Resume Sequence
+<a name="play-and-resume-sequence"></a>
+
+#### C4 Dynamic Diagram (Sequence Style)
 
 Follow the same *Harbor Lights* session across services. The diagram shows the services that handle each call. Client API calls pass through the gateway shown in the container diagram. After playback starts, the viewing service saves the resume position and event intake sends viewing events to Kafka. As soon as the checkpoint is available, the phone can read it and request its own authorized playback session. Event processing can catch up independently. [C4 Dynamic diagrams](https://c4model.com/diagrams/dynamic)
 
@@ -301,7 +303,7 @@ Follow the same *Harbor Lights* session across services. The diagram shows the s
 
 #### C4 Dynamic Diagram (Collaboration Style)
 
-Follow the six numbered arrows to see how the TV starts *Harbor Lights*. The Playback API authorizes the request. The TV then fetches the manifest and first segments directly from the external CDN edge and starts rendering once enough media arrives. For optional DRM, failures, resume, and viewing events, see the [Play and Resume Sequence](#play-and-resume-sequence). [C4 dynamic diagram styles](https://c4model.com/diagrams/dynamic)
+Follow the six numbered arrows to see how the TV starts *Harbor Lights*. The Playback API authorizes the request. The TV then fetches the manifest and first segments directly from the external CDN edge and starts rendering once enough media arrives. For optional DRM, failures, resume, and viewing events, see the [sequence-style diagram](#c4-dynamic-diagram-sequence-style). [C4 dynamic diagram styles](https://c4model.com/diagrams/dynamic)
 
 ![C4 collaboration diagram with six numbered arrows. The TV requests playback and receives session and manifest access from the Playback API. It then requests and receives the manifest and first segments directly from the external Managed CDN edge.](assets/netflix/playback-c4-collaboration.svg)
 
