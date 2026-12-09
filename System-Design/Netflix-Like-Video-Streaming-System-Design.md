@@ -241,8 +241,6 @@ See [FFmpeg on transcoding](https://ffmpeg.org/ffmpeg.html#Transcoding) and [FFm
 
 ### 1. System Architecture
 
-![Netflix-like system architecture. Clients call backend services through the regional load balancer and API gateway, and fetch video directly from the CDN. Services use databases, Redis, and Kafka. Encoding workers prepare packages in object storage for delivery.](assets/netflix/service-architecture.svg)
-
 > **The application coordinates playback. The CDN delivers media to the player.** Background workers prepare content and process viewing events.
 
 - **Client and player.** Web, mobile, TV, and console apps let viewers browse, search, and manage profiles. The player fetches media, renders it, adapts quality, and reports progress and playback events.
@@ -257,7 +255,7 @@ See [FFmpeg on transcoding](https://ffmpeg.org/ffmpeg.html#Transcoding) and [FFm
 
 **Netflix in practice.** Netflix’s published architecture describes application services on AWS and media delivery through Open Connect. Open Connect Appliances (OCAs) are deployed inside eligible ISP networks and at interconnection sites. The diagram illustrates a reference design for a similar service. [Netflix cloud migration](https://about.netflix.com/en/news/completing-the-netflix-cloud-migration) · [Open Connect](https://openconnect.netflix.com/en/)
 
-> **Context** shows who uses the system and which other systems it depends on. **Containers** show the applications and data stores inside it. **Sequence** shows the order in which they interact.
+> **Context** shows who uses the system and which other systems it depends on. **Containers** show the applications and data stores inside it. **Dynamic** diagrams show how those parts work together during a particular story.
 
 #### C4 System Context
 
@@ -279,17 +277,7 @@ Open the streaming service boundary to see where each responsibility lives. A **
 
 #### What Happens When You Press Play?
 
-![Seven-step playback flow for Harbor Lights. The TV requests a session through the application, receives manifest access and a license when required, fetches segments directly from the CDN, and reports resume checkpoints separately from viewing events.](assets/netflix/playback-request-flow.svg)
-
-1. **Request a playback session.** Profile `p-17` selects *Harbor Lights* on the TV. The player sends `POST /v1/playback-sessions` for playable `pl-101` with its device capabilities.
-2. **Route the request.** The regional load balancer forwards the request to a healthy gateway instance. The gateway validates the viewer’s session and routes the call to the playback service.
-3. **Check eligibility and choose media.** Playback checks profile access, subscription, territory, and title rights. It chooses a compatible published package and an eligible edge based on availability and content placement. If policy denies the request or the service cannot verify eligibility, it returns the corresponding denial or temporary error.
-4. **Get access and a license.** The player receives session `ps-481-tv` and short-lived access to the manifest. It fetches the manifest from the edge and, for protected content, obtains a compatible license from the license service.
-5. **Fetch segments directly.** The player requests video segments from the CDN edge. A generic pull-through CDN can fetch missing media through the origin. If a delivery endpoint is unavailable, the player can try an eligible alternate within its retry budget.
-6. **Render and adapt.** The player renders the first frame and uses its measured throughput and playback buffer to choose the quality of upcoming segments.
-7. **Report progress and viewing activity.** The progress API commits resume checkpoints. Viewing and quality events go to event intake for asynchronous processing. Later, the phone reads the accepted checkpoint and opens its own authorized session.
-
-See the [Video Service](#video-service) sequence for the manifest request, license exchange, and first media segments.
+The TV asks the application for permission to play *Harbor Lights*, then fetches the video directly from the CDN. Follow the [sequence-style diagram](#c4-dynamic-diagram-sequence-style) to see the calls in time order, or follow the numbered arrows in the [collaboration-style diagram](#c4-dynamic-diagram-collaboration-style) to see which parts handle each stage.
 
 <a name="play-and-resume-sequence"></a>
 
@@ -303,17 +291,36 @@ Follow the same *Harbor Lights* session across services. The diagram shows the s
 
 #### C4 Dynamic Diagram (Collaboration Style)
 
-Follow the six numbered arrows to see how the TV starts *Harbor Lights*. The Playback API authorizes the request. The TV then fetches the manifest and first segments directly from the external CDN edge and starts rendering once enough media arrives. For optional DRM, failures, resume, and viewing events, see the [sequence-style diagram](#c4-dynamic-diagram-sequence-style). [C4 dynamic diagram styles](https://c4model.com/diagrams/dynamic)
+Follow *Harbor Lights* from upload to viewing and resume. The first number on each arrow identifies the panel. Within panel 4, **4a** saves and resumes playback while **4b** sends viewing events for background processing. [C4 dynamic diagram styles](https://c4model.com/diagrams/dynamic)
 
-![C4 collaboration diagram with six numbered arrows. The TV requests playback and receives session and manifest access from the Playback API. It then requests and receives the manifest and first segments directly from the external Managed CDN edge.](assets/netflix/playback-c4-collaboration.svg)
+![Panel 1. The publisher registers and uploads the master. The Asset API schedules verified work, encoding workers create the approved package, and the media becomes available to the external CDN edge.](assets/netflix/playback-c4-collaboration-prepare.svg)
 
-[Open full-size SVG](assets/netflix/playback-c4-collaboration.svg) · [PlantUML source](assets/netflix/playback-c4-collaboration.puml)
+![Panel 2. The TV uses the load balancer and API gateway to browse and request playback. Playback checks account access, title rights, and package eligibility before returning the TV session and manifest access.](assets/netflix/playback-c4-collaboration-authorize.svg)
+
+![Panel 3. The TV gets the manifest and segments directly from the external CDN edge. For protected media, it exchanges a DRM challenge and license with the application.](assets/netflix/playback-c4-collaboration.svg)
+
+![Panel 4. One path saves TV progress so the phone can read it and request its own session. An independent path sends viewing events through Event Intake and Kafka to background consumers.](assets/netflix/playback-c4-collaboration-resume.svg)
+
+[PlantUML source for all four panels](assets/netflix/playback-c4-collaboration.puml)
+
+**How to read this diagram**
+
+| Arrows | What happens |
+| --- | --- |
+| **1.1–1.3 · Upload the master** | The publisher asks the **Asset API** for upload access, uploads the **master** (the original media file) to object storage, and confirms the file version and checksum. The Asset API verifies the upload. |
+| **1.4–1.7 · Prepare the media** | The Asset API saves the verified job and an **outbox entry** telling a relay to send the job to the encoding work queue. The queue assigns it to a worker. The worker reads the master, builds and verifies the media package, and stores it. Once published, the package is available to the **CDN edge**, a server that delivers media near viewers. |
+| **2.1–2.4 · Browse and press Play** | Profile `p-17` uses the TV app to browse or search and selects *Harbor Lights*. The **load balancer** picks a healthy gateway instance. The **API gateway** validates and routes calls to catalog and discovery for browsing, or to playback for the selected video `pl-101` and the TV’s capabilities. |
+| **2.5–2.7 · Check access** | Playback checks the profile and subscription with the account APIs, then checks title rights and territory with the catalog. It selects a compatible published package and an eligible CDN edge. Through the gateway and load balancer, it returns `ps-481-tv` (the TV’s **playback session ID**) and short-lived manifest access. |
+| **3.1–3.4 · Get the playback guide and license** | The TV asks the CDN for the **manifest**, which lists available qualities and tells the player how to find the media. For protected content, the TV also sends a challenge through the gateway to the license service. The returned **DRM license** lets that device play the encrypted media under the applicable rules. |
+| **3.5–3.6 · Stream and adapt** | The TV asks the CDN for the first **segments**, short pieces of encoded media. The edge returns them. The TV starts once enough media is buffered and uses its connection speed and buffer to choose the quality of later segments. |
+| **4a.1–4a.4 · Resume on the phone** | The TV sends its session, update sequence, and position to the viewing service. The service commits a **checkpoint** (the saved resume position) in durable storage. The phone asks the viewing service for that saved position, then requests its own authorized playback session. |
+| **4b.1–4b.3 · Process viewing events** | The TV sends play and quality events to **Event Intake**, which validates and appends them to **Kafka**, a retained event log. Background consumers use those events to build watch history, measure playback quality, and update recommendation features. |
+
+> **The phone can resume from the saved checkpoint while Kafka consumers are still processing viewing events.**
+
+The [sequence-style diagram](#c4-dynamic-diagram-sequence-style) shows the denial path, optional license exchange, and acknowledgments. The [Video Service](#video-service) and [CDN](#cdn) sections explain the playback contracts and delivery fallback.
 
 ### 3. Data Flow
-
-![Playback data flow for Harbor Lights. The Viewing service saves the TV's resume position and returns it when the phone asks. Separately, event intake sends viewing events to Kafka for consumers that build watch history, playback analytics, and recommendation features.](assets/netflix/playback-data-flow.svg)
-
-> **The phone can resume from the saved checkpoint while viewing events are still being processed.**
 
 - **Catalog and account data.** The owning services store account, subscription, profile, and catalog records. Search reads a catalog projection, and Redis serves eligible cached reads. Playback checks current entitlement and title rights before granting access. [Supporting Services](#supporting-services)
 - **Media files.** The encoding work queue feeds workers that validate and store versioned packages in object storage. A generic pull-through CDN can fetch missing media via the origin, while Open Connect primarily fills embedded appliances ahead of demand and can steer viewers to another eligible appliance or site. [CDN](#cdn) · [Open Connect fill patterns](https://openconnect.zendesk.com/hc/en-us/articles/360035618071-Fill-patterns)

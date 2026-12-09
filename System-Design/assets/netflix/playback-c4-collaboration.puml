@@ -1,30 +1,137 @@
-@startuml
+@startuml playback-c4-collaboration-prepare
 !include <C4/C4_Dynamic>
 
 LAYOUT_TOP_DOWN()
 skinparam backgroundColor #F8FAFC
 skinparam defaultFontName Arial
 skinparam shadowing false
-skinparam nodesep 48
-skinparam ranksep 56
+skinparam wrapWidth 160
+skinparam nodesep 36
+skinparam ranksep 45
 UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
 UpdateElementStyle("external_system", $bgColor="#55677A", $fontColor="#FFFFFF", $borderColor="#55677A")
-AddRelTag("media", $lineColor="#267258", $textColor="#195941", $legendText="Direct media exchange")
+AddRelTag("media", $lineColor="#267258", $textColor="#195941", $legendText="Media transfer")
+AddRelTag("async", $lineColor="#8B5719", $textColor="#734610", $lineStyle=DashedLine(), $legendText="Background work or events")
+title <size:22>1. Prepare and publish</size>
 
-title <size:22>C4 Dynamic | Starting Harbor Lights</size>
+Person(publisher, "Content publisher")
+System_Boundary(streaming, "Netflix-like streaming service") {
+  Container(asset, "Asset API", "Application service", "Verifies uploads.")
+  ContainerQueue(jobs, "Encoding work queue", "Job broker")
+  Container(encoder, "Encoding workers", "Background service")
+  ContainerDb(media, "Media storage", "Object storage", "Masters and approved packages")
+}
+System_Ext(cdn, "Managed CDN edge")
+
+Rel_D(publisher, asset, "Registers upload", $index="1.1")
+Rel_D(publisher, media, "Uploads master", $tags="media", $index="1.2")
+Rel_D(publisher, asset, "Confirms upload", $index="1.3")
+Rel_R(asset, jobs, "Enqueues job\nvia outbox", $tags="async", $index="1.4")
+Rel_R(jobs, encoder, "Assigns job", $tags="async", $index="1.5")
+Rel_D(encoder, media, "Reads source\nStores output", $index="1.6")
+Rel_D(media, cdn, "Supplies published media", $tags="media", $index="1.7")
+
+SHOW_LEGEND()
+@enduml
+
+@startuml playback-c4-collaboration-authorize
+!include <C4/C4_Dynamic>
+
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 160
+skinparam nodesep 36
+skinparam ranksep 45
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+UpdateElementStyle("external_system", $bgColor="#55677A", $fontColor="#FFFFFF", $borderColor="#55677A")
+title <size:22>2. Discover and authorize</size>
 
 System_Boundary(streaming, "Netflix-like streaming service") {
-  Container(playback, "Playback and license APIs", "Application services", "Checks eligibility and grants playback access.")
-  Container(tv, "TV player", "TV app", "Requests and plays media.")
+  Container(tv, "TV player", "TV app", "Profile p-17")
+  Container(lb, "Regional load balancer", "Application traffic")
+  Container(gateway, "API gateway", "HTTPS")
+  Container(playback, "Playback and license APIs", "Application services", "Selects a compatible package and eligible edge.")
+  Container(account, "Account and viewing APIs", "Application services")
+  Container(discovery, "Catalog and discovery APIs", "Application services")
+}
+
+Rel_R(tv, lb, "Sends browse and\nplayback requests", $index="2.1")
+Rel_R(lb, gateway, "Forwards API calls", $index="2.2")
+Rel_D(gateway, discovery, "Browse / search", $index="2.3")
+Rel_D(gateway, playback, "Routes Play for pl-101", $index="2.4")
+Rel_D(playback, account, "Checks profile\nand subscription", $index="2.5")
+Rel_D(playback, discovery, "Checks territory\nand title rights", $index="2.6")
+Rel_U(playback, gateway, "Returns ps-481-tv\nand manifest access", $index="2.7")
+
+SHOW_LEGEND()
+@enduml
+
+@startuml playback-c4-collaboration
+!include <C4/C4_Dynamic>
+
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 160
+skinparam nodesep 36
+skinparam ranksep 45
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+UpdateElementStyle("external_system", $bgColor="#55677A", $fontColor="#FFFFFF", $borderColor="#55677A")
+AddRelTag("media", $lineColor="#267258", $textColor="#195941", $legendText="Media transfer")
+title <size:22>3. Fetch and play</size>
+
+System_Boundary(streaming, "Netflix-like streaming service") {
+  Container(playback, "Playback and license APIs", "Application services", "Validates protected playback.")
+  Container(tv, "TV player", "TV app", "Starts playback and adapts quality.")
 }
 System_Ext(cdn, "Managed CDN edge", "Serves manifests and video segments.")
 
-Rel_U(tv, playback, "Requests a playback session", "HTTPS", $index=Index())
-Rel_D(playback, tv, "Returns ps-481-tv\nand manifest access", $index=Index())
-Rel_D(tv, cdn, "Requests the manifest", "HTTPS", $tags="media", $index=Index())
-Rel_U(cdn, tv, "Returns the manifest", $tags="media", $index=Index())
-Rel_D(tv, cdn, "Requests the first segments", "HTTPS", $tags="media", $index=Index())
-Rel_U(cdn, tv, "Delivers video segments", $tags="media", $index=Index())
+Rel_D(tv, cdn, "Requests manifest", $tags="media", $index="3.1")
+Rel_U(cdn, tv, "Returns manifest", $tags="media", $index="3.2")
+Rel_U(tv, playback, "Sends DRM challenge\nif a license is required", $index="3.3")
+Rel_D(playback, tv, "Returns device license", $index="3.4")
+Rel_D(tv, cdn, "Requests first segments", $tags="media", $index="3.5")
+Rel_U(cdn, tv, "Delivers video segments", $tags="media", $index="3.6")
+
+SHOW_LEGEND()
+@enduml
+
+@startuml playback-c4-collaboration-resume
+!include <C4/C4_Dynamic>
+
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 160
+skinparam nodesep 36
+skinparam ranksep 45
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+UpdateElementStyle("external_system", $bgColor="#55677A", $fontColor="#FFFFFF", $borderColor="#55677A")
+AddRelTag("async", $lineColor="#8B5719", $textColor="#734610", $lineStyle=DashedLine(), $legendText="Background work or events")
+title <size:22>4. Resume and process feedback</size>
+
+System_Boundary(streaming, "Netflix-like streaming service") {
+  Container(tv, "TV player", "TV app")
+  Container(phone, "Phone player", "Mobile app")
+  Container(account, "Account and viewing APIs", "Application services")
+  ContainerDb(records, "Service-owned stores", "Durable checkpoint store")
+  Container(playback, "Playback and license APIs", "Application services")
+  Container(intake, "Event intake", "Application service")
+  ContainerQueue(events, "Retained event log", "Kafka")
+  Container(consumers, "Event consumers", "Background services")
+}
+
+Rel_D(tv, account, "Sends progress", $index="4a.1")
+Rel_D(account, records, "Commits checkpoint", $index="4a.2")
+Rel_D(phone, account, "Reads saved position", $index="4a.3")
+Rel_D(phone, playback, "Requests its own session", $index="4a.4")
+Rel_D(tv, intake, "Sends viewing and\nquality events", $index="4b.1")
+Rel_D(intake, events, "Appends validated events", $tags="async", $index="4b.2")
+Rel_D(events, consumers, "Supplies events for history,\nanalytics, and recommendations", $tags="async", $index="4b.3")
 
 SHOW_LEGEND()
 @enduml
