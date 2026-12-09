@@ -52,7 +52,7 @@ events -down-> history : Builds history
 events -down-> index : Refreshes search
 events -down-> analytics : Feeds analytics
 events -down-> features : Updates features
-features -down-> cache : Caches ranked rows
+features -down-> cache : Caches\nranked rows
 
 legend bottom
 |<#E5EFFF>   | Authoritative records and media |

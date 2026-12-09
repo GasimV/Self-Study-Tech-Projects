@@ -23,14 +23,22 @@ Deployment_Node(region, "Application region", "Cloud region") {
   Deployment_Node(ingress, "Regional load balancer", "Managed ingress", "Routes to healthy gateways.")
   Deployment_Node(cluster, "Application cluster", "Kubernetes") {
     Deployment_Node(zoneA, "Availability zone A", "Kubernetes worker nodes") {
-      Container(gatewayA, "API gateway A", "HTTPS gateway", "Routes application requests.")
-      Container(apiA, "Application APIs A", "Service instances", "Playback, account, catalog.")
+      Deployment_Node(gatewayPodA, "Gateway pod", "Kubernetes pod") {
+        Container(gatewayA, "API gateway A", "HTTPS gateway", "Routes application requests.")
+      }
+      Deployment_Node(apiPodsA, "Application pods", "Kubernetes pods") {
+        Container(apiA, "Application APIs A", "Service instances", "Playback, account, catalog.")
+      }
     }
     Deployment_Node(zoneB, "Availability zone B", "Kubernetes worker nodes") {
-      Container(gatewayB, "API gateway B", "HTTPS gateway", "Routes application requests.")
-      Container(apiB, "Application APIs B", "Service instances", "Playback, account, catalog.")
+      Deployment_Node(gatewayPodB, "Gateway pod", "Kubernetes pod") {
+        Container(gatewayB, "API gateway B", "HTTPS gateway", "Routes application requests.")
+      }
+      Deployment_Node(apiPodsB, "Application pods", "Kubernetes pods") {
+        Container(apiB, "Application APIs B", "Service instances", "Playback, account, catalog.")
+      }
     }
-    Deployment_Node(pools, "Background worker pools", "Kubernetes workloads") {
+    Deployment_Node(pools, "Background worker pools", "Kubernetes worker pods") {
       Container(encoder, "Encoding workers", "Worker instances", "Prepare media.")
       Container(consumer, "Event consumers", "Worker instances", "Process retained events.")
     }

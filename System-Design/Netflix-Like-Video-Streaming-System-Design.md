@@ -276,9 +276,9 @@ Open the streaming service boundary to see where each responsibility lives. A **
 
 #### C4 Deployment Diagram (Production)
 
-This example places one Kubernetes cluster in a cloud region, with worker nodes in two **availability zones**. Each zone shows a representative API gateway and application replica. The regional load balancer routes application requests to healthy gateways. Encoding workers and event consumers run in separate workload pools that can scale independently of the APIs. [C4 Deployment diagrams](https://c4model.com/diagrams/deployment)
+This example places one Kubernetes cluster in a cloud region, with **worker nodes** in two availability zones. A worker node is a physical or virtual machine. A **pod** runs one or more containers together on a single node. The diagram shows gateway and application pods in both zones. The regional load balancer routes application requests to healthy gateways. Encoding and event consumer pods run in separate worker pools that can scale independently of the APIs. [C4 Deployment diagrams](https://c4model.com/diagrams/deployment)
 
-![Production C4 deployment diagram. The viewer sends API requests through a regional load balancer to Kubernetes workloads in two availability zones and requests video directly from a managed CDN outside the application region. Background workers use regional messaging and media storage.](assets/netflix/c4-production-deployment.svg)
+![Production C4 deployment diagram. The viewer sends API requests through a regional load balancer to gateway and application pods on Kubernetes worker nodes in two availability zones. The viewer requests video directly from the managed CDN. Background worker pods use regional messaging and media storage.](assets/netflix/c4-production-deployment.svg)
 
 [Open full-size SVG](assets/netflix/c4-production-deployment.svg) · [PlantUML source](assets/netflix/c4-production-deployment.puml)
 
