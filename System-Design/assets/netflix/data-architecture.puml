@@ -1,0 +1,64 @@
+@startuml
+top to bottom direction
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam nodesep 24
+skinparam ranksep 38
+skinparam ArrowColor #475569
+skinparam ArrowFontColor #253B51
+skinparam packageStyle rectangle
+skinparam packageBackgroundColor #F1F5F9
+skinparam packageBorderColor #A1B4C8
+skinparam databaseBorderColor #A1B4C8
+skinparam rectangleBorderColor #A1B4C8
+
+title <size:24>Data Architecture | Netflix-like streaming</size>
+
+package "Accounts, catalog, and viewing" {
+  database "Accounts, subscriptions,\nand profiles\n**PostgreSQL**\nIdentity, billing, and profiles" as accounts #E5EFFF
+  database "Titles and territory rights\n**PostgreSQL**\nCatalog service" as catalog #E5EFFF
+  rectangle "Viewing APIs\nAccept and read progress" as viewing #FFFFFF
+  database "Resume checkpoints\n**Cassandra-style store**\nViewing service" as progress #E5EFFF
+}
+
+package "Media" {
+  database "Package metadata\n**Metadata database**\nMedia service" as metadata #E5EFFF
+  database "Masters and approved packages\n**Object storage**\nMedia service" as objects #E5EFFF
+  rectangle "Managed CDN edge\n**Cached media copies**" as cdn #EDF2F6
+}
+
+package "Events and derived data" {
+  rectangle "Event intake\nValidates playback events" as intake #FFFFFF
+  queue "Viewing and catalog events\n**Kafka**\nRetained event log" as events #FFF0D8
+  database "Watch history\n**Cassandra-style store**\nViewing service" as history #E5F5ED
+  database "Search projection\n**Elasticsearch**\nCatalog and search" as index #E5F5ED
+  database "Playback analytics\n**Warehouse or lake**\nAnalytics" as analytics #E5F5ED
+  database "Recommendation features\n**Feature data**\nRecommendation service" as features #E5F5ED
+  rectangle "Catalog and recommendation cache\n**Redis**\nDisposable serving copies" as cache #EDF2F6
+}
+
+viewing -down-> progress : Saves and reads
+accounts -[hidden]down-> catalog
+accounts -[hidden]right-> viewing
+metadata -down-> objects : References\nobject keys
+objects -down-> cdn : Supplies published copies
+progress -[hidden]down-> intake
+cdn -[hidden]down-> intake
+catalog -down-> events : Catalog publisher sends changes
+intake -down-> events : Appends validated events
+events -down-> history : Builds history
+events -down-> index : Refreshes search
+events -down-> analytics : Feeds analytics
+events -down-> features : Updates features
+features -down-> cache : Caches ranked rows
+
+legend bottom
+|<#E5EFFF>   | Authoritative records and media |
+|<#FFF0D8>   | Retained events for replay |
+|<#E5F5ED>   | Derived data built by consumers |
+|<#EDF2F6>   | Cached copies that can be repopulated |
+|<#FFFFFF>   | Application service |
+endlegend
+@enduml

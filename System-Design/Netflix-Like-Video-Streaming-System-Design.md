@@ -18,11 +18,12 @@
   - [1. System Architecture](#1-system-architecture)
     - [C4 System Context](#c4-system-context)
     - [C4 Container Diagram](#c4-container-diagram)
+    - [C4 Deployment Diagram (Production)](#c4-deployment-diagram-production)
   - [2. Request Flow](#2-request-flow)
     - [What Happens When You Press Play?](#what-happens-when-you-press-play)
     - [C4 Dynamic Diagram (Sequence Style)](#c4-dynamic-diagram-sequence-style)
     - [C4 Dynamic Diagram (Collaboration Style)](#c4-dynamic-diagram-collaboration-style)
-  - [3. Data Flow](#3-data-flow)
+  - [3. Data Architecture](#3-data-architecture)
   - [Technology Choices](#technology-choices)
 - [Low-Level Design](#low-level-design)
   - [Video Service](#video-service)
@@ -255,7 +256,7 @@ See [FFmpeg on transcoding](https://ffmpeg.org/ffmpeg.html#Transcoding) and [FFm
 
 **Netflix in practice.** Netflix’s published architecture describes application services on AWS and media delivery through Open Connect. Open Connect Appliances (OCAs) are deployed inside eligible ISP networks and at interconnection sites. The diagram illustrates a reference design for a similar service. [Netflix cloud migration](https://about.netflix.com/en/news/completing-the-netflix-cloud-migration) · [Open Connect](https://openconnect.netflix.com/en/)
 
-> **Context** shows who uses the system and which other systems it depends on. **Containers** show the applications and data stores inside it. **Dynamic** diagrams show how those parts work together during a particular story.
+> **Context** shows who uses the system and which other systems it depends on. **Containers** show the applications and data stores inside it. **Deployment** shows where their instances run. **Dynamic** diagrams show how those parts work together during a particular story.
 
 #### C4 System Context
 
@@ -272,6 +273,16 @@ Open the streaming service boundary to see where each responsibility lives. A **
 ![C4 Container diagram showing viewer apps, the API gateway, backend services, service-owned data stores, Redis, Kafka, and the encoding pipeline. External providers handle delivery, payments, and notifications.](assets/netflix/c4-containers.svg)
 
 [Open full-size SVG](assets/netflix/c4-containers.svg) · [PlantUML source](assets/netflix/c4-containers.puml)
+
+#### C4 Deployment Diagram (Production)
+
+This example places one Kubernetes cluster in a cloud region, with worker nodes in two **availability zones**. Each zone shows a representative API gateway and application replica. The regional load balancer routes application requests to healthy gateways. Encoding workers and event consumers run in separate workload pools that can scale independently of the APIs. [C4 Deployment diagrams](https://c4model.com/diagrams/deployment)
+
+![Production C4 deployment diagram. The viewer sends API requests through a regional load balancer to Kubernetes workloads in two availability zones and requests video directly from a managed CDN outside the application region. Background workers use regional messaging and media storage.](assets/netflix/c4-production-deployment.svg)
+
+[Open full-size SVG](assets/netflix/c4-production-deployment.svg) · [PlantUML source](assets/netflix/c4-production-deployment.puml)
+
+The databases, Redis, Kafka, encoding queue, and object storage expose regional endpoints outside the application cluster. Both application replicas use the same regional data services. The diagram traces those connections from the zone A replica. Each stateful service has its own replication and failover design. The player reaches the external CDN edge directly for manifests and segments. See [Scaling, Failure Modes, and Recovery](#scaling-failure-modes-and-recovery) for zone and regional failure handling.
 
 ### 2. Request Flow
 
@@ -320,7 +331,17 @@ Follow *Harbor Lights* from upload to viewing and resume. The first number on ea
 
 The [sequence-style diagram](#c4-dynamic-diagram-sequence-style) shows the denial path, optional license exchange, and acknowledgments. The [Video Service](#video-service) and [CDN](#cdn) sections explain the playback contracts and delivery fallback.
 
-### 3. Data Flow
+<a name="3-data-flow"></a>
+
+### 3. Data Architecture
+
+The data architecture shows **which service owns each dataset, where it is stored, and how downstream copies are made**. An authoritative record is the source used to make decisions or recover state. Derived data is built from source records or retained events. Cached copies can be repopulated from their upstream sources.
+
+![Data architecture for the streaming service. Service-owned operational stores hold account data, catalog rights, and checkpoints. Media metadata references durable objects, and the CDN caches published files. Consumers read retained Kafka events to build watch history, search, analytics, and recommendation data. Redis holds disposable serving copies.](assets/netflix/data-architecture.svg)
+
+[Open full-size SVG](assets/netflix/data-architecture.svg) · [PlantUML source](assets/netflix/data-architecture.puml)
+
+For *Harbor Lights*, the viewing service writes the TV's accepted checkpoint and reads it when the phone asks where to resume. Kafka consumers can build watch history and update recommendation features later. Retain source records and events needed for recovery and replay. The [data model and ER diagrams](#designing-the-data-model) show the entities and how they relate.
 
 - **Catalog and account data.** The owning services store account, subscription, profile, and catalog records. Search reads a catalog projection, and Redis serves eligible cached reads. Playback checks current entitlement and title rights before granting access. [Supporting Services](#supporting-services)
 - **Media files.** The encoding work queue feeds workers that validate and store versioned packages in object storage. A generic pull-through CDN can fetch missing media via the origin, while Open Connect primarily fills embedded appliances ahead of demand and can steer viewers to another eligible appliance or site. [CDN](#cdn) · [Open Connect fill patterns](https://openconnect.zendesk.com/hc/en-us/articles/360035618071-Fill-patterns)
@@ -604,6 +625,8 @@ The retry loop is bounded. Refresh steering information or switch to another eli
 See [Distributed Messaging and Event-Driven Architecture](Distributed-Messaging-and-Event-Driven-Architecture.md) for the outbox, work queues, and retained event streams. See [REST and HTTP Semantics](API-Design-Microservices-Security-and-Observability.md#rest-and-http-semantics) for API contracts.
 
 ### Scaling, Failure Modes, and Recovery
+
+The [C4 production deployment diagram](#c4-deployment-diagram-production) shows where the application replicas, regional services, and delivery edge sit. Use those boundaries to decide which resources to scale independently and which failures to exercise.
 
 | Scenario | Signal | Design response |
 | --- | --- | --- |

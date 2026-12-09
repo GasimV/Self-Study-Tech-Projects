@@ -1,0 +1,73 @@
+@startuml
+!include <C4/C4_Deployment>
+
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 128
+skinparam nodesep 18
+skinparam ranksep 34
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+UpdateElementStyle("external_system", $bgColor="#55677A", $fontColor="#FFFFFF", $borderColor="#55677A")
+AddRelTag("media", $lineColor="#267258", $textColor="#195941", $legendText="Media transfer")
+AddRelTag("async", $lineColor="#8B5719", $textColor="#734610", $lineStyle=DashedLine(), $legendText="Background jobs or events")
+
+title <size:22>C4 Deployment | Netflix-like streaming in production</size>
+
+Deployment_Node(device, "Viewer device", "TV, phone or browser") {
+  Container(player, "Viewer apps and player", "Client app", "Plays video.")
+}
+
+Deployment_Node(region, "Application region", "Cloud region") {
+  Deployment_Node(ingress, "Regional load balancer", "Managed ingress", "Routes to healthy gateways.")
+  Deployment_Node(cluster, "Application cluster", "Kubernetes") {
+    Deployment_Node(zoneA, "Availability zone A", "Kubernetes worker nodes") {
+      Container(gatewayA, "API gateway A", "HTTPS gateway", "Routes application requests.")
+      Container(apiA, "Application APIs A", "Service instances", "Playback, account, catalog.")
+    }
+    Deployment_Node(zoneB, "Availability zone B", "Kubernetes worker nodes") {
+      Container(gatewayB, "API gateway B", "HTTPS gateway", "Routes application requests.")
+      Container(apiB, "Application APIs B", "Service instances", "Playback, account, catalog.")
+    }
+    Deployment_Node(pools, "Background worker pools", "Kubernetes workloads") {
+      Container(encoder, "Encoding workers", "Worker instances", "Prepare media.")
+      Container(consumer, "Event consumers", "Worker instances", "Process retained events.")
+    }
+  }
+  Deployment_Node(online, "Online data services", "Managed regional endpoints") {
+    ContainerDb(records, "Service-owned stores", "PostgreSQL and Cassandra-style", "Durable data.")
+    ContainerDb(cache, "Discovery cache", "Redis", "Hot catalog and recommendation reads.")
+  }
+  Deployment_Node(brokers, "Messaging services", "Managed regional endpoints") {
+    ContainerQueue(jobs, "Encoding work queue", "Job broker", "Holds encoding jobs.")
+    ContainerQueue(events, "Retained event log", "Kafka", "Viewing and catalog events.")
+  }
+  Deployment_Node(origin, "Media origin storage", "Regional object storage") {
+    ContainerDb(media, "Media storage", "Object storage", "Masters and published packages.")
+  }
+}
+
+Deployment_Node(edge, "CDN delivery site", "Managed CDN provider") {
+  System_Ext(cdn, "Managed CDN edge", "Serves video near viewers.")
+}
+
+Rel_D(player, ingress, "Makes API requests", "HTTPS")
+Rel_R(player, cdn, "Fetches media directly", "HTTPS", $tags="media")
+Rel_D(ingress, gatewayA, "Routes requests", "HTTPS")
+Rel_D(ingress, gatewayB, "Routes requests", "HTTPS")
+Rel_D(gatewayA, apiA, "Routes API calls", "HTTPS")
+Rel_D(gatewayB, apiB, "Routes API calls", "HTTPS")
+Rel_D(apiA, records, "Reads and writes", "SQL / CQL")
+Rel_D(apiA, cache, "Reads hot data", "RESP")
+Rel_D(encoder, jobs, "Claims jobs", "Queue API", $tags="async")
+Rel_D(encoder, media, "Stores packages", "HTTPS")
+Rel_D(consumer, events, "Reads events", "Kafka", $tags="async")
+Rel_D(cdn, media, "Fetches via origin", "HTTPS", $tags="media")
+
+Lay_D(apiB, events)
+Lay_D(apiB, jobs)
+Lay_D(apiB, media)
+
+SHOW_LEGEND()
+@enduml
