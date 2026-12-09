@@ -22,6 +22,8 @@ participant "Event intake" as Intake
 queue "Kafka" as Kafka #FFF4E0
 participant "Phone player" as Phone
 
+autonumber
+
 TV -> Playback : Request session\np-17, pl-101, TV capabilities
 Playback -> Playback : Check access and rights\nSelect package and edge
 alt Denied or temporarily unavailable

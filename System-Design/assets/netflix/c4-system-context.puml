@@ -22,7 +22,7 @@ Rel_D(publisher, streaming, "Uploads and publishes content")
 Rel_D(streaming, cdn, "Makes approved media available for delivery")
 Rel_D(streaming, payment, "Processes and reconciles payments")
 Rel_D(streaming, delivery, "Sends opted-in notifications")
-Rel_L(viewer, cdn, "Streams video on a device")
+Rel_L(viewer, cdn, "Requests video from")
 
 Lay_R(publisher, viewer)
 Lay_R(payment, delivery)
