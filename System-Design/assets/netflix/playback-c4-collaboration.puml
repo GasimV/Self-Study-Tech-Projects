@@ -1,0 +1,30 @@
+@startuml
+!include <C4/C4_Dynamic>
+
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam nodesep 48
+skinparam ranksep 56
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+UpdateElementStyle("external_system", $bgColor="#55677A", $fontColor="#FFFFFF", $borderColor="#55677A")
+AddRelTag("media", $lineColor="#267258", $textColor="#195941", $legendText="Direct media exchange")
+
+title <size:22>C4 Dynamic | Starting Harbor Lights</size>
+
+System_Boundary(streaming, "Netflix-like streaming service") {
+  Container(playback, "Playback and license APIs", "Application services", "Checks eligibility and grants playback access.")
+  Container(tv, "TV player", "TV app", "Requests and plays media.")
+}
+System_Ext(cdn, "Managed CDN edge", "Serves manifests and video segments.")
+
+Rel_U(tv, playback, "Requests a playback session", "HTTPS", $index=Index())
+Rel_D(playback, tv, "Returns ps-481-tv\nand manifest access", $index=Index())
+Rel_D(tv, cdn, "Requests the manifest", "HTTPS", $tags="media", $index=Index())
+Rel_U(cdn, tv, "Returns the manifest", $tags="media", $index=Index())
+Rel_D(tv, cdn, "Requests the first segments", "HTTPS", $tags="media", $index=Index())
+Rel_U(cdn, tv, "Delivers video segments", $tags="media", $index=Index())
+
+SHOW_LEGEND()
+@enduml

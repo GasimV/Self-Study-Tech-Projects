@@ -21,6 +21,7 @@
   - [2. Request Flow](#2-request-flow)
     - [What Happens When You Press Play?](#what-happens-when-you-press-play)
     - [Play and Resume Sequence](#play-and-resume-sequence)
+    - [C4 Dynamic Diagram (Collaboration Style)](#c4-dynamic-diagram-collaboration-style)
   - [3. Data Flow](#3-data-flow)
   - [Technology Choices](#technology-choices)
 - [Low-Level Design](#low-level-design)
@@ -297,6 +298,14 @@ Follow the same *Harbor Lights* session across services. The diagram shows the s
 ![PlantUML sequence for Harbor Lights. The TV gets playback access and a DRM license when required, then streams directly from the CDN. Viewing saves the resume checkpoint while Event Intake publishes to Kafka. The phone reads the checkpoint and opens a new session.](assets/netflix/play-and-resume-sequence.svg)
 
 [Open full-size SVG](assets/netflix/play-and-resume-sequence.svg) · [PlantUML source](assets/netflix/play-and-resume-sequence.puml)
+
+#### C4 Dynamic Diagram (Collaboration Style)
+
+Follow the six numbered arrows to see how the TV starts *Harbor Lights*. The Playback API authorizes the request. The TV then fetches the manifest and first segments directly from the external CDN edge and starts rendering once enough media arrives. For optional DRM, failures, resume, and viewing events, see the [Play and Resume Sequence](#play-and-resume-sequence). [C4 dynamic diagram styles](https://c4model.com/diagrams/dynamic)
+
+![C4 collaboration diagram with six numbered arrows. The TV requests playback and receives session and manifest access from the Playback API. It then requests and receives the manifest and first segments directly from the external Managed CDN edge.](assets/netflix/playback-c4-collaboration.svg)
+
+[Open full-size SVG](assets/netflix/playback-c4-collaboration.svg) · [PlantUML source](assets/netflix/playback-c4-collaboration.puml)
 
 ### 3. Data Flow
 
