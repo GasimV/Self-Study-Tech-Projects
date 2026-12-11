@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="664" viewBox="0 0 960 664" role="img" aria-labelledby="title desc">
+  <title id="title">The same work across three organizations</title>
+  <desc id="desc">Six work areas are compared across startup, midsize, and large enterprise organizations. A small team combines work and uses partners. Larger programs distribute work across specialist teams. Each example identifies plant operations and keeps required independent reviews explicit.</desc>
+  <defs>
+    <marker id="mission-end" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" viewBox="0 0 8 8">
+      <path d="M1 1l6 3-6 3z" fill="#345b88"/>
+    </marker>
+    <marker id="mission-start" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto" viewBox="0 0 8 8">
+      <path d="M7 1l-6 3 6 3z" fill="#345b88"/>
+    </marker>
+    <marker id="power-end" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" viewBox="0 0 8 8">
+      <path d="M1 1l6 3-6 3z" fill="#8c581d"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; fill: #17283e; }
+    .title { font-size: 27px; font-weight: 700; }
+    .label { font-size: 19px; font-weight: 700; }
+    .detail { font-size: 17px; fill: #334960; }
+    .edge { font-size: 16px; fill: #334960; }
+    .canvas { fill: #f8fafc; stroke: #c8d2de; }
+    .panel { fill: #fff; stroke: #a9bbcc; }
+    .arch { fill: #e5efff; stroke: #87a8d5; }
+    .warm { fill: #fff1cb; stroke: #c8a862; }
+    .engineering { fill: #e5f5ed; stroke: #86b59e; }
+    .review { fill: #f3eafa; stroke: #baa3cf; }
+    .neutral { fill: #eef3f8; stroke: #c8d4df; }
+    .wire { fill: none; stroke-width: 2; stroke-linejoin: round; }
+    .mission { stroke: #345b88; }
+    .power { stroke: #8c581d; stroke-dasharray: 7 5; }
+  </style>
+  <rect x="1" y="1" width="958" height="662" rx="16" class="canvas"/>
+  <text x="480" y="40" class="title" text-anchor="middle">The same work across three organizations</text>
+  <text x="480" y="66" class="detail" text-anchor="middle">Illustrative assignments · A team can combine work or bring in a partner.</text>
+  <rect x="23" y="87" width="212" height="48" rx="11" class="neutral"/>
+  <text x="37" y="117" class="label" text-anchor="start">Work</text>
+  <rect x="242" y="87" width="222" height="48" rx="11" class="warm"/>
+  <text x="256" y="117" class="label" text-anchor="start">Startup or pilot</text>
+  <rect x="471" y="87" width="222" height="48" rx="11" class="arch"/>
+  <text x="485" y="117" class="label" text-anchor="start">Midsize integrator</text>
+  <rect x="700" y="87" width="237" height="48" rx="11" class="engineering"/>
+  <text x="714" y="117" class="label" text-anchor="start">Large enterprise</text>
+  <rect x="23" y="142" width="212" height="67" rx="7" class="neutral"/>
+  <text x="34" y="170" class="detail" text-anchor="start">Nuclear power</text>
+  <text x="34" y="189" class="detail" text-anchor="start">and plant operations</text>
+  <rect x="242" y="142" width="222" height="67" rx="7" class="panel"/>
+  <text x="253" y="170" class="edge" text-anchor="start">Site operator runs the plant.</text>
+  <text x="253" y="189" class="edge" text-anchor="start">Pilot lead arranges supply.</text>
+  <rect x="471" y="142" width="222" height="67" rx="7" class="panel"/>
+  <text x="482" y="170" class="edge" text-anchor="start">Site operator runs the plant.</text>
+  <text x="482" y="189" class="edge" text-anchor="start">Electrical lead plans charging.</text>
+  <rect x="700" y="142" width="237" height="67" rx="7" class="panel"/>
+  <text x="711" y="170" class="edge" text-anchor="start">Utility owns plant operations.</text>
+  <text x="711" y="189" class="edge" text-anchor="start">Power team owns the interface.</text>
+  <rect x="23" y="216" width="212" height="67" rx="7" class="neutral"/>
+  <text x="34" y="244" class="detail" text-anchor="start">Mechanical and</text>
+  <text x="34" y="263" class="detail" text-anchor="start">electronics</text>
+  <rect x="242" y="216" width="222" height="67" rx="7" class="panel"/>
+  <text x="253" y="244" class="edge" text-anchor="start">Mechatronics generalist</text>
+  <text x="253" y="263" class="edge" text-anchor="start">+ robot supplier</text>
+  <rect x="471" y="216" width="222" height="67" rx="7" class="panel"/>
+  <text x="482" y="244" class="edge" text-anchor="start">Hardware team split across</text>
+  <text x="482" y="263" class="edge" text-anchor="start">mechanical and electronics</text>
+  <rect x="700" y="216" width="237" height="67" rx="7" class="panel"/>
+  <text x="711" y="244" class="edge" text-anchor="start">Mechanical, electronics, and</text>
+  <text x="711" y="263" class="edge" text-anchor="start">manufacturing teams</text>
+  <rect x="23" y="290" width="212" height="67" rx="7" class="neutral"/>
+  <text x="34" y="318" class="detail" text-anchor="start">Control and</text>
+  <text x="34" y="337" class="detail" text-anchor="start">embedded software</text>
+  <rect x="242" y="290" width="222" height="67" rx="7" class="panel"/>
+  <text x="253" y="318" class="edge" text-anchor="start">Robotics Tech Lead or</text>
+  <text x="253" y="337" class="edge" text-anchor="start">embedded generalist</text>
+  <rect x="471" y="290" width="222" height="67" rx="7" class="panel"/>
+  <text x="482" y="329" class="edge" text-anchor="start">Controls and firmware team</text>
+  <rect x="700" y="290" width="237" height="67" rx="7" class="panel"/>
+  <text x="711" y="318" class="edge" text-anchor="start">Control and embedded teams</text>
+  <text x="711" y="337" class="edge" text-anchor="start">with robotics safety specialists</text>
+  <rect x="23" y="364" width="212" height="67" rx="7" class="neutral"/>
+  <text x="34" y="403" class="detail" text-anchor="start">AI and data</text>
+  <rect x="242" y="364" width="222" height="67" rx="7" class="panel"/>
+  <text x="253" y="392" class="edge" text-anchor="start">Generalist evaluates the</text>
+  <text x="253" y="411" class="edge" text-anchor="start">inspection model.</text>
+  <rect x="471" y="364" width="222" height="67" rx="7" class="panel"/>
+  <text x="482" y="403" class="edge" text-anchor="start">AI and data engineers</text>
+  <rect x="700" y="364" width="237" height="67" rx="7" class="panel"/>
+  <text x="711" y="392" class="edge" text-anchor="start">Perception, data engineering,</text>
+  <text x="711" y="411" class="edge" text-anchor="start">model evaluation, and MLOps</text>
+  <rect x="23" y="438" width="212" height="67" rx="7" class="neutral"/>
+  <text x="34" y="466" class="detail" text-anchor="start">Fleet software</text>
+  <text x="34" y="485" class="detail" text-anchor="start">and infrastructure</text>
+  <rect x="242" y="438" width="222" height="67" rx="7" class="panel"/>
+  <text x="253" y="466" class="edge" text-anchor="start">Software generalist builds the</text>
+  <text x="253" y="485" class="edge" text-anchor="start">console and fleet service.</text>
+  <rect x="471" y="438" width="222" height="67" rx="7" class="panel"/>
+  <text x="482" y="466" class="edge" text-anchor="start">Fleet software, platform,</text>
+  <text x="482" y="485" class="edge" text-anchor="start">and security specialists</text>
+  <rect x="700" y="438" width="237" height="67" rx="7" class="panel"/>
+  <text x="711" y="466" class="edge" text-anchor="start">Application, platform, network,</text>
+  <text x="711" y="485" class="edge" text-anchor="start">and security teams</text>
+  <rect x="23" y="512" width="212" height="67" rx="7" class="neutral"/>
+  <text x="34" y="540" class="detail" text-anchor="start">Integration, verification,</text>
+  <text x="34" y="559" class="detail" text-anchor="start">and field operations</text>
+  <rect x="242" y="512" width="222" height="67" rx="7" class="panel"/>
+  <text x="253" y="540" class="edge" text-anchor="start">Tech Lead, site operators,</text>
+  <text x="253" y="559" class="edge" text-anchor="start">and review partners</text>
+  <rect x="471" y="512" width="222" height="67" rx="7" class="panel"/>
+  <text x="482" y="540" class="edge" text-anchor="start">Systems lead, test team,</text>
+  <text x="482" y="559" class="edge" text-anchor="start">and field operators</text>
+  <rect x="700" y="512" width="237" height="67" rx="7" class="panel"/>
+  <text x="711" y="540" class="edge" text-anchor="start">Systems, test, safety assurance,</text>
+  <text x="711" y="559" class="edge" text-anchor="start">and dedicated field operations</text>
+  <rect x="23" y="596" width="914" height="43" rx="11" class="review"/>
+  <text x="480" y="623" class="detail" text-anchor="middle">Plant operations and any required independent reviews have explicit owners in all three.</text>
+</svg>
