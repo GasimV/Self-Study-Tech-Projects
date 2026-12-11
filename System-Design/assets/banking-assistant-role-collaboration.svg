@@ -1,76 +1,139 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="800" height="795" viewBox="0 0 800 795" role="img" aria-labelledby="title desc">
-  <title id="title">Who collaborates on the banking assistant?</title>
-  <desc id="desc">Stakeholders and product ownership set priorities. Solution and System Architects coordinate the selected systems and their interfaces. Four engineering teams build the assistant, supported by Engineering Management. Arrows show the exchange of decisions, constraints, or test feedback.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1152" viewBox="0 0 960 1152" role="img" aria-labelledby="title desc">
+  <title id="title">How teams build the AI Banking Assistant</title>
+  <desc id="desc">Business stakeholders and the Product Owner shape priorities. The Solution Architect coordinates the systems in the solution, and the System Architect works with frontend, backend, AI, data, platform, and infrastructure architects. Green cards show each Tech Lead alongside the developers or engineers and their example tools. Platform and infrastructure support all delivery teams. Engineering Managers support staffing and delivery. Arrows show collaboration and feedback.</desc>
   <defs>
-    <marker id="head" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" viewBox="0 0 8 8">
-      <path d="M1 1l6 3-6 3z" fill="#516176"/>
-    </marker>
-    <marker id="tail" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto" viewBox="0 0 8 8">
-      <path d="M7 1l-6 3 6 3z" fill="#516176"/>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto">
+      <path d="M2 1l5 3-5 3" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
   <style>
-    text { font-family: "Segoe UI", Arial, sans-serif; fill: #17283e; }
-    .title { font-size: 25px; font-weight: 700; }
-    .label { font-size: 18px; font-weight: 700; }
-    .detail { font-size: 15px; fill: #334960; }
-    .edge { font-size: 14px; fill: #334960; }
-    .canvas { fill: #f8fafc; stroke: #c8d2de; }
-    .panel { fill: #fff; stroke: #c8d2de; }
-    .arch { fill: #e5efff; stroke: #87a8d5; }
-    .product { fill: #fff1c2; stroke: #c9a549; }
-    .engineering { fill: #e3f5e9; stroke: #80b297; }
-    .management { fill: #f0e8fb; stroke: #b69acd; }
-    .connector { fill: none; stroke: #516176; stroke-width: 1.6; stroke-linejoin: round; }
+    text { font-family: "Segoe UI", Arial, sans-serif; fill: #18212c; text-anchor: middle; }
+    .heading { font-size: 21px; font-weight: 700; }
+    .label { font-size: 17px; font-weight: 700; }
+    .detail { font-size: 17px; fill: #394651; }
+    .small { font-size: 15px; fill: #394651; }
+    .canvas { fill: #f8f9fb; stroke: #d1d6dd; }
+    .group { fill: none; stroke: #ccd5d8; }
+    .product { fill: #fff2c8; stroke: #c9a149; }
+    .architecture { fill: #dbe8fa; stroke: #91b0d8; }
+    .team { fill: #d9f6e7; stroke: #8fbfa8; }
+    .management { fill: #f1e6fa; stroke: #bfa6d6; }
+    .connector { fill: none; stroke: #59636e; stroke-width: 1.7; stroke-linecap: round; }
+    .divider { stroke: #9dc8b3; }
   </style>
-  <rect x="1" y="1" width="798" height="793" rx="16" class="canvas"/>
-  <text x="400" y="40" class="title" text-anchor="middle">Who collaborates on the banking assistant?</text>
-  <rect x="30" y="65" width="227" height="67" rx="12" class="panel"/>
-  <text x="143.5" y="92" class="label" text-anchor="middle">Business stakeholders</text>
-  <text x="143.5" y="114" class="detail" text-anchor="middle">Secure digital self-service</text>
-  <rect x="337" y="65" width="432" height="67" rx="12" class="product"/>
-  <text x="553" y="92" class="label" text-anchor="middle">Product Owner</text>
-  <text x="553" y="114" class="detail" text-anchor="middle">Prioritizes balance lookup and fee explanations.</text>
-  <path d="M259 104H334" class="connector" marker-end="url(#head)"/>
-  <text x="296" y="95" class="edge" text-anchor="middle">Needs</text>
-  <path d="M400 134V178" class="connector" marker-end="url(#head)" marker-start="url(#tail)"/>
-  <text x="420" y="160" class="edge" text-anchor="start">Product goals and constraints</text>
-  <rect x="76" y="180" width="648" height="68" rx="12" class="arch"/>
-  <text x="400" y="207" class="label" text-anchor="middle">Solution Architect</text>
-  <text x="400" y="229" class="detail" text-anchor="middle">Build the assistant. Integrate Core Banking, CRM, and IAM.</text>
-  <path d="M400 250V294" class="connector" marker-end="url(#head)" marker-start="url(#tail)"/>
-  <text x="420" y="278" class="edge" text-anchor="start">System choices and integration needs</text>
-  <rect x="76" y="296" width="648" height="68" rx="12" class="arch"/>
-  <text x="400" y="323" class="label" text-anchor="middle">System Architect / Lead Architect</text>
-  <text x="400" y="345" class="detail" text-anchor="middle">Agree on shared contracts, access checks, and the timeout response.</text>
-  <path d="M400 366V387H292V416" class="connector" marker-end="url(#head)" marker-start="url(#tail)"/>
-  <text x="414" y="394" class="edge" text-anchor="start">Interfaces and test feedback</text>
-  <rect x="26" y="418" width="532" height="260" rx="12" class="panel"/>
-  <text x="292" y="448" class="label" text-anchor="middle">Technical delivery teams</text>
-  <rect x="42" y="466" width="244" height="82" rx="12" class="engineering"/>
-  <text x="164" y="493" class="label" text-anchor="middle">Frontend</text>
-  <text x="164" y="515" class="detail" text-anchor="middle">Architect, Tech Lead, engineers</text>
-  <text x="164" y="532" class="detail" text-anchor="middle">Display the balance status</text>
-  <rect x="298" y="466" width="244" height="82" rx="12" class="engineering"/>
-  <text x="420" y="493" class="label" text-anchor="middle">Backend</text>
-  <text x="420" y="515" class="detail" text-anchor="middle">Architect, Tech Lead, engineers</text>
-  <text x="420" y="532" class="detail" text-anchor="middle">Handle Core Banking timeouts</text>
-  <rect x="42" y="563" width="244" height="82" rx="12" class="engineering"/>
-  <text x="164" y="590" class="label" text-anchor="middle">AI / ML</text>
-  <text x="164" y="612" class="detail" text-anchor="middle">Architect, Tech Lead, engineers</text>
-  <text x="164" y="629" class="detail" text-anchor="middle">Explain the approved fee policy</text>
-  <rect x="298" y="563" width="244" height="82" rx="12" class="engineering"/>
-  <text x="420" y="590" class="label" text-anchor="middle">Data</text>
-  <text x="420" y="612" class="detail" text-anchor="middle">Architect, Tech Lead, engineers</text>
-  <text x="420" y="629" class="detail" text-anchor="middle">Index policy versions and dates</text>
-  <rect x="594" y="479" width="180" height="114" rx="12" class="management"/>
-  <text x="684" y="506" class="label" text-anchor="middle">Engineering</text>
-  <text x="684" y="526" class="label" text-anchor="middle">Management</text>
-  <text x="684" y="551" class="detail" text-anchor="middle">Staffing, capacity,</text>
-  <text x="684" y="571" class="detail" text-anchor="middle">and release support</text>
-  <path d="M560 537H592" class="connector" marker-end="url(#head)" marker-start="url(#tail)"/>
-  <path d="M292 680V716" class="connector" marker-end="url(#head)"/>
-  <text x="312" y="703" class="edge" text-anchor="start">Integrate, test, and release</text>
-  <rect x="78" y="718" width="644" height="56" rx="12" class="panel"/>
-  <text x="400" y="752" class="label" text-anchor="middle">Integrated AI Banking Assistant</text>
+
+  <rect x="1" y="1" width="958" height="1150" rx="20" class="canvas"/>
+  <text x="480" y="49" class="heading">Business Stakeholders</text>
+  <text x="480" y="76" class="detail">Business objectives, needs, and constraints</text>
+  <path d="M480 86v16" class="connector" marker-end="url(#arrow)"/>
+
+  <rect x="24" y="111" width="912" height="78" rx="11" class="product"/>
+  <text x="480" y="144" class="heading">Product Owner</text>
+  <text x="480" y="169" class="detail">Product goals · Requirements · Business value · Prioritization</text>
+  <path d="M475 199v17" class="connector" marker-end="url(#arrow)"/>
+  <path d="M485 216v-17" class="connector" marker-end="url(#arrow)"/>
+
+  <rect x="24" y="226" width="912" height="94" rx="11" class="architecture"/>
+  <text x="480" y="258" class="heading">Solution Architect</text>
+  <text x="480" y="283" class="detail">AI Assistant + Core Banking + CRM + IAM</text>
+  <text x="480" y="306" class="detail">Build · Buy · Reuse · Integrate</text>
+  <path d="M475 330v17" class="connector" marker-end="url(#arrow)"/>
+  <path d="M485 347v-17" class="connector" marker-end="url(#arrow)"/>
+
+  <rect x="24" y="357" width="912" height="94" rx="11" class="architecture"/>
+  <text x="480" y="389" class="heading">System Architect / Lead Architect</text>
+  <text x="480" y="414" class="detail">AI Banking Assistant overall architecture</text>
+  <text x="480" y="437" class="detail">Subsystem boundaries · Interfaces · Integration · Quality attributes</text>
+  <path d="M480 461v15M142.5 476h675M142.5 476v13M367.5 476v13M592.5 476v13M817.5 476v13" class="connector"/>
+
+  <g>
+    <rect x="36" y="495" width="213" height="38" rx="9" class="architecture"/>
+    <text x="142.5" y="520" class="label">Frontend Architect</text>
+    <rect x="261" y="495" width="213" height="38" rx="9" class="architecture"/>
+    <text x="367.5" y="520" class="label">Backend Architect</text>
+    <rect x="486" y="495" width="213" height="38" rx="9" class="architecture"/>
+    <text x="592.5" y="520" class="label">AI Architect</text>
+    <rect x="711" y="495" width="213" height="38" rx="9" class="architecture"/>
+    <text x="817.5" y="520" class="label">Data Architect</text>
+    <rect x="36" y="545" width="438" height="50" rx="9" class="architecture"/>
+    <text x="255" y="566" class="label">Platform Architect</text>
+    <text x="255" y="585" class="small">Shared delivery, observability, and MLOps</text>
+    <rect x="486" y="545" width="438" height="50" rx="9" class="architecture"/>
+    <text x="705" y="566" class="label">Infrastructure Architect</text>
+    <text x="705" y="585" class="small">Hosting, networking, capacity, and resilience</text>
+  </g>
+  <path d="M475 602v16" class="connector" marker-end="url(#arrow)"/>
+  <path d="M485 618v-16" class="connector" marker-end="url(#arrow)"/>
+
+  <rect x="24" y="626" width="912" height="307" rx="14" class="group"/>
+  <text x="480" y="652" class="label">Technical Leadership and Engineering</text>
+
+  <g transform="translate(36 667)">
+    <rect width="213" height="123" rx="10" class="team"/>
+    <text x="106.5" y="27" class="label">Frontend Tech Lead</text>
+    <path d="M14 40h185" class="divider"/>
+    <text x="106.5" y="61" class="label">Frontend Developers</text>
+    <text x="106.5" y="83" class="small">TypeScript · React</text>
+    <text x="106.5" y="105" class="small">Build the customer interface</text>
+  </g>
+  <g transform="translate(261 667)">
+    <rect width="213" height="123" rx="10" class="team"/>
+    <text x="106.5" y="27" class="label">Backend Tech Lead</text>
+    <path d="M14 40h185" class="divider"/>
+    <text x="106.5" y="61" class="label">Backend Developers</text>
+    <text x="106.5" y="83" class="small">Java · Spring Boot</text>
+    <text x="106.5" y="105" class="small">Build APIs and integrations</text>
+  </g>
+  <g transform="translate(486 667)">
+    <rect width="213" height="123" rx="10" class="team"/>
+    <text x="106.5" y="27" class="label">AI/ML Tech Lead</text>
+    <path d="M14 40h185" class="divider"/>
+    <text x="106.5" y="61" class="label">AI and ML Engineers</text>
+    <text x="106.5" y="83" class="small">Python · FastAPI · LangGraph</text>
+    <text x="106.5" y="105" class="small">Build RAG and evaluation</text>
+  </g>
+  <g transform="translate(711 667)">
+    <rect width="213" height="123" rx="10" class="team"/>
+    <text x="106.5" y="27" class="label">Data Tech Lead</text>
+    <path d="M14 40h185" class="divider"/>
+    <text x="106.5" y="61" class="label">Data Engineers</text>
+    <text x="106.5" y="83" class="small">SQL · Python · Airflow</text>
+    <text x="106.5" y="105" class="small">Build policy data pipelines</text>
+  </g>
+  <g transform="translate(36 801)">
+    <rect width="438" height="120" rx="10" class="team"/>
+    <text x="219" y="27" class="label">Platform Tech Lead</text>
+    <path d="M14 40h410" class="divider"/>
+    <text x="219" y="61" class="label">Platform, DevOps, and MLOps Engineers</text>
+    <text x="219" y="83" class="small">Python · GitHub Actions · MLflow</text>
+    <text x="219" y="105" class="small">Automate releases and monitor services and models</text>
+  </g>
+  <g transform="translate(486 801)">
+    <rect width="438" height="120" rx="10" class="team"/>
+    <text x="219" y="27" class="label">Infrastructure Tech Lead</text>
+    <path d="M14 40h410" class="divider"/>
+    <text x="219" y="61" class="label">Infrastructure and Network Engineers</text>
+    <text x="219" y="83" class="small">Terraform (HCL) · Kubernetes</text>
+    <text x="219" y="105" class="small">Provision compute and connect services across the network</text>
+  </g>
+  <path d="M475 941v17" class="connector" marker-end="url(#arrow)"/>
+  <path d="M485 958v-17" class="connector" marker-end="url(#arrow)"/>
+
+  <rect x="24" y="967" width="912" height="72" rx="11" class="management"/>
+  <text x="480" y="996" class="heading">Engineering Manager(s)</text>
+  <text x="480" y="1022" class="detail">Staffing · People management · Resources · Delivery · Team development</text>
+
+  <text x="480" y="1072" class="heading">Integrated AI Banking Assistant</text>
+  <text x="480" y="1097" class="detail">Developed · Tested · Deployed · Operated</text>
+
+  <g class="small">
+    <circle cx="194" cy="1126" r="6" class="product"/>
+    <text x="208" y="1131" style="text-anchor: start">Product</text>
+    <circle cx="287" cy="1126" r="6" class="architecture"/>
+    <text x="301" y="1131" style="text-anchor: start">Architecture</text>
+    <circle cx="413" cy="1126" r="6" class="team"/>
+    <text x="427" y="1131" style="text-anchor: start">Technical leadership and engineering</text>
+    <circle cx="706" cy="1126" r="6" class="management"/>
+    <text x="720" y="1131" style="text-anchor: start">Management</text>
+  </g>
 </svg>

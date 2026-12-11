@@ -62,7 +62,9 @@ Specialists look at the same assistant through different technical concerns. The
 
 In this example the **System Architect leads integration design**. Specialists and Tech Leads agree on interfaces and failure behavior. Engineers integrate the services and bring test results back to the design discussions. The Solution Architect helps resolve changes that affect external systems or the build, buy, or reuse decision. NASA’s systems engineering guidance describes design and integration as iterative work. The banking roles here are an illustrative team model. [NASA System Design Processes](https://www.nasa.gov/reference/4-0-system-design-processes/) · [NASA Product Realization](https://www.nasa.gov/reference/5-0-product-realization/)
 
-![Banking assistant collaboration. Stakeholders and the Product Owner shape priorities. Solution and System Architects coordinate decisions with frontend, backend, AI, and data teams. Engineering Management supports those teams with staffing and capacity.](assets/banking-assistant-role-collaboration.svg)
+![Banking assistant collaboration. Business stakeholders and the Product Owner shape priorities. Solution and System Architects coordinate with frontend, backend, AI, data, platform, and infrastructure architects. Each green team card pairs a Tech Lead with the developers or engineers, their work, and example tools. Engineering Managers support staffing and delivery.](assets/banking-assistant-role-collaboration.svg)
+
+**Platform and infrastructure support the whole assistant.** Platform and MLOps engineers work with AI and data engineers on model releases, evaluation checks, and monitoring. Infrastructure and network engineers work with service teams on connectivity, capacity, and recovery. Security specialists contribute across teams. The System Architect coordinates decisions that affect the whole assistant. The tools are illustrative, and the arrows show how the roles collaborate.
 
 **One decision from product goal to integration test**
 
