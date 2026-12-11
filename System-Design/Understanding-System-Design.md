@@ -171,6 +171,8 @@ Follow the same balance-and-fee question as each view zooms in. Blue boxes mark 
 
 > **System design knowledge is the technical foundation that connects all these architectural and engineering disciplines.**
 
+See [who makes these decisions and integrates the banking assistant](Architecture-Roles-and-Technical-Leadership.md#who-integrates-the-subsystems) for the roles behind this example.
+
 ## System Design at Different Scales
 
 ### General vs. Distributed System Design
@@ -790,6 +792,8 @@ Therefore, system design can be performed at the subsystem level, while solution
 ## Architecture Scope and Overlap
 
 Use this study map to place an architecture decision. **System design** is the work of deciding how a system will behave, testing those decisions, and revising them as evidence changes. **System architecture** describes the resulting structure, relationships, and governing decisions.
+
+See [Architecture Roles and Technical Leadership](Architecture-Roles-and-Technical-Leadership.md) for how teams share responsibility for those decisions.
 
 ![Architecture study map. Scope narrows from enterprise to solution to system, which can contain subsystems and components. Six technical disciplines contribute across scopes. Separate bands show design detail, C4 views, and the work of building and operating the solution.](assets/architecture-study-map.svg)
 

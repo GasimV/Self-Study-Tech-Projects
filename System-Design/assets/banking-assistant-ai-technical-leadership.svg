@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="420" viewBox="0 0 780 420" role="img" aria-labelledby="title desc">
+  <title id="title">Architecture and technical leadership in the AI team</title>
+  <desc id="desc">The AI Architect and AI Tech Lead refine the fee-policy design with each other. The Tech Lead guides engineers implementing retrieval and answer generation, and an ML engineer adds checks for weak evidence or outdated policies.</desc>
+  <defs>
+    <marker id="head" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" viewBox="0 0 8 8">
+      <path d="M1 1l6 3-6 3z" fill="#516176"/>
+    </marker>
+    <marker id="tail" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto" viewBox="0 0 8 8">
+      <path d="M7 1l-6 3 6 3z" fill="#516176"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; fill: #17283e; }
+    .title { font-size: 25px; font-weight: 700; }
+    .label { font-size: 18px; font-weight: 700; }
+    .detail { font-size: 15px; fill: #334960; }
+    .edge { font-size: 14px; fill: #334960; }
+    .canvas { fill: #f8fafc; stroke: #c8d2de; }
+    .panel { fill: #fff; stroke: #c8d2de; }
+    .arch { fill: #e5efff; stroke: #87a8d5; }
+    .product { fill: #fff1c2; stroke: #c9a549; }
+    .engineering { fill: #e3f5e9; stroke: #80b297; }
+    .management { fill: #f0e8fb; stroke: #b69acd; }
+    .connector { fill: none; stroke: #516176; stroke-width: 1.6; stroke-linejoin: round; }
+  </style>
+  <rect x="1" y="1" width="778" height="418" rx="16" class="canvas"/>
+  <text x="390" y="40" class="title" text-anchor="middle">Architecture and technical leadership in the AI team</text>
+  <rect x="94" y="65" width="592" height="67" rx="12" class="arch"/>
+  <text x="390" y="92" class="label" text-anchor="middle">AI Architect</text>
+  <text x="390" y="114" class="detail" text-anchor="middle">Defines policy retrieval, answer generation, and citation checks.</text>
+  <path d="M390 134V172" class="connector" marker-end="url(#head)" marker-start="url(#tail)"/>
+  <text x="410" y="159" class="edge" text-anchor="start">Design decisions and implementation feedback</text>
+  <rect x="94" y="174" width="592" height="67" rx="12" class="engineering"/>
+  <text x="390" y="201" class="label" text-anchor="middle">AI Tech Lead</text>
+  <text x="390" y="223" class="detail" text-anchor="middle">Plans work, guides implementation, and reviews code and tests.</text>
+  <path d="M390 243V283" class="connector"/>
+  <text x="410" y="266" class="edge" text-anchor="start">Tasks and code reviews</text>
+  <path d="M390 283H143V309" class="connector" marker-end="url(#head)"/>
+  <path d="M390 283V309" class="connector" marker-end="url(#head)"/>
+  <path d="M390 283H637V309" class="connector" marker-end="url(#head)"/>
+  <rect x="28" y="311" width="230" height="84" rx="12" class="engineering"/>
+  <text x="143" y="338" class="label" text-anchor="middle">AI Engineer</text>
+  <text x="143" y="360" class="detail" text-anchor="middle">Implement retrieval from</text>
+  <text x="143" y="377" class="detail" text-anchor="middle">the approved policy index.</text>
+  <rect x="275" y="311" width="230" height="84" rx="12" class="engineering"/>
+  <text x="390" y="338" class="label" text-anchor="middle">AI Engineer</text>
+  <text x="390" y="360" class="detail" text-anchor="middle">Generate explanations</text>
+  <text x="390" y="377" class="detail" text-anchor="middle">and check citations.</text>
+  <rect x="522" y="311" width="230" height="84" rx="12" class="engineering"/>
+  <text x="637" y="338" class="label" text-anchor="middle">ML Engineer</text>
+  <text x="637" y="360" class="detail" text-anchor="middle">Build and run the</text>
+  <text x="637" y="377" class="detail" text-anchor="middle">evaluation test set.</text>
+</svg>
