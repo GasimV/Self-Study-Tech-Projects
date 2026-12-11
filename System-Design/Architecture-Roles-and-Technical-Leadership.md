@@ -13,6 +13,7 @@ Start with the bank’s [AI-Powered Banking Assistant](Understanding-System-Desi
 - [Product, Technical, and People Responsibilities](#product-technical-and-people-responsibilities)
 - [Worked Example: A Distributed Inspection Robot Fleet](#worked-example-a-distributed-inspection-robot-fleet)
   - [The Work the Fleet Needs](#the-work-the-fleet-needs)
+    - [How a Large Program Organizes the Work](#how-a-large-program-organizes-the-work)
   - [One Robot Loses Communication](#one-robot-loses-communication)
   - [How Three Organizations Divide the Same Work](#how-three-organizations-divide-the-same-work)
 
@@ -126,6 +127,14 @@ In this example, an existing **stationary civilian nuclear plant** supplies elec
 | **Integration, verification, and field operations** | Agree on interfaces and acceptance criteria, record test evidence, train operators, and maintain the robots. | Systems engineers, integration and test teams, independent reviewers, fleet operators, field technicians |
 
 The example reuses an existing plant. A compact or large reactor would be a choice in a separate power project, with its own requirements and qualified design and operating organizations. The fleet architecture needs an agreed electrical supply and a plan for interruptions.
+
+#### How a Large Program Organizes the Work
+
+Strategic Management sets goals and funds the program. The Enterprise Architect connects those goals to the organization’s longer-term plans. The Fleet Product Lead prioritizes inspection work, the Solution Architect decides which systems to build, buy, reuse, or integrate, and the System Architect coordinates how the parts work together. The team assignments below show one way a large civilian program can divide that work.
+
+![Vertical program diagram. Strategic Management and Enterprise Architecture lead into product and solution decisions. The System Architect connects six specialist architects to their Tech Leads and teams. The R&D Center collaborates with nuclear engineering, robotics, mechatronics, and AI. The civilian plant operator owns plant operations, and integration and field teams validate the fleet with support from Engineering Management.](assets/inspection-robot-fleet-program-roles.svg)
+
+The **R&D Center** helps teams investigate open questions. For example, researchers can test how lighting affects a vision model and share their findings with the AI and robotics teams. Engineers turn those findings into design choices and verify them in field tests. Nuclear engineers coordinate the electricity supply with the plant operator, which owns plant operations and nuclear safety. The program’s **Systems Integration Lead** brings the teams together to test what happens when part of the fleet stops responding.
 
 ### One Robot Loses Communication
 

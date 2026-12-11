@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1452" viewBox="0 0 1000 1452" role="img" aria-labelledby="title desc">
+  <title id="title">How teams deliver the distributed inspection fleet</title>
+  <desc id="desc">A civilian program begins with strategic management and enterprise architecture. The fleet product owner and solution architect shape priorities and system choices. A system architect coordinates six specialist teams, each with its own architect, technical lead, and practitioners. The research center shares questions and evidence with nuclear engineering, robotics, mechatronics, and AI. The plant operator owns plant operations. Integration teams verify the fleet before field use, supported by engineering management.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto">
+      <path d="M2 1l5 3-5 3" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="research-start" markerWidth="8" markerHeight="8" refX="1" refY="4" viewBox="0 0 8 8" orient="auto">
+      <path d="M6 1L1 4l5 3" fill="none" stroke="#267882" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="research-end" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto">
+      <path d="M2 1l5 3-5 3" fill="none" stroke="#267882" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; fill: #18212c; text-anchor: middle; }
+    .title { font-size: 24px; font-weight: 700; }
+    .heading { font-size: 21px; font-weight: 700; }
+    .label { font-size: 17px; font-weight: 700; }
+    .detail { font-size: 17px; fill: #394651; }
+    .role { font-size: 16px; font-weight: 600; }
+    .small { font-size: 16px; fill: #394651; }
+    .canvas { fill: #f8f9fb; stroke: #d1d6dd; }
+    .product { fill: #fff2c8; stroke: #c9a149; }
+    .architecture { fill: #dbe8fa; stroke: #91b0d8; }
+    .team { fill: #d9f6e7; stroke: #8fbfa8; }
+    .research { fill: #dcf1f5; stroke: #75b1b8; }
+    .plant { fill: #ffebe0; stroke: #c79272; }
+    .integration { fill: #edf2f8; stroke: #9daec3; }
+    .management { fill: #f1e6fa; stroke: #bfa6d6; }
+    .connector { fill: none; stroke: #59636e; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+    .research-link { fill: none; stroke: #267882; stroke-width: 1.65; stroke-dasharray: 5 4; }
+    .power-link { fill: none; stroke: #9b5b37; stroke-width: 1.65; stroke-dasharray: 5 4; stroke-linejoin: round; }
+    .team-divider { stroke: #9dc8b3; }
+    .source-divider { fill: none; stroke: #adc3e0; }
+  </style>
+  <rect x="1" y="1" width="998" height="1450" rx="20" class="canvas"/>
+  <text x="500" y="34" class="title">How teams deliver the distributed inspection fleet</text>
+
+  <rect x="36" y="52" width="928" height="70" rx="11" class="product"/>
+  <text x="500" y="82" class="heading">Strategic Management</text>
+  <text x="500" y="106" class="detail">Set inspection and energy goals, fund the program, and choose capabilities to develop.</text>
+  <path d="M500 127v14" class="connector" marker-end="url(#arrow)"/>
+  <rect x="36" y="148" width="928" height="68" rx="11" class="architecture"/>
+  <text x="500" y="177" class="heading">Enterprise Architect</text>
+  <text x="500" y="201" class="detail">Align the program with the organization’s energy, robotics, data, and technology plans.</text>
+  <path d="M669 222v17" class="connector" marker-end="url(#arrow)"/>
+  <rect x="36" y="246" width="290" height="115" rx="11" class="product"/>
+  <text x="181" y="273" class="label">Product Owner</text>
+  <text x="181" y="293" class="label">Fleet Product Lead</text>
+  <text x="181" y="318" class="detail">Prioritize inspection missions,</text>
+  <text x="181" y="341" class="detail">operator tools, and site rollout.</text>
+  <path d="M332 297h32" class="connector" marker-end="url(#arrow)"/>
+  <path d="M364 307h-32" class="connector" marker-end="url(#arrow)"/>
+  <rect x="374" y="246" width="590" height="115" rx="11" class="architecture"/>
+  <text x="669" y="277" class="heading">Solution Architect</text>
+  <path d="M521 289v58M669 289v58M817 289v58" class="source-divider"/>
+  <text x="447" y="312" class="label">Fleet software</text>
+  <text x="447" y="337" class="small">Build</text>
+  <text x="595" y="312" class="label">Robot hardware</text>
+  <text x="595" y="337" class="small">Buy</text>
+  <text x="743" y="312" class="label">Plant power</text>
+  <text x="743" y="337" class="small">Reuse</text>
+  <text x="891" y="312" class="label">Site systems</text>
+  <text x="891" y="337" class="small">Integrate</text>
+  <path d="M669 367v15" class="connector" marker-end="url(#arrow)"/>
+  <rect x="36" y="389" width="928" height="73" rx="11" class="architecture"/>
+  <text x="500" y="419" class="heading">System Architect / Lead Architect</text>
+  <text x="500" y="445" class="detail">Coordinate interfaces, operating limits, and failure behavior across the whole system.</text>
+  <path d="M500 467v16M192 483h784v392H192" class="connector"/>
+  <path d="M192 483v17" class="connector" marker-end="url(#arrow)"/>
+  <path d="M500 483v17" class="connector" marker-end="url(#arrow)"/>
+  <path d="M808 483v17" class="connector" marker-end="url(#arrow)"/>
+  <path d="M192 875v19" class="connector" marker-end="url(#arrow)"/>
+  <path d="M500 875v19" class="connector" marker-end="url(#arrow)"/>
+  <path d="M808 875v19" class="connector" marker-end="url(#arrow)"/>
+
+  <g transform="translate(44 508)">
+    <rect x="0" y="0" width="296" height="44" rx="11" class="architecture"/>
+    <text x="148" y="28" class="label">Nuclear Engineering Architect</text>
+    <path d="M143 49v13" class="connector" marker-end="url(#arrow)"/>
+    <path d="M153 62v-13" class="connector" marker-end="url(#arrow)"/>
+    <rect x="0" y="68" width="296" height="136" rx="11" class="team"/>
+    <text x="148" y="95" class="label">Nuclear Engineering Tech Lead</text>
+    <path d="M14 108h268" class="team-divider"/>
+    <text x="148" y="136" class="role">Nuclear and electrical engineers</text>
+    <text x="148" y="169" class="small">Coordinate the fleet’s electricity supply</text>
+    <text x="148" y="188" class="small">with the plant operating organization.</text>
+  </g>
+  <g transform="translate(352 508)">
+    <rect x="0" y="0" width="296" height="44" rx="11" class="architecture"/>
+    <text x="148" y="28" class="label">Robotics Architect</text>
+    <path d="M143 49v13" class="connector" marker-end="url(#arrow)"/>
+    <path d="M153 62v-13" class="connector" marker-end="url(#arrow)"/>
+    <rect x="0" y="68" width="296" height="136" rx="11" class="team"/>
+    <text x="148" y="95" class="label">Robotics Tech Lead</text>
+    <path d="M14 108h268" class="team-divider"/>
+    <text x="148" y="136" class="role">Robotics and autonomy engineers</text>
+    <text x="148" y="169" class="small">Design navigation, missions,</text>
+    <text x="148" y="188" class="small">and communication-loss behavior.</text>
+  </g>
+  <g transform="translate(660 508)">
+    <rect x="0" y="0" width="296" height="44" rx="11" class="architecture"/>
+    <text x="148" y="28" class="label">Mechatronics Architect</text>
+    <path d="M143 49v13" class="connector" marker-end="url(#arrow)"/>
+    <path d="M153 62v-13" class="connector" marker-end="url(#arrow)"/>
+    <rect x="0" y="68" width="296" height="136" rx="11" class="team"/>
+    <text x="148" y="95" class="label">Mechatronics Tech Lead</text>
+    <path d="M14 108h268" class="team-divider"/>
+    <text x="148" y="127" class="role">Mechanical, electronics, controls,</text>
+    <text x="148" y="145" class="role">and embedded software engineers</text>
+    <text x="148" y="169" class="small">Integrate chassis, motors, sensors,</text>
+    <text x="148" y="188" class="small">and local motion control.</text>
+  </g>
+
+  <path d="M192 719v19" class="research-link" marker-start="url(#research-start)" marker-end="url(#research-end)"/>
+  <path d="M500 719v19" class="research-link" marker-start="url(#research-start)" marker-end="url(#research-end)"/>
+  <path d="M808 719v19" class="research-link" marker-start="url(#research-start)" marker-end="url(#research-end)"/>
+  <rect x="44" y="745" width="912" height="100" rx="11" class="research"/>
+  <text x="500" y="772" class="heading">Research and Development Center</text>
+  <text x="500" y="797" class="role">Research Director · Principal Researchers · Research Scientists · Research Engineers</text>
+  <text x="500" y="821" class="detail">Engineering brings questions. Researchers return experiments, prototypes, and evaluation evidence.</text>
+  <path d="M166 851v43" class="research-link" marker-start="url(#research-start)" marker-end="url(#research-end)"/>
+
+  <g transform="translate(44 902)">
+    <rect x="0" y="0" width="296" height="44" rx="11" class="architecture"/>
+    <text x="148" y="28" class="label">AI Architect</text>
+    <path d="M143 49v13" class="connector" marker-end="url(#arrow)"/>
+    <path d="M153 62v-13" class="connector" marker-end="url(#arrow)"/>
+    <rect x="0" y="68" width="296" height="136" rx="11" class="team"/>
+    <text x="148" y="95" class="label">AI/ML Tech Lead</text>
+    <path d="M14 108h268" class="team-divider"/>
+    <text x="148" y="136" class="role">AI, ML, and data engineers</text>
+    <text x="148" y="169" class="small">Train and evaluate inspection models.</text>
+    <text x="148" y="188" class="small">Track model quality in the field.</text>
+  </g>
+  <g transform="translate(352 902)">
+    <rect x="0" y="0" width="296" height="44" rx="11" class="architecture"/>
+    <text x="148" y="28" class="label">Software Architect</text>
+    <path d="M143 49v13" class="connector" marker-end="url(#arrow)"/>
+    <path d="M153 62v-13" class="connector" marker-end="url(#arrow)"/>
+    <rect x="0" y="68" width="296" height="136" rx="11" class="team"/>
+    <text x="148" y="95" class="label">Software Tech Lead</text>
+    <path d="M14 108h268" class="team-divider"/>
+    <text x="148" y="136" class="role">Frontend and backend developers</text>
+    <text x="148" y="169" class="small">Build the operator console,</text>
+    <text x="148" y="188" class="small">mission scheduler, APIs, and telemetry.</text>
+  </g>
+  <g transform="translate(660 902)">
+    <rect x="0" y="0" width="296" height="44" rx="11" class="architecture"/>
+    <text x="148" y="19" class="label">Platform and Infrastructure</text>
+    <text x="148" y="37" class="label">Architect</text>
+    <path d="M143 49v13" class="connector" marker-end="url(#arrow)"/>
+    <path d="M153 62v-13" class="connector" marker-end="url(#arrow)"/>
+    <rect x="0" y="68" width="296" height="136" rx="11" class="team"/>
+    <text x="148" y="95" class="label">Platform Tech Lead</text>
+    <path d="M14 108h268" class="team-divider"/>
+    <text x="148" y="127" class="role">Infrastructure, networking, DevOps,</text>
+    <text x="148" y="145" class="role">and MLOps engineers</text>
+    <text x="148" y="169" class="small">Provide connectivity, deployment,</text>
+    <text x="148" y="188" class="small">model releases, and monitoring.</text>
+  </g>
+
+  <path d="M39 1199H19V530H38" class="power-link"/>
+  <rect x="36" y="1141" width="292" height="118" rx="11" class="plant"/>
+  <text x="182" y="1172" class="label">Civilian Nuclear Plant Operator</text>
+  <text x="182" y="1198" class="small">Operates the plant and owns</text>
+  <text x="182" y="1219" class="small">nuclear safety. Supplies electricity</text>
+  <text x="182" y="1240" class="small">at the agreed interface.</text>
+  <path d="M192 1110v10h616v-10M500 1110v10" class="connector"/>
+  <path d="M667 1120v13" class="connector" marker-end="url(#arrow)"/>
+  <rect x="370" y="1141" width="594" height="118" rx="11" class="integration"/>
+  <text x="667" y="1173" class="heading">Integration, Verification, and Field Operations</text>
+  <text x="667" y="1198" class="role">Systems Integration Lead · Test Engineers · Field Technicians · Operators</text>
+  <text x="667" y="1220" class="small">Test communication loss across the console, onboard controls,</text>
+  <text x="667" y="1241" class="small">and the operator’s recovery procedure.</text>
+  <path d="M662 1266v15" class="connector" marker-end="url(#arrow)"/>
+  <path d="M672 1281v-15" class="connector" marker-end="url(#arrow)"/>
+  <rect x="36" y="1289" width="928" height="64" rx="11" class="management"/>
+  <text x="500" y="1316" class="heading">Engineering Management</text>
+  <text x="500" y="1340" class="detail">Staff teams, develop people, and support delivery across disciplines.</text>
+  <text x="500" y="1390" class="heading">Integrated Inspection Fleet</text>
+  <text x="500" y="1416" class="detail">Developed · Tested · Deployed · Operated</text>
+</svg>
