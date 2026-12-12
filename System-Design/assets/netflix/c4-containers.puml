@@ -7,7 +7,7 @@ skinparam defaultFontName Arial
 skinparam shadowing false
 skinparam wrapWidth 146
 skinparam nodesep 20
-skinparam ranksep 36
+skinparam ranksep 75
 UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
 UpdateElementStyle("external_system", $bgColor="#55677A", $fontColor="#FFFFFF", $borderColor="#55677A")
 
@@ -25,7 +25,7 @@ System_Ext(delivery, "Notification delivery providers", "APNs, FCM, or email")
 
 System_Boundary(streaming, "Netflix-like streaming service") {
   Container(player, "Viewer Apps and Player", "React, Kotlin, Swift", "Web, mobile, TV, and console players adapt video quality to network speed and buffer level.")
-  Container(gateway, "API Gateway", "Zuul", "Validates sessions and routes calls.")
+  Container(gateway, "API Gateway", "Zuul", "Validates sessions, applies rate limits, and routes API requests.")
 
   Boundary(video, "Video Service", "Service group") {
     Container(asset, "Asset API", "Java / Spring Boot", "Registers uploads and schedules preparation.")
@@ -36,7 +36,7 @@ System_Boundary(streaming, "Netflix-like streaming service") {
   Container(user, "User Service", "Java / Spring Boot, OIDC", "Identity, profiles, history, and progress.")
   Container(billing, "Billing and Subscription Service", "Java / Spring Boot", "Plans, invoices, and entitlements.")
   Container(catalog, "Catalog Service", "Java / Spring Boot", "Owns title metadata and rights.")
-  Container(search, "Search Service", "Java / Spring Boot, Elasticsearch", "Indexes titles and serves queries.")
+  Container(search, "Search Service", "Java / Spring Boot, Elasticsearch", "Indexes metadata and supports autocomplete and typo-tolerant search.")
   Container(recommend, "Recommendation Service", "Python model serving", "Ranks candidates for personalized rows.")
   Container(intake, "Event Intake", "HTTPS, Kafka producer", "Validates viewing and quality events.")
   Container(analytics, "Analytics and Reporting Service", "Flink and analytical storage", "Builds viewing and quality reports.")
@@ -52,8 +52,9 @@ System_Boundary(streaming, "Netflix-like streaming service") {
 
 Rel_D(viewer, player, "Uses")
 Rel_D(player, gateway, "Calls APIs", "REST over HTTPS")
-Rel_R(player, cdn, "Streams video from", "HTTPS", $tags="media")
+Rel_L(player, cdn, "Streams video from", "HTTPS", $tags="media")
 Rel_D(gateway, user, "Accounts and progress")
+Rel_R(gateway, billing, "Routes subscription requests")
 Rel_D(gateway, playback, "Sessions and licenses")
 Rel_D(gateway, search, "Search")
 Rel_D(gateway, recommend, "Personalized rows")
@@ -61,7 +62,7 @@ Rel_D(gateway, intake, "Event batches")
 Rel_L(playback, user, "Checks profile")
 Rel_D(playback, billing, "Checks entitlement")
 Rel_D(playback, catalog, "Checks rights")
-Rel_D(user, records, "Commits progress")
+Rel_D(user, records, "Stores accounts, profiles, and viewing progress")
 Rel_D(search, records, "Uses search index")
 Rel_D(recommend, cache, "Caches rows")
 Rel_D(billing, payment, "Reconciles payments")
@@ -80,7 +81,7 @@ Rel_D(asset, jobs, "Schedules preparation", $tags="async")
 Rel_D(encoder, jobs, "Claims jobs", $tags="async")
 Rel_D(encoder, media, "Reads masters, stores packages", $tags="media")
 Rel_D(encoder, catalog, "Reports verified package", $tags="async")
-Rel_R(media, cdn, "Supplies packages", $tags="media")
+Rel_L(media, cdn, "Supplies packages", $tags="media")
 
 SHOW_LEGEND()
 @enduml

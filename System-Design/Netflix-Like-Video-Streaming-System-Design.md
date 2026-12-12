@@ -244,19 +244,19 @@ See [FFmpeg on transcoding](https://ffmpeg.org/ffmpeg.html#Transcoding) and [FFm
 
 > **The application coordinates playback. The CDN delivers media to the player.** Background workers prepare content and process viewing events.
 
-- **Client and player.** Web, mobile, TV, and console apps let viewers browse, search, and manage profiles. The player fetches media, renders it, adapts quality, and reports progress and playback events.
-- **Regional load balancer and API gateway.** The load balancer distributes application requests among healthy gateway instances. The gateway validates the client session, applies rate limits, and routes each request to the responsible service.
-- **Video Service.** The Asset API registers uploads. Encoding Workers prepare and verify media packages. The Playback API checks eligibility and grants streaming access. The License API issues a DRM license when required.
-- **User Service.** Manages sign-in, profiles, watchlists, ratings, viewing history, and resume positions.
-- **Recommendation Service.** Ranks candidates and assembles personalized rows using viewing signals and profile preferences.
-- **Catalog Service and Search Service.** Catalog owns title metadata and rights. Search builds an index from that metadata and serves queries by title, cast, genre, and keyword.
-- **Billing and Subscription Service.** Handles plans, recurring billing, and invoices. Supplies entitlement information for playback and reconciles charges with the payment provider.
-- **Analytics and Reporting Service.** Consumes viewing and quality events to report on popular titles, playback quality, and other business outcomes.
+- **Client and player.** Viewers browse, search, and manage profiles in a web browser or an app on iOS, Android, a smart TV, or a gaming console. The player streams video from the CDN and reports viewing progress and playback events.
+- **Regional load balancer and API gateway.** The API gateway gives viewer apps one entry point for backend API calls. A regional load balancer distributes those calls among healthy gateway instances. The gateway validates the session, applies rate limits, and routes each request to the responsible service.
+- **Video Service.** The publisher registers an upload with the Asset API and sends the original video directly to Amazon S3. Encoding Workers create and verify versions in several formats, resolutions, and bitrates, then store the playback packages in S3. The player uses **adaptive streaming** to switch between versions as network speed and buffer level change. The Playback API checks the profile, subscription, and title rights before granting streaming access. The License API issues a DRM license when required.
+- **User Service.** Delegates registration and sign-in to the identity provider, which protects credentials. The User Service checks which profiles the account can access and manages each profile’s watchlist, ratings, viewing history, and resume positions.
+- **Recommendation Service.** Uses machine learning to rank movies and shows for each profile. Viewing history, ratings, preferences, and interactions such as skips help determine which titles appear in personalized rows.
+- **Catalog Service and Search Service.** Catalog owns title metadata and rights. Search indexes titles, descriptions, cast, genres, and tags for keyword searches. **Autocomplete** suggests titles as the viewer types. **Fuzzy matching** helps find a title even when the viewer misspells it.
+- **Billing and Subscription Service.** Lets viewers check their plan, upgrade, downgrade, cancel, and view invoices. It manages recurring billing, reconciles charges with the payment provider, and tells the Playback API whether the subscription allows streaming.
+- **Analytics and Reporting Service.** Uses viewing and playback quality events to report which titles are popular and where playback stalls. Teams can use these reports to evaluate recommendation changes and prioritize streaming improvements.
 - **Notification Service.** Sends relevant release and account updates to opted-in viewers.
 - **Databases and Redis.** Services own their durable records. Redis caches frequently read results such as catalog data and recommendation rows.
 - **Work queue and Kafka.** Encoding workers claim jobs from an Amazon SQS Standard queue. Kafka retains viewing and catalog events for consumers that update history, analytics, recommendation features, and search projections.
 - **Object storage and CDN.** Object storage holds masters, packaged video, audio, subtitles, thumbnails, and manifests. CDN edge servers store and deliver published media near viewers.
-- **Monitoring and Logging.** Collects operational logs, metrics, and traces from APIs and workers. Dashboards and alerts help operators investigate failures, such as rising playback startup errors.
+- **Monitoring and Logging.** Centralizes logs, metrics, and traces from the gateway, services, and workers. Dashboards and alerts also track queue delays, storage health, and CDN errors so operators can investigate problems such as a rise in failed playback starts.
 
 **Netflix in practice.** Netflix’s published architecture describes application services on AWS and media delivery through Open Connect. Open Connect Appliances (OCAs) are deployed inside eligible ISP networks and at interconnection sites. The diagram illustrates a reference design for a similar service. [Netflix cloud migration](https://about.netflix.com/en/news/completing-the-netflix-cloud-migration) · [Open Connect](https://openconnect.netflix.com/en/)
 
@@ -279,6 +279,12 @@ Follow the two arrows from **Viewer Apps and Player**. The player uses **REST ov
 ![C4 Container diagram. The player calls the Zuul gateway for streaming access from the Video Service, then fetches the manifest and video segments directly from the managed CDN. Monitoring and Logging receives telemetry from representative services.](assets/netflix/c4-containers.svg)
 
 [Open full-size SVG](assets/netflix/c4-containers.svg) · [PlantUML source](assets/netflix/c4-containers.puml)
+
+> **Where are the application servers?**
+>
+> The backend services behind the gateway do the work of application servers. They run business logic, call other services, and read or update their own data. For example, when a viewer changes plans, the gateway routes the request to Billing. When the viewer presses Play, the Playback API asks Billing whether the plan allows streaming.
+>
+> We can **scale horizontally** by running more copies of a busy service. If searches surge, we can add Search Service pods without adding Billing pods. The [production deployment diagram](#c4-deployment-diagram-production) shows where these applications run in Kubernetes.
 
 **Two uses of telemetry.** The player reports playback quality events through Event Intake to Kafka. Analytics and Reporting uses them to track trends by title, device, or region. For an active incident, Monitoring and Logging helps the on-call engineer connect a spike in startup errors with playback logs and traces. The dotted arrows show sample telemetry connections. For example, an alert can lead to a failed rights check in a playback trace.
 
