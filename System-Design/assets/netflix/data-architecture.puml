@@ -17,33 +17,33 @@ skinparam rectangleBorderColor #A1B4C8
 title <size:24>Data Architecture | Netflix-like streaming</size>
 
 package "Accounts, catalog, and viewing" {
-  database "Accounts, subscriptions,\nand profiles\n**PostgreSQL**\nIdentity, billing, and profiles" as accounts #E5EFFF
-  database "Titles and territory rights\n**PostgreSQL**\nCatalog service" as catalog #E5EFFF
-  rectangle "Viewing APIs\nAccept and read progress" as viewing #FFFFFF
-  database "Resume checkpoints\n**Cassandra-style store**\nViewing service" as progress #E5EFFF
+  database "**Accounts, profiles and subscriptions**\n[PostgreSQL]\nUser and Billing Services" as accounts #E5EFFF
+  database "**Titles and territory rights**\n[PostgreSQL]\nCatalog Service" as catalog #E5EFFF
+  rectangle "**Viewing APIs**\nAccept and read progress" as viewing #FFFFFF
+  database "**Resume checkpoints**\n[Apache Cassandra]\nUser Service" as progress #E5EFFF
 }
 
 package "Media" {
-  database "Package metadata\n**Metadata database**\nMedia service" as metadata #E5EFFF
-  database "Masters and approved packages\n**Object storage**\nMedia service" as objects #E5EFFF
-  rectangle "Managed CDN edge\n**Cached media copies**" as cdn #EDF2F6
+  database "**Package metadata**\n[PostgreSQL]\nVideo Service" as metadata #E5EFFF
+  database "**Masters and approved packages**\n[Amazon S3]\nVideo Service" as objects #E5EFFF
+  rectangle "**Cached media at the edge**\n[Amazon CloudFront]\nNetflix equivalent: Open Connect" as cdn #EDF2F6
 }
 
 package "Events and derived data" {
-  rectangle "Event intake\nValidates playback events" as intake #FFFFFF
-  queue "Viewing and catalog events\n**Kafka**\nRetained event log" as events #FFF0D8
-  database "Watch history\n**Cassandra-style store**\nViewing service" as history #E5F5ED
-  database "Search projection\n**Elasticsearch**\nCatalog and search" as index #E5F5ED
-  database "Playback analytics\n**Warehouse or lake**\nAnalytics" as analytics #E5F5ED
-  database "Recommendation features\n**Feature data**\nRecommendation service" as features #E5F5ED
-  rectangle "Catalog and recommendation cache\n**Redis**\nDisposable serving copies" as cache #EDF2F6
+  rectangle "**Event Intake**\nValidates playback events" as intake #FFFFFF
+  queue "**Viewing and catalog events**\n[Apache Kafka]\nEvent Intake and Catalog Service" as events #FFF0D8
+  database "**Watch history**\n[Apache Cassandra]\nUser Service" as history #E5F5ED
+  database "**Search index**\n[Elasticsearch]\nSearch Service" as index #E5F5ED
+  database "**Playback analytics**\n[Apache Iceberg on S3]\nAnalytics and Reporting Service" as analytics #E5F5ED
+  database "**Recommendation features**\n[Feast with Redis and S3]\nRecommendation Service" as features #E5F5ED
+  rectangle "**Catalog and ranked rows**\n[Redis]\nCatalog and Recommendation Services" as cache #EDF2F6
 }
 
-viewing -down-> progress : Saves and reads
+viewing -down-> progress : Saves and\nreads
 accounts -[hidden]down-> catalog
 accounts -[hidden]right-> viewing
 metadata -down-> objects : References\nobject keys
-objects -down-> cdn : Supplies published copies
+objects -down-> cdn : Supplies\nmedia
 progress -[hidden]down-> intake
 cdn -[hidden]down-> intake
 catalog -down-> events : Catalog publisher sends changes
@@ -52,7 +52,7 @@ events -down-> history : Builds history
 events -down-> index : Refreshes search
 events -down-> analytics : Feeds analytics
 events -down-> features : Updates features
-features -down-> cache : Caches\nranked rows
+features -down-> cache : Ranker caches\nresults
 
 legend bottom
 |<#E5EFFF>   | Authoritative records and media |

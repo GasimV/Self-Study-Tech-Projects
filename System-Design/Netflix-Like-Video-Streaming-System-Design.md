@@ -353,9 +353,22 @@ The [sequence-style diagram](#c4-dynamic-diagram-sequence-style) shows the denia
 
 The data architecture shows **which service owns each dataset, where it is stored, and how downstream copies are made**. An authoritative record is the source used to make decisions or recover state. Derived data is built from source records or retained events. Cached copies can be repopulated from their upstream sources.
 
-![Data architecture for the streaming service. Service-owned operational stores hold account data, catalog rights, and checkpoints. Media metadata references durable objects, and the CDN caches published files. Consumers read retained Kafka events to build watch history, search, analytics, and recommendation data. Redis holds disposable serving copies.](assets/netflix/data-architecture.svg)
+![PostgreSQL holds accounts, rights and package metadata. Cassandra stores progress and history. S3 supplies media to CloudFront. Kafka consumers update history, Elasticsearch, Iceberg analytics and Feast features. Redis serves current features and cached results.](assets/netflix/data-architecture.svg)
 
 [Open full-size SVG](assets/netflix/data-architecture.svg) · [PlantUML source](assets/netflix/data-architecture.puml)
+
+**Why choose these stores?** Read each storage box from top to bottom for the data, the technology in brackets, and the responsible service. The CDN box shows Netflix’s equivalent. These choices describe our reference design. [Technology Choices](#technology-choices) lists Netflix’s published examples separately.
+
+| Technology | Why it fits this workload |
+| --- | --- |
+| **PostgreSQL** | Transactions and constraints keep related records consistent. For example, the Video Service can publish a package and its file references together once it verifies the files in S3. |
+| **Apache Cassandra** | Frequent progress writes and history reads have predictable keys. Look up a checkpoint by profile and playable ID, or read a profile’s recent history by time bucket. |
+| **Amazon S3 and CloudFront** | S3 holds the large original files and finished packages. CloudFront caches published segments near viewers so repeated plays reduce traffic to S3. Netflix operates its own [Open Connect CDN](#cdn). |
+| **Apache Kafka** | Independent consumers can replay retained events to rebuild a search index or recompute viewing statistics without delaying playback. |
+| **Elasticsearch** | A searchable copy of the catalog supports partial titles and misspellings. The Catalog Service still decides which titles are available. |
+| **Apache Iceberg on S3** | Iceberg organizes files in S3 as tables. Analysts can compare buffering rates across devices over a month without querying the live checkpoint store. |
+| **Feast with Redis and S3** | Feast manages the inputs to the recommendation model. Training reads [historical features from S3](https://docs.feast.dev/reference/data-sources/file), while live ranking reads [current values from Redis](https://docs.feast.dev/reference/online-stores/redis). |
+| **Redis for cached results** | Reuse a catalog entry or a ranked row to avoid repeating work. A profile’s recent viewing count is a model **input**. The ordered list of suggested movies is a cached **output**. |
 
 For *Harbor Lights*, the viewing service writes the TV's accepted checkpoint and reads it when the phone asks where to resume. Kafka consumers can build watch history and update recommendation features later. Retain source records and events needed for recovery and replay. The [data model and ER diagrams](#designing-the-data-model) show the entities and how they relate.
 
