@@ -296,7 +296,7 @@ The deployment diagram uses **Application APIs** and **Event consumers** as labe
 
 #### What Happens When You Press Play?
 
-The TV asks the application for permission to play *Harbor Lights*, then fetches the video directly from the CDN. Follow the [sequence-style diagram](#c4-dynamic-diagram-sequence-style) to see the calls in time order, or follow the numbered arrows in the [collaboration-style diagram](#c4-dynamic-diagram-collaboration-style) to see which parts handle each stage.
+The Video Service’s **Playback API grants streaming access** for *Harbor Lights*. The TV player then **streams video directly from the CDN** by fetching the manifest and requesting video segments as it plays. Follow the [sequence-style diagram](#c4-dynamic-diagram-sequence-style) to see the calls in time order, or follow the numbered arrows in the [collaboration-style diagram](#c4-dynamic-diagram-collaboration-style) to see which parts handle each stage.
 
 <a name="play-and-resume-sequence"></a>
 
@@ -314,9 +314,9 @@ Follow *Harbor Lights* from upload to viewing and resume. The first number on ea
 
 ![Panel 1. The publisher registers and uploads the master. The Asset API schedules verified work, encoding workers create the approved package, and the media becomes available to the external CDN edge.](assets/netflix/playback-c4-collaboration-prepare.svg)
 
-![Panel 2. The TV uses the load balancer and API gateway to browse and request playback. Playback checks account access, title rights, and package eligibility before returning the TV session and manifest access.](assets/netflix/playback-c4-collaboration-authorize.svg)
+![Panel 2. The TV browses and requests playback. The Playback API checks account access, title rights, and package eligibility before granting streaming access and returning the TV session and manifest access.](assets/netflix/playback-c4-collaboration-authorize.svg)
 
-![Panel 3. The TV gets the manifest and segments directly from the external CDN edge. For protected media, it exchanges a DRM challenge and license with the application.](assets/netflix/playback-c4-collaboration.svg)
+![Panel 3. The TV streams directly from the external CDN edge by fetching the manifest and video segments. For protected media, it exchanges a DRM challenge and license with the application.](assets/netflix/playback-c4-collaboration.svg)
 
 ![Panel 4. One path saves TV progress so the phone can read it and request its own session. An independent path sends viewing events through Event Intake and Kafka to background consumers.](assets/netflix/playback-c4-collaboration-resume.svg)
 
@@ -329,9 +329,9 @@ Follow *Harbor Lights* from upload to viewing and resume. The first number on ea
 | **1.1–1.3 · Upload the master** | The publisher asks the **Asset API** for upload access, uploads the **master** (the original media file) to object storage, and confirms the file version and checksum. The Asset API verifies the upload. |
 | **1.4–1.7 · Prepare the media** | The Asset API saves the verified job and an **outbox entry** telling a relay to send the job to the encoding work queue. A worker claims it, reads the master, and builds, verifies, and stores the media package. Once published, the package is available to the **CDN edge**, a server that delivers media near viewers. |
 | **2.1–2.4 · Browse and press Play** | Profile `p-17` uses the TV app to browse or search and selects *Harbor Lights*. The **load balancer** picks a healthy gateway instance. The **API gateway** validates and routes calls to catalog and discovery for browsing, or to playback for the selected video `pl-101` and the TV’s capabilities. |
-| **2.5–2.7 · Check access** | Playback checks the profile and subscription with the account APIs, then checks title rights and territory with the catalog. It selects a compatible published package and an eligible CDN edge. Through the gateway and load balancer, it returns `ps-481-tv` (the TV’s **playback session ID**) and short-lived manifest access. |
+| **2.5–2.7 · Authorize streaming** | The Playback API checks the profile and subscription with the account APIs, then checks title rights and territory with the catalog. It selects a compatible published package and an eligible CDN edge. It grants streaming access by returning `ps-481-tv` (the TV’s **playback session ID**) and short-lived manifest access through the gateway and load balancer. |
 | **3.1–3.4 · Get the playback guide and license** | The TV asks the CDN for the **manifest**, which lists available qualities and tells the player how to find the media. For protected content, the TV also sends a challenge through the gateway to the license service. The returned **DRM license** lets that device play the encrypted media under the applicable rules. |
-| **3.5–3.6 · Stream and adapt** | The TV asks the CDN for the first **segments**, short pieces of encoded media. The edge returns them. The TV starts once enough media is buffered and uses its connection speed and buffer to choose the quality of later segments. |
+| **3.5–3.6 · Stream video from the CDN** | The TV streams video by requesting successive **segments**, short pieces of encoded media, directly from the CDN. It starts playback once enough media is buffered and uses its connection speed and buffer to choose the quality of later segments. |
 | **4a.1–4a.4 · Resume on the phone** | The TV sends its session, update sequence, and position to the viewing service. The service commits a **checkpoint** (the saved resume position) in durable storage. The phone asks the viewing service for that saved position, then requests its own authorized playback session. |
 | **4b.1–4b.3 · Process viewing events** | The TV sends play and quality events to **Event Intake**, which validates and appends them to **Kafka**, a retained event log. Background consumers use those events to build watch history, measure playback quality, and update recommendation features. |
 

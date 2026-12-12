@@ -29,7 +29,7 @@ Playback -> Playback : Check access and rights\nSelect package and edge
 alt Denied or temporarily unavailable
   Playback --> TV : Return policy or temporary error
 else Approved
-  Playback --> TV : ps-481-tv and expiring access
+  Playback --> TV : Grant streaming access\nps-481-tv and expiring manifest access
   TV -[#267258]> CDN : Fetch manifest directly
   CDN -[#267258]--> TV : Manifest
   opt Protected content
@@ -37,7 +37,7 @@ else Approved
     Playback --> TV : Return device license
   end
   TV -[#267258]> CDN : Fetch segments directly
-  CDN -[#267258]--> TV : Media bytes
+  CDN -[#267258]--> TV : Stream video segments
   TV -> TV : Render and adapt quality
 
   par Progress and resume

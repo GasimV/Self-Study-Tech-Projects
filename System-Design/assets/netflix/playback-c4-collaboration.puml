@@ -46,7 +46,7 @@ skinparam nodesep 36
 skinparam ranksep 45
 UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
 UpdateElementStyle("external_system", $bgColor="#55677A", $fontColor="#FFFFFF", $borderColor="#55677A")
-title <size:22>2. Discover and authorize</size>
+title <size:22>2. Discover and authorize streaming</size>
 
 System_Boundary(streaming, "Netflix-like streaming service") {
   Container(tv, "TV player", "TV app", "Profile p-17")
@@ -63,7 +63,7 @@ Rel_D(gateway, discovery, "Browse / search", $index="2.3")
 Rel_D(gateway, playback, "Routes Play for pl-101", $index="2.4")
 Rel_D(playback, account, "Checks profile\nand subscription", $index="2.5")
 Rel_D(playback, discovery, "Checks territory\nand title rights", $index="2.6")
-Rel_U(playback, gateway, "Returns ps-481-tv\nand manifest access", $index="2.7")
+Rel_U(playback, gateway, "Grants streaming access\nps-481-tv and manifest access", $index="2.7")
 
 SHOW_LEGEND()
 @enduml
@@ -81,7 +81,7 @@ skinparam ranksep 45
 UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
 UpdateElementStyle("external_system", $bgColor="#55677A", $fontColor="#FFFFFF", $borderColor="#55677A")
 AddRelTag("media", $lineColor="#267258", $textColor="#195941", $legendText="Media transfer")
-title <size:22>3. Fetch and play</size>
+title <size:22>3. Stream video from the CDN</size>
 
 System_Boundary(streaming, "Netflix-like streaming service") {
   Container(playback, "Playback and license APIs", "Application services", "Validates protected playback.")
@@ -94,7 +94,7 @@ Rel_U(cdn, tv, "Returns manifest", $tags="media", $index="3.2")
 Rel_U(tv, playback, "Sends DRM challenge\nif a license is required", $index="3.3")
 Rel_D(playback, tv, "Returns device license", $index="3.4")
 Rel_D(tv, cdn, "Requests first segments", $tags="media", $index="3.5")
-Rel_U(cdn, tv, "Delivers video segments", $tags="media", $index="3.6")
+Rel_U(cdn, tv, "Streams video segments", $tags="media", $index="3.6")
 
 SHOW_LEGEND()
 @enduml
