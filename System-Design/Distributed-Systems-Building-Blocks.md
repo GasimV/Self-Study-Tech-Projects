@@ -52,6 +52,10 @@
   - [Common Reverse Proxy Functions](#common-reverse-proxy-functions)
     - [Reverse Proxy vs. API Gateway](#reverse-proxy-vs-api-gateway)
   - [CDNs and Origin Traffic](#cdns-and-origin-traffic)
+    - [How a Request Travels Through a CDN](#how-a-request-travels-through-a-cdn)
+    - [When Should an Architect Use a CDN?](#when-should-an-architect-use-a-cdn)
+    - [Comparing Managed CDN Providers](#comparing-managed-cdn-providers)
+    - [CDN vs. Regional Reverse Proxy](#cdn-vs-regional-reverse-proxy)
   - [TLS Termination](#tls-termination)
     - [SSL vs. TLS: Naming and Versions](#ssl-vs-tls-naming-and-versions)
     - [Certificate Authorities: The Digital Notary](#certificate-authorities-the-digital-notary)
@@ -1163,7 +1167,7 @@ A **content delivery network (CDN)**, also called a **content distribution netwo
 
 > **Why distribute copies?** If a thousand viewers in one city request the same video segment, a nearby edge can serve it repeatedly. That shortens the trip for viewers and saves the origin from sending the same bytes a thousand times.
 
-**How a request travels through a CDN**
+#### How a Request Travels Through a CDN
 
 ![Two regions request the same video segment. A London edge serves a hit locally. A Singapore edge fetches the segment from the Dublin origin on a miss, then serves a later viewer locally.](assets/cdn-regional-delivery.svg)
 
@@ -1172,7 +1176,7 @@ A **content delivery network (CDN)**, also called a **content distribution netwo
 3. **Fetch a missing copy.** The Singapore edge has its own cache. On a **cache miss**, it asks an upstream cache or the origin for the segment, returns it to the viewer and keeps a copy if the policy allows.
 4. **Reuse the copy.** The next eligible viewer requesting that segment at the same edge can get a hit while the copy is fresh. [How CloudFront delivers content](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html)
 
-**When should an architect use a CDN?**
+#### When Should an Architect Use a CDN?
 
 | Requirement | Typical use case | Design choice and trade-off |
 | --- | --- | --- |
@@ -1181,9 +1185,11 @@ A **content delivery network (CDN)**, also called a **content distribution netwo
 | Keep delivery available during a site failure | A global product launch | Route around unhealthy sites. Consider **multi-CDN switching** across providers if the availability goal justifies duplicating configuration and testing failover. |
 | Return private or frequently changing data | Account balances and personalized pages | Start with shared caching disabled for these responses. A CDN can still deliver the page's public images and scripts. |
 
+#### Comparing Managed CDN Providers
+
 **Managed providers** include [Akamai](https://www.akamai.com/glossary/what-is-a-cdn), [Cloudflare](https://www.cloudflare.com/learning/cdn/what-is-a-cdn/), [Amazon CloudFront](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html), [Fastly](https://www.fastly.com/products/cdn) and [Google Cloud CDN](https://docs.cloud.google.com/cdn/docs/overview). Compare latency in the regions you serve, cache-hit ratio, origin traffic and total delivery cost. Providers may also offer traffic analytics, load balancing, DDoS protection and a web application firewall (WAF). Check which features the selected service includes.
 
-**How does a CDN compare with a regional reverse proxy?**
+#### CDN vs. Regional Reverse Proxy
 
 | Aspect | Regional reverse proxy | CDN edge |
 | --- | --- | --- |
