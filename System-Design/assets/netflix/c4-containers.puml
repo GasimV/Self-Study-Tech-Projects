@@ -25,7 +25,7 @@ System_Ext(delivery, "Notification delivery providers", "APNs, FCM, or email")
 
 System_Boundary(streaming, "Netflix-like streaming service") {
   Container(player, "Viewer Apps and Player", "React, Kotlin, Swift", "Web, mobile, TV, and console players.")
-  Container(gateway, "API Gateway", "REST over HTTPS", "Validates sessions and routes calls.")
+  Container(gateway, "API Gateway", "Zuul", "Validates sessions and routes calls.")
 
   Boundary(video, "Video Service", "Service group") {
     Container(asset, "Asset API", "Java / Spring Boot", "Registers uploads and schedules preparation.")
@@ -51,7 +51,7 @@ System_Boundary(streaming, "Netflix-like streaming service") {
 }
 
 Rel_D(viewer, player, "Uses")
-Rel_D(player, gateway, "Calls APIs", "HTTPS")
+Rel_D(player, gateway, "Calls APIs", "REST over HTTPS")
 Rel_R(player, cdn, "Fetches media", "HTTPS", $tags="media")
 Rel_D(gateway, user, "Accounts and progress")
 Rel_D(gateway, playback, "Sessions and licenses")

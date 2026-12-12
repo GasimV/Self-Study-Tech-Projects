@@ -272,9 +272,9 @@ Start with the people and systems around the streaming service. Viewers browse a
 
 #### C4 Container Diagram
 
-Open the streaming service boundary to see where each responsibility lives. A **C4 container** is an application or data store, such as a TV app, a playback API, or a database. The **Video Service** group brings together the separately running upload API, encoding workers, and playback and license APIs. The player calls the **API Gateway** to start a session and fetches media directly from the external CDN. Technology labels describe this reference design. [C4 Container diagram](https://c4model.com/diagrams/container)
+Open the streaming service boundary to see where each responsibility lives. A **C4 container** is an application or data store, such as a TV app, a playback API, or a database. The **Video Service** group brings together the separately running upload API, encoding workers, and playback and license APIs. The **API Gateway** box shows **Zuul**, Netflix’s published gateway example. The player uses **REST over HTTPS** to start a session through the gateway and fetches media directly from the external CDN. [C4 Container diagram](https://c4model.com/diagrams/container) · [Netflix’s Zuul 2 announcement](https://netflixtechblog.com/open-sourcing-zuul-2-82ea476cb2b3)
 
-![C4 Container diagram showing the Video Service group and separate User, Catalog, Search, Recommendation, Billing and Subscription, Analytics and Reporting, and Notification services. Monitoring and Logging receives telemetry from representative services. The player fetches media from the external CDN.](assets/netflix/c4-containers.svg)
+![C4 Container diagram showing the Video Service group, separate application services, and an API Gateway labeled with Zuul as the Netflix example. Monitoring and Logging receives telemetry from representative services. The player fetches media from the external CDN.](assets/netflix/c4-containers.svg)
 
 [Open full-size SVG](assets/netflix/c4-containers.svg) · [PlantUML source](assets/netflix/c4-containers.puml)
 
@@ -359,7 +359,7 @@ For *Harbor Lights*, the viewing service writes the TV's accepted checkpoint and
 
 ### Technology Choices
 
-The reference design column supplies the technology labels in the [C4 Container Diagram](#c4-container-diagram). Netflix’s publications describe specific products or workloads at the time of publication.
+The reference design column explains the technology choices in the [C4 Container Diagram](#c4-container-diagram). The diagram shows Netflix’s documented gateway, Zuul, as an example gateway product. Netflix’s publications describe specific products or workloads at the time of publication.
 
 | Container or dependency | Responsibility | Reference design technology | Published Netflix example |
 | --- | --- | --- | --- |
