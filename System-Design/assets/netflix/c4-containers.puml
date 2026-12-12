@@ -19,17 +19,17 @@ title <size:22>C4 Containers | Netflix-like video streaming</size>
 
 Person(viewer, "Viewer")
 Person(publisher, "Content publisher")
-System_Ext(cdn, "Managed CDN", "Serves manifests and video segments.")
+System_Ext(cdn, "Managed CDN", "Edge servers worldwide cache and serve manifests and video segments near viewers.")
 System_Ext(payment, "Payment provider", "HTTPS API and webhooks")
 System_Ext(delivery, "Notification delivery providers", "APNs, FCM, or email")
 
 System_Boundary(streaming, "Netflix-like streaming service") {
-  Container(player, "Viewer Apps and Player", "React, Kotlin, Swift", "Web, mobile, TV, and console players.")
+  Container(player, "Viewer Apps and Player", "React, Kotlin, Swift", "Web, mobile, TV, and console players adapt video quality to network speed and buffer level.")
   Container(gateway, "API Gateway", "Zuul", "Validates sessions and routes calls.")
 
   Boundary(video, "Video Service", "Service group") {
     Container(asset, "Asset API", "Java / Spring Boot", "Registers uploads and schedules preparation.")
-    Container(encoder, "Encoding Workers", "FFmpeg and media packagers", "Encode, package, and verify.")
+    Container(encoder, "Encoding Workers", "FFmpeg and media packagers", "Encode video at multiple resolutions and bitrates in different formats. Package and verify each version.")
     Container(playback, "Playback and License APIs", "Java / Spring Boot, DRM", "Grant streaming access and issue DRM licenses.")
   }
 
