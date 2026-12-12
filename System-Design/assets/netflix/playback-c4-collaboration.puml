@@ -17,7 +17,7 @@ title <size:22>1. Prepare and publish</size>
 Person(publisher, "Content publisher")
 System_Boundary(streaming, "Netflix-like streaming service") {
   Container(asset, "Asset API", "Application service", "Verifies uploads.")
-  ContainerQueue(jobs, "Encoding work queue", "Job broker")
+  ContainerQueue(jobs, "Encoding work queue", "Amazon SQS Standard")
   Container(encoder, "Encoding workers", "Background service")
   ContainerDb(media, "Media storage", "Object storage", "Masters and approved packages")
 }
@@ -27,7 +27,7 @@ Rel_D(publisher, asset, "Registers upload", $index="1.1")
 Rel_D(publisher, media, "Uploads master", $tags="media", $index="1.2")
 Rel_D(publisher, asset, "Confirms upload", $index="1.3")
 Rel_R(asset, jobs, "Enqueues job\nvia outbox", $tags="async", $index="1.4")
-Rel_R(jobs, encoder, "Assigns job", $tags="async", $index="1.5")
+Rel_L(encoder, jobs, "Claims job", $tags="async", $index="1.5")
 Rel_D(encoder, media, "Reads source\nStores output", $index="1.6")
 Rel_D(media, cdn, "Supplies published media", $tags="media", $index="1.7")
 

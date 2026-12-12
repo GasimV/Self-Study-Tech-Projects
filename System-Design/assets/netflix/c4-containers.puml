@@ -46,7 +46,7 @@ System_Boundary(streaming, "Netflix-like streaming service") {
   ContainerDb(records, "Service-owned stores", "PostgreSQL, Cassandra, Elasticsearch", "Account, catalog, viewing, and search data.")
   ContainerDb(cache, "Discovery cache", "Redis")
   ContainerQueue(events, "Retained event log", "Kafka")
-  ContainerQueue(jobs, "Encoding work queue", "Job broker")
+  ContainerQueue(jobs, "Encoding work queue", "Amazon SQS Standard")
   ContainerDb(media, "Media storage", "Amazon S3", "Masters and published packages.")
 }
 
