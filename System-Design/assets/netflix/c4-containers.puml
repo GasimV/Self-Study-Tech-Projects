@@ -19,7 +19,7 @@ title <size:22>C4 Containers | Netflix-like video streaming</size>
 
 Person(viewer, "Viewer")
 Person(publisher, "Content publisher")
-System_Ext(cdn, "Managed CDN", "HTTPS edge delivery")
+System_Ext(cdn, "Managed CDN", "Serves manifests and video segments.")
 System_Ext(payment, "Payment provider", "HTTPS API and webhooks")
 System_Ext(delivery, "Notification delivery providers", "APNs, FCM, or email")
 
@@ -30,7 +30,7 @@ System_Boundary(streaming, "Netflix-like streaming service") {
   Boundary(video, "Video Service", "Service group") {
     Container(asset, "Asset API", "Java / Spring Boot", "Registers uploads and schedules preparation.")
     Container(encoder, "Encoding Workers", "FFmpeg and media packagers", "Encode, package, and verify.")
-    Container(playback, "Playback and License APIs", "Java / Spring Boot, DRM", "Grant playback access.")
+    Container(playback, "Playback and License APIs", "Java / Spring Boot, DRM", "Grant streaming access and issue DRM licenses.")
   }
 
   Container(user, "User Service", "Java / Spring Boot, OIDC", "Identity, profiles, history, and progress.")
@@ -52,7 +52,7 @@ System_Boundary(streaming, "Netflix-like streaming service") {
 
 Rel_D(viewer, player, "Uses")
 Rel_D(player, gateway, "Calls APIs", "REST over HTTPS")
-Rel_R(player, cdn, "Fetches media", "HTTPS", $tags="media")
+Rel_R(player, cdn, "Streams video from", "HTTPS", $tags="media")
 Rel_D(gateway, user, "Accounts and progress")
 Rel_D(gateway, playback, "Sessions and licenses")
 Rel_D(gateway, search, "Search")

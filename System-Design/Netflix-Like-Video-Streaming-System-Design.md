@@ -246,7 +246,7 @@ See [FFmpeg on transcoding](https://ffmpeg.org/ffmpeg.html#Transcoding) and [FFm
 
 - **Client and player.** Web, mobile, TV, and console apps let viewers browse, search, and manage profiles. The player fetches media, renders it, adapts quality, and reports progress and playback events.
 - **Regional load balancer and API gateway.** The load balancer distributes application requests among healthy gateway instances. The gateway validates the client session, applies rate limits, and routes each request to the responsible service.
-- **Video Service.** The Asset API registers uploads. Encoding Workers prepare and verify media packages. Playback and License APIs check eligibility and return playback access and any required DRM license.
+- **Video Service.** The Asset API registers uploads. Encoding Workers prepare and verify media packages. The Playback API checks eligibility and grants streaming access. The License API issues a DRM license when required.
 - **User Service.** Manages sign-in, profiles, watchlists, ratings, viewing history, and resume positions.
 - **Recommendation Service.** Ranks candidates and assembles personalized rows using viewing signals and profile preferences.
 - **Catalog Service and Search Service.** Catalog owns title metadata and rights. Search builds an index from that metadata and serves queries by title, cast, genre, and keyword.
@@ -272,9 +272,11 @@ Start with the people and systems around the streaming service. Viewers browse a
 
 #### C4 Container Diagram
 
-Open the streaming service boundary to see where each responsibility lives. A **C4 container** is an application or data store, such as a TV app, a playback API, or a database. The **Video Service** group brings together the separately running upload API, encoding workers, and playback and license APIs. The **API Gateway** box shows **Zuul**, Netflix’s published gateway example. The player uses **REST over HTTPS** to start a session through the gateway and fetches media directly from the external CDN. [C4 Container diagram](https://c4model.com/diagrams/container) · [Netflix’s Zuul 2 announcement](https://netflixtechblog.com/open-sourcing-zuul-2-82ea476cb2b3)
+Open the streaming service boundary to see where each responsibility lives. A **C4 container** is an application or data store, such as a TV app, a playback API, or a database. The **Video Service** group brings together the separately running upload API, encoding workers, and playback and license APIs. The **API Gateway** box shows **Zuul**, Netflix’s published gateway example. [C4 Container diagram](https://c4model.com/diagrams/container) · [Netflix’s Zuul 2 announcement](https://netflixtechblog.com/open-sourcing-zuul-2-82ea476cb2b3)
 
-![C4 Container diagram showing the Video Service group, separate application services, and an API Gateway labeled with Zuul as the Netflix example. Monitoring and Logging receives telemetry from representative services. The player fetches media from the external CDN.](assets/netflix/c4-containers.svg)
+Follow the two arrows from **Viewer Apps and Player**. The player uses **REST over HTTPS** to request a session through the gateway. Once the Playback API grants streaming access, the player **streams video directly from the managed CDN** by fetching the manifest and then the video segments.
+
+![C4 Container diagram. The player calls the Zuul gateway for streaming access from the Video Service, then fetches the manifest and video segments directly from the managed CDN. Monitoring and Logging receives telemetry from representative services.](assets/netflix/c4-containers.svg)
 
 [Open full-size SVG](assets/netflix/c4-containers.svg) · [PlantUML source](assets/netflix/c4-containers.puml)
 
