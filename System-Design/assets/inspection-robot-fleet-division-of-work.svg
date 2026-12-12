@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="664" viewBox="0 0 960 664" role="img" aria-labelledby="title desc">
   <title id="title">The same work across three organizations</title>
-  <desc id="desc">Six work areas are compared across startup, midsize, and large enterprise organizations. A small team combines work and uses partners. Larger programs distribute work across specialist teams. Each example identifies plant operations and keeps required independent reviews explicit.</desc>
+  <desc id="desc">Six work areas for a disaster-response robot fleet are compared across startup, midsize, and large enterprise organizations. A small team combines work and uses partners. Larger programs distribute work across specialist teams. Each example identifies plant operations and keeps required independent reviews explicit.</desc>
   <defs>
     <marker id="mission-end" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" viewBox="0 0 8 8">
       <path d="M1 1l6 3-6 3z" fill="#345b88"/>
@@ -79,7 +79,7 @@
   <text x="34" y="403" class="detail" text-anchor="start">AI and data</text>
   <rect x="242" y="364" width="222" height="67" rx="7" class="panel"/>
   <text x="253" y="392" class="edge" text-anchor="start">Generalist evaluates the</text>
-  <text x="253" y="411" class="edge" text-anchor="start">inspection model.</text>
+  <text x="253" y="411" class="edge" text-anchor="start">damage assessment model.</text>
   <rect x="471" y="364" width="222" height="67" rx="7" class="panel"/>
   <text x="482" y="403" class="edge" text-anchor="start">AI and data engineers</text>
   <rect x="700" y="364" width="237" height="67" rx="7" class="panel"/>

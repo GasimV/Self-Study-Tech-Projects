@@ -2,7 +2,7 @@
 
 > **Architecture scopes describe the decisions. Organizational roles describe who takes responsibility for them.** One person can cover several roles, and several people can contribute to one decision.
 
-Start with the bank’s [AI-Powered Banking Assistant](Understanding-System-Design.md#worked-example-ai-powered-banking-assistant). A customer asks, “What’s my balance, and why was I charged this fee?” The team must decide what to deliver, how the systems work together, and how to build and operate the result. A second example applies the same thinking to a distributed robot fleet.
+Start with the bank’s [AI-Powered Banking Assistant](Understanding-System-Design.md#worked-example-ai-powered-banking-assistant). A customer asks, “What’s my balance, and why was I charged this fee?” The team must decide what to deliver, how the systems work together, and how to build and operate the result. A second example applies the same thinking to a distributed disaster-response robot fleet.
 
 ## Table of Contents
 
@@ -11,7 +11,7 @@ Start with the bank’s [AI-Powered Banking Assistant](Understanding-System-Desi
 - [Who Integrates the Subsystems?](#who-integrates-the-subsystems)
 - [Architect vs. Tech Lead](#architect-vs-tech-lead)
 - [Product, Technical, and People Responsibilities](#product-technical-and-people-responsibilities)
-- [Worked Example: A Distributed Inspection Robot Fleet](#worked-example-a-distributed-inspection-robot-fleet)
+- [Worked Example: Distributed AI Robotics for Disaster Response](#worked-example-distributed-ai-robotics-for-disaster-response)
   - [The Work the Fleet Needs](#the-work-the-fleet-needs)
     - [How a Large Program Organizes the Work](#how-a-large-program-organizes-the-work)
   - [One Robot Loses Communication](#one-robot-loses-communication)
@@ -107,13 +107,15 @@ Everyone making architecture decisions needs a system design foundation appropri
 
 > **Product ownership sets direction. Architecture shapes the system. Tech Leads and engineers turn those decisions into working software. Engineering Management supports the people and delivery.** System design is a shared discipline behind the decisions, and system architecture is one outcome of that collaboration.
 
-## Worked Example: A Distributed Inspection Robot Fleet
+<a name="worked-example-a-distributed-inspection-robot-fleet"></a>
 
-A civilian fleet inspects equipment at geographically separate industrial sites. Operators in a single protected command center, housed in a **bunker**, authorize missions, monitor robot status, and handle exceptions. The **fleet software** schedules work and records outcomes. Each robot runs its own motion control and applies its local safety limits. [Human-Supervised Reference Architecture](Distributed-Intelligence-and-Robotics-System-Design.md#human-supervised-reference-architecture)
+## Worked Example: Distributed AI Robotics for Disaster Response
+
+After severe flooding, a military engineering unit operates an **unarmed robot fleet** to help emergency responders assess damage, map hazards, and inspect infrastructure across three geographically separated sites. Operators in a protected command center housed in a **bunker** authorize missions, monitor progress, and review reports. The fleet software schedules work and tracks results. Each robot controls its own movement and applies local safety limits. AI helps flag possible damage for human review. [Human-Supervised Reference Architecture](Distributed-Intelligence-and-Robotics-System-Design.md#human-supervised-reference-architecture)
 
 In this example, an existing **stationary civilian nuclear plant** supplies electricity through ordinary electrical distribution to the command center and its nearby charging hub. The robots carry batteries and charge at their own sites. The plant operating organization owns reactor operations and retains primary responsibility for nuclear safety. The fleet team coordinates its electricity needs at the supply interface. [IAEA Leadership and Management for Safety](https://www.iaea.org/publications/11070/leadership-and-management-for-safety) · [IAEA safety responsibilities](https://nucleus-apps.iaea.org/nss-oui/chunks/overarchingrequirements)
 
-![Distributed inspection fleet. A protected command center sends missions and receives telemetry from robots at two sites. Each robot controls its movement locally. A stationary plant supplies electricity to the command center and nearby chargers. The remote site has its own supply.](assets/inspection-robot-fleet-boundaries.svg)
+![Disaster-response fleet across three sites. The protected command center exchanges missions and reports with battery-electric robots. The stationary civilian plant supplies the command center and nearby charging hub. Both remote sites use local power.](assets/inspection-robot-fleet-boundaries.svg)
 
 ### The Work the Fleet Needs
 
@@ -122,25 +124,27 @@ In this example, an existing **stationary civilian nuclear plant** supplies elec
 | **Nuclear engineering and plant operations** | Agree on the electricity supply interface with the operator. A program commissioning a new plant also needs qualified teams for reactor design, safety assessment, commissioning, and operation. | Nuclear design organization, nuclear engineers, plant operators, nuclear safety specialists |
 | **Mechanical and electronics engineering** | Design the chassis, sensor mounts, power electronics, motor drivers, and onboard computers. **Mechatronics** brings the mechanism, electronics, control, and embedded software together. | Mechanical engineers, electrical and electronics engineers, mechatronics engineers |
 | **Control and embedded software** | Define how the robot controls motion, meet timing deadlines, and implement and test the approved response to loss of communication. | Controls engineers, embedded software engineers, robotics safety specialists |
-| **AI and data engineering** | Develop and evaluate perception or inspection models. Manage training data, versioned model releases, and monitoring in the field. | AI and ML engineers, data engineers |
+| **AI and data engineering** | Develop and evaluate models that flag possible damage or hazards for review. Manage training data, versioned model releases, and monitoring in the field. | AI and ML engineers, data engineers |
 | **Distributed software and infrastructure** | Build the mission scheduler, operator console, telemetry, and service APIs. Manage connectivity, identity, deployment, and monitoring. | Software engineers, Tech Leads, network, platform, and security specialists |
 | **Integration, verification, and field operations** | Agree on interfaces and acceptance criteria, record test evidence, train operators, and maintain the robots. | Systems engineers, integration and test teams, independent reviewers, fleet operators, field technicians |
 
-The example reuses an existing plant. A compact or large reactor would be a choice in a separate power project, with its own requirements and qualified design and operating organizations. The fleet architecture needs an agreed electrical supply and a plan for interruptions.
+The fleet reuses an existing plant supply. The power integration team agrees on the electrical interface and plans for interruptions.
 
 #### How a Large Program Organizes the Work
 
-Strategic Management sets goals and funds the program. The Enterprise Architect connects those goals to the organization’s longer-term plans. The Fleet Product Lead prioritizes inspection work, the Solution Architect decides which systems to build, buy, reuse, or integrate, and the System Architect coordinates how the parts work together. The team assignments below show one way a large civilian program can divide that work.
+Strategic Management sets goals and funds the program. The Enterprise Architect connects those goals to the organization’s longer-term plans. The Fleet Product Lead prioritizes disaster-response missions, the Solution Architect decides which systems to build, buy, reuse, or integrate, and the System Architect coordinates how the parts work together. The team assignments show one way a large program can divide that work.
 
-![Vertical program diagram. Strategic Management and Enterprise Architecture lead into product and solution decisions. The System Architect connects six specialist architects to their Tech Leads and teams. The R&D Center collaborates with nuclear engineering, robotics, mechatronics, and AI. The civilian plant operator owns plant operations, and integration and field teams validate the fleet with support from Engineering Management.](assets/inspection-robot-fleet-program-roles.svg)
+![Vertical disaster-response program diagram. Strategic Management and Enterprise Architecture lead into product and solution decisions. The System Architect coordinates six specialist teams. The R&D Center collaborates with engineering and lists onboard compact reactors for civilian research vessels as a separate research topic. The civilian plant operator owns plant operations. The fleet’s mission is to survey three damaged sites and verify each report.](assets/inspection-robot-fleet-program-roles.svg)
 
-The **R&D Center** helps teams investigate open questions. For example, researchers can test how lighting affects a vision model and share their findings with the AI and robotics teams. Engineers turn those findings into design choices and verify them in field tests. Nuclear engineers coordinate the electricity supply with the plant operator, which owns plant operations and nuclear safety. The program’s **Systems Integration Lead** brings the teams together to test what happens when part of the fleet stops responding.
+The **R&D Center** helps teams investigate open questions. For example, researchers can test how poor lighting affects damage detection and share their findings with the AI and robotics teams. Engineers use those findings to refine the fleet and verify the changes in field tests. A separate civilian research topic could examine the feasibility of onboard compact reactors for research vessels.
 
 ### One Robot Loses Communication
 
-1. **Fleet software and operators.** The console marks the last reported state as stale. The operator treats the inspection outcome as unknown.
+The fleet’s mission is to **survey three damaged sites and verify each report before responders act on it**. Suppose the robot at Site B loses communication during its survey.
+
+1. **Fleet software and operators.** The console marks Site B’s last update as stale and its survey outcome as unconfirmed. Teams at Sites A and C continue reviewing their own reports.
 2. **Controls and embedded software.** The robot executes its validated local response for that task and operating area.
-3. **Integration and field operations.** The team checks robot records and the site state when communication returns. The operator confirms the outcome and authorizes any resumption under the fleet’s procedures. Verification checks the whole outcome, including the console, the robot’s behavior, and recovery.
+3. **Integration and field operations.** When communication returns, the team checks the robot’s records against available site evidence. Responders receive the report once the findings are verified. If evidence is missing, the operator requests a follow-up survey.
 
 The system integration lead brings the teams together to define and test this scenario. It spans the network, the operator interface, and a physical device. [Warehouse robot communication-loss example](Distributed-Intelligence-and-Robotics-System-Design.md#failure-example-a-warehouse-robot-loses-communication) · [NIST Standard Test Methods for Response Robots](https://www.nist.gov/el/intelligent-systems-division-73500/standard-test-methods-response-robots)
 
@@ -153,7 +157,7 @@ These are three ways to deliver the fleet. The work rows stay the same so you ca
 | **Nuclear power and plant operations** | Site operator supplies power and owns plant work. Pilot lead coordinates the supply interface. | Site operator owns plant work. An integration lead and electrical specialist coordinate supply and charging. | A utility or licensed operating organization owns plant operations. A dedicated power integration team manages the fleet’s electrical interfaces. |
 | **Mechanical and electronics** | A mechatronics generalist integrates a purchased robot base and sensors, with supplier support. | A hardware team divides mechanical and electronics work. | Dedicated mechanical, electronics, and manufacturing teams work with qualified suppliers. |
 | **Control and embedded software** | A robotics Tech Lead or embedded generalist integrates controls with specialist review as needed. | Controls and firmware engineers work as a team. | Separate control and embedded teams work with robotics safety specialists. |
-| **AI and data** | A generalist prepares and evaluates a model for the pilot. | AI and data engineers maintain the inspection models and data pipelines. | Dedicated perception, data engineering, evaluation, and model operations teams share the work. |
+| **AI and data** | A generalist prepares and evaluates a model for the pilot. | AI and data engineers maintain damage assessment models and data pipelines. | Dedicated perception, data engineering, evaluation, and model operations teams share the work. |
 | **Fleet software and infrastructure** | A software generalist builds the console and fleet service. The Tech Lead coordinates deployment and access. | A fleet software team owns the console and backend, supported by platform and security specialists. | Dedicated application, fleet platform, network, and security teams coordinate shared interfaces. |
 | **Integration, verification, and operations** | The Tech Lead coordinates pilot tests. Site operators and partners handle field work and specialist or independent reviews as applicable. | A systems lead coordinates integration. Test and field teams verify and operate the fleet with the customer. | Systems engineering, integration and test, safety assurance, and field operations have dedicated teams, with independent review where required. |
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="622" viewBox="0 0 960 622" role="img" aria-labelledby="title desc">
-  <title id="title">Inspection fleet and power boundaries</title>
-  <desc id="desc">A stationary civilian plant supplies electricity through conventional distribution to the protected command center and nearby charging hub. The command center exchanges missions and telemetry with geographically separated robot sites. Robots control motion locally, run on batteries, and recharge at site hubs. The far site uses local electricity.</desc>
+  <title id="title">Disaster-response fleet and power boundaries</title>
+  <desc id="desc">A stationary civilian plant supplies electricity through conventional distribution to the protected command center and nearby charging hub. The command center exchanges missions, telemetry, and survey reports with battery-electric robots across three damaged sites. Robots control motion locally. The two remote sites use local electricity.</desc>
   <defs>
     <marker id="mission-end" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" viewBox="0 0 8 8">
       <path d="M1 1l6 3-6 3z" fill="#345b88"/>
@@ -30,7 +30,7 @@
     .power { stroke: #8c581d; stroke-dasharray: 7 5; }
   </style>
   <rect x="1" y="1" width="958" height="620" rx="16" class="canvas"/>
-  <text x="480" y="40" class="title" text-anchor="middle">Inspection fleet and power boundaries</text>
+  <text x="480" y="40" class="title" text-anchor="middle">Disaster-response fleet and power boundaries</text>
   <rect x="37" y="81" width="233" height="125" rx="11" class="warm"/>
   <text x="153.5" y="108" class="label" text-anchor="middle">Stationary nuclear plant</text>
   <text x="153.5" y="130" class="detail" text-anchor="middle">Civilian electricity supply</text>
@@ -39,31 +39,41 @@
   <rect x="375" y="81" width="546" height="125" rx="11" class="arch"/>
   <text x="648" y="108" class="label" text-anchor="middle">Protected command center (bunker)</text>
   <text x="648" y="130" class="detail" text-anchor="middle">Operators authorize missions and handle exceptions.</text>
-  <text x="648" y="149" class="detail" text-anchor="middle">Fleet software schedules work and tracks status.</text>
+  <text x="648" y="149" class="detail" text-anchor="middle">Fleet software schedules surveys and tracks reports.</text>
   <path d="M270 143H374" class="wire power" marker-end="url(#power-end)"/>
   <text x="321" y="131" class="edge" text-anchor="middle">Electricity</text>
   <text x="39" y="320" class="edge" text-anchor="start">Electricity to nearby hub</text>
-  <text x="361" y="247" class="edge" text-anchor="middle">Missions and telemetry</text>
-  <text x="839" y="247" class="edge" text-anchor="middle">Missions and telemetry</text>
-  <rect x="37" y="343" width="424" height="225" rx="11" class="panel"/>
-  <text x="249" y="373" class="label" text-anchor="middle">Site A · Near the command center</text>
-  <rect x="497" y="343" width="424" height="225" rx="11" class="panel"/>
-  <text x="709" y="373" class="label" text-anchor="middle">Site B · Remote industrial site</text>
-  <path d="M455 208V258H419V392" class="wire mission" marker-end="url(#mission-end)" marker-start="url(#mission-start)"/>
-  <path d="M748 208V258H878V392" class="wire mission" marker-end="url(#mission-end)" marker-start="url(#mission-start)"/>
-  <rect x="64" y="393" width="370" height="67" rx="11" class="engineering"/>
-  <text x="249" y="420" class="label" text-anchor="middle">Battery-electric inspection robots</text>
-  <text x="249" y="442" class="detail" text-anchor="middle">Onboard motion control and local safety limits</text>
-  <rect x="523" y="393" width="372" height="67" rx="11" class="engineering"/>
-  <text x="709" y="420" class="label" text-anchor="middle">Battery-electric inspection robots</text>
-  <text x="709" y="442" class="detail" text-anchor="middle">Onboard motion control and local safety limits</text>
-  <path d="M158 206V248H20V509H64" class="wire power" marker-end="url(#power-end)"/>
-  <rect x="64" y="486" width="370" height="47" rx="11" class="warm"/>
-  <text x="249" y="515.5" class="label" text-anchor="middle">Nearby charging hub</text>
-  <rect x="523" y="486" width="372" height="47" rx="11" class="neutral"/>
-  <text x="709" y="515.5" class="label" text-anchor="middle">Chargers on local site power</text>
-  <path d="M249 485V461" class="wire power" marker-end="url(#power-end)"/>
-  <path d="M709 485V461" class="wire power" marker-end="url(#power-end)"/>
+  <text x="484" y="247" class="edge" text-anchor="middle">Missions, telemetry, and survey reports</text>
+  <path d="M300 267H898" class="wire mission"/>
+  <path d="M649 267V208" class="wire mission" marker-end="url(#mission-end)"/>
+  <rect x="37" y="343" width="287" height="225" rx="11" class="panel"/>
+  <text x="180.5" y="373" class="label" text-anchor="middle">Site A · Water facility</text>
+  <path d="M300 267V392" class="wire mission" marker-end="url(#mission-end)"/>
+  <rect x="49" y="393" width="263" height="67" rx="11" class="engineering"/>
+  <text x="180.5" y="420" class="label" text-anchor="middle">Battery-electric robots</text>
+  <text x="180.5" y="442" class="detail" text-anchor="middle">Local motion and safety controls</text>
+  <path d="M158 206V248H20V509H49" class="wire power" marker-end="url(#power-end)"/>
+  <rect x="49" y="486" width="263" height="47" rx="11" class="warm"/>
+  <text x="180.5" y="515.5" class="label" text-anchor="middle">Nearby charging hub</text>
+  <path d="M180.5 485V461" class="wire power" marker-end="url(#power-end)"/>
+  <rect x="336" y="343" width="287" height="225" rx="11" class="panel"/>
+  <text x="479.5" y="373" class="label" text-anchor="middle">Site B · Road crossing</text>
+  <path d="M599 267V392" class="wire mission" marker-end="url(#mission-end)"/>
+  <rect x="348" y="393" width="263" height="67" rx="11" class="engineering"/>
+  <text x="479.5" y="420" class="label" text-anchor="middle">Battery-electric robots</text>
+  <text x="479.5" y="442" class="detail" text-anchor="middle">Local motion and safety controls</text>
+  <rect x="348" y="486" width="263" height="47" rx="11" class="neutral"/>
+  <text x="479.5" y="515.5" class="label" text-anchor="middle">Chargers on local power</text>
+  <path d="M479.5 485V461" class="wire power" marker-end="url(#power-end)"/>
+  <rect x="635" y="343" width="287" height="225" rx="11" class="panel"/>
+  <text x="778.5" y="373" class="label" text-anchor="middle">Site C · Utility site</text>
+  <path d="M898 267V392" class="wire mission" marker-end="url(#mission-end)"/>
+  <rect x="647" y="393" width="263" height="67" rx="11" class="engineering"/>
+  <text x="778.5" y="420" class="label" text-anchor="middle">Battery-electric robots</text>
+  <text x="778.5" y="442" class="detail" text-anchor="middle">Local motion and safety controls</text>
+  <rect x="647" y="486" width="263" height="47" rx="11" class="neutral"/>
+  <text x="778.5" y="515.5" class="label" text-anchor="middle">Chargers on local power</text>
+  <path d="M778.5 485V461" class="wire power" marker-end="url(#power-end)"/>
   <path d="M286 595H321" class="wire mission" marker-end="url(#mission-end)" marker-start="url(#mission-start)"/>
   <text x="332" y="601" class="edge" text-anchor="start">Mission and telemetry link</text>
   <path d="M565 595H600" class="wire power" marker-end="url(#power-end)"/>

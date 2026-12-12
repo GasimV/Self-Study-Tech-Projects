@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1452" viewBox="0 0 1000 1452" role="img" aria-labelledby="title desc">
-  <title id="title">How teams deliver the distributed inspection fleet</title>
-  <desc id="desc">A civilian program begins with strategic management and enterprise architecture. The fleet product owner and solution architect shape priorities and system choices. A system architect coordinates six specialist teams, each with its own architect, technical lead, and practitioners. The research center shares questions and evidence with nuclear engineering, robotics, mechatronics, and AI. The plant operator owns plant operations. Integration teams verify the fleet before field use, supported by engineering management.</desc>
+  <title id="title">How teams deliver the disaster-response fleet</title>
+  <desc id="desc">Strategic management and enterprise architecture guide a disaster-response program. The fleet product owner and solution architect shape priorities and system choices. A system architect coordinates six specialist teams, each with its own architect, technical lead, and practitioners. The research center collaborates with engineering and lists onboard compact reactors for civilian research vessels as a separate research topic. The stationary plant supplies electricity. The unarmed fleet surveys three damaged sites and the field teams verify each report before responders act.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" viewBox="0 0 8 8" orient="auto">
       <path d="M2 1l5 3-5 3" fill="none" stroke="#59636e" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
@@ -35,11 +35,11 @@
     .source-divider { fill: none; stroke: #adc3e0; }
   </style>
   <rect x="1" y="1" width="998" height="1450" rx="20" class="canvas"/>
-  <text x="500" y="34" class="title">How teams deliver the distributed inspection fleet</text>
+  <text x="500" y="34" class="title">How teams deliver the disaster-response fleet</text>
 
   <rect x="36" y="52" width="928" height="70" rx="11" class="product"/>
   <text x="500" y="82" class="heading">Strategic Management</text>
-  <text x="500" y="106" class="detail">Set inspection and energy goals, fund the program, and choose capabilities to develop.</text>
+  <text x="500" y="106" class="detail">Set disaster-response and energy goals, fund the program, and choose capabilities to develop.</text>
   <path d="M500 127v14" class="connector" marker-end="url(#arrow)"/>
   <rect x="36" y="148" width="928" height="68" rx="11" class="architecture"/>
   <text x="500" y="177" class="heading">Enterprise Architect</text>
@@ -48,7 +48,7 @@
   <rect x="36" y="246" width="290" height="115" rx="11" class="product"/>
   <text x="181" y="273" class="label">Product Owner</text>
   <text x="181" y="293" class="label">Fleet Product Lead</text>
-  <text x="181" y="318" class="detail">Prioritize inspection missions,</text>
+  <text x="181" y="318" class="detail">Prioritize survey missions,</text>
   <text x="181" y="341" class="detail">operator tools, and site rollout.</text>
   <path d="M332 297h32" class="connector" marker-end="url(#arrow)"/>
   <path d="M364 307h-32" class="connector" marker-end="url(#arrow)"/>
@@ -117,9 +117,10 @@
   <path d="M500 719v19" class="research-link" marker-start="url(#research-start)" marker-end="url(#research-end)"/>
   <path d="M808 719v19" class="research-link" marker-start="url(#research-start)" marker-end="url(#research-end)"/>
   <rect x="44" y="745" width="912" height="100" rx="11" class="research"/>
-  <text x="500" y="772" class="heading">Research and Development Center</text>
-  <text x="500" y="797" class="role">Research Director · Principal Researchers · Research Scientists · Research Engineers</text>
-  <text x="500" y="821" class="detail">Engineering brings questions. Researchers return experiments, prototypes, and evaluation evidence.</text>
+  <text x="500" y="769" class="heading">Research and Development Center</text>
+  <text x="500" y="791" class="role">Research Director · Principal Researchers · Research Scientists · Research Engineers</text>
+  <text x="500" y="813" class="detail">Engineering brings questions. Researchers share experiments, prototypes, and findings.</text>
+  <text x="500" y="834" class="small">Separate civilian study · Onboard compact reactors for research vessels</text>
   <path d="M166 851v43" class="research-link" marker-start="url(#research-start)" marker-end="url(#research-end)"/>
 
   <g transform="translate(44 902)">
@@ -131,7 +132,7 @@
     <text x="148" y="95" class="label">AI/ML Tech Lead</text>
     <path d="M14 108h268" class="team-divider"/>
     <text x="148" y="136" class="role">AI, ML, and data engineers</text>
-    <text x="148" y="169" class="small">Train and evaluate inspection models.</text>
+    <text x="148" y="169" class="small">Train and evaluate damage models.</text>
     <text x="148" y="188" class="small">Track model quality in the field.</text>
   </g>
   <g transform="translate(352 902)">
@@ -179,6 +180,6 @@
   <rect x="36" y="1289" width="928" height="64" rx="11" class="management"/>
   <text x="500" y="1316" class="heading">Engineering Management</text>
   <text x="500" y="1340" class="detail">Staff teams, develop people, and support delivery across disciplines.</text>
-  <text x="500" y="1390" class="heading">Integrated Inspection Fleet</text>
-  <text x="500" y="1416" class="detail">Developed · Tested · Deployed · Operated</text>
+  <text x="500" y="1390" class="heading">Integrated Disaster-Response Fleet</text>
+  <text x="500" y="1416" class="detail">Survey three damaged sites and verify each report before responders act.</text>
 </svg>

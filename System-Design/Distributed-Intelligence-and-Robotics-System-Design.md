@@ -304,7 +304,7 @@ Kafka and RabbitMQ can support shared or edge services; ROS 2/DDS addresses robo
 
 ## Complementary Engineering Disciplines
 
-See [A Distributed Inspection Robot Fleet](Architecture-Roles-and-Technical-Leadership.md#worked-example-a-distributed-inspection-robot-fleet) for the work these disciplines perform and how startup, midsize, and enterprise teams can divide it.
+See [Distributed AI Robotics for Disaster Response](Architecture-Roles-and-Technical-Leadership.md#worked-example-distributed-ai-robotics-for-disaster-response) for the work these disciplines perform and how startup, midsize, and enterprise teams can divide it.
 
 | Discipline | Responsibility | Simple example |
 | --- | --- | --- |
