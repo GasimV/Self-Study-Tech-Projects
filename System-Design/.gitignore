@@ -60,6 +60,7 @@
 !assets/genai-developer-assistant-dashboard.svg
 !assets/genai-developer-assistant-routing.svg
 !assets/netflix/*.svg
+!assets/cdn-regional-delivery.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa

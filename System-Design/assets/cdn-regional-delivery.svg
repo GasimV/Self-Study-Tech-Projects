@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 450" width="960" height="450" role="img" aria-labelledby="title desc">
+  <title id="title">One video segment, two regional caches</title>
+  <desc id="desc">London serves segment 42 locally. Singapore first fetches it from Dublin, then reuses its copy for a later viewer.</desc>
+  <defs>
+    <marker id="request" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#335c99"/></marker>
+    <marker id="response" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#08735c"/></marker>
+    <g id="local">
+      <rect x="32" y="-32" width="164" height="64" rx="10" fill="white" stroke="#b1c3dc"/>
+      <path d="M196 -9H364" stroke="#335c99" stroke-width="2" marker-end="url(#request)"/>
+      <path d="M365 10H197" stroke="#08735c" stroke-width="2" marker-end="url(#response)"/>
+      <text x="280" y="-17" fill="#335c99">Get segment 42</text>
+      <text x="280" y="32" fill="#08735c">Video bytes</text>
+    </g>
+    <g id="hit">
+      <rect x="365" y="-36" width="202" height="72" rx="10" fill="#dcf6ed" stroke="#73bfab"/>
+      <text x="466" y="21" fill="#08614e">Hit · copy available</text>
+      <text x="766" y="6" fill="#52637b">No origin request</text>
+    </g>
+  </defs>
+  <rect width="960" height="450" rx="16" fill="#f8fafc"/>
+  <g font-family="Arial, sans-serif" fill="#162d49" font-size="16" text-anchor="middle">
+    <text x="32" y="39" font-size="25" font-weight="bold" text-anchor="start">One video segment, two regional caches</text>
+    <g font-weight="bold" fill="#536580" font-size="14">
+      <text x="114" y="78">VIEWER</text>
+      <text x="466" y="78">CDN EDGE</text>
+      <text x="835" y="78">ORIGIN</text>
+    </g>
+    <path d="M32 91H928M32 200H928M32 319H928" stroke="#d5dfed"/>
+    <g transform="translate(0 145)">
+      <use href="#local"/><use href="#hit"/>
+      <text x="114" y="6">London viewer</text>
+      <text x="466" y="-6" font-weight="bold">London</text>
+    </g>
+    <g transform="translate(0 259)">
+      <use href="#local"/>
+      <text x="114" y="-4">First viewer</text><text x="114" y="17">in Singapore</text>
+      <rect x="365" y="-36" width="202" height="72" rx="10" fill="#fff1d5" stroke="#e3b65f"/>
+      <text x="466" y="-6" font-weight="bold">Singapore</text>
+      <text x="466" y="21" fill="#85480a">Miss · store a copy</text>
+      <path d="M567 -9H741" stroke="#335c99" stroke-width="2" marker-end="url(#request)"/>
+      <path d="M742 10H568" stroke="#08735c" stroke-width="2" marker-end="url(#response)"/>
+      <text x="654" y="-17" fill="#335c99">Fetch segment 42</text>
+      <text x="654" y="32" fill="#08735c">Video bytes</text>
+      <rect x="742" y="-36" width="186" height="72" rx="10" fill="#e1ebfe" stroke="#94b6e8"/>
+      <text x="835" y="-6" font-weight="bold">Dublin</text>
+      <text x="835" y="21">Object storage</text>
+    </g>
+    <g transform="translate(0 380)">
+      <use href="#local"/><use href="#hit"/>
+      <text x="114" y="-4">Later viewer</text><text x="114" y="17">in Singapore</text>
+      <text x="466" y="-6" font-weight="bold">Singapore</text>
+    </g>
+  </g>
+</svg>

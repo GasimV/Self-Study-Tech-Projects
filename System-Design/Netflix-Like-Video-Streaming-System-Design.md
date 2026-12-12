@@ -622,6 +622,10 @@ Use offline recall and ranking metrics, then evaluate online engagement and qual
 
 ### CDN
 
+A **content delivery network (CDN)** keeps copies of video segments near viewers. When two viewers play the same version of *Harbor Lights*, an edge server can send the same segment to both after each viewer passes the access check. This reduces traffic to the origin and helps the player refill its buffer before it runs out. [How CDN routing, hits and misses work](Distributed-Systems-Building-Blocks.md#cdns-and-origin-traffic)
+
+**Who runs the delivery network?** Our reference design uses [Amazon CloudFront](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html). AWS operates the edge network, and our team sets the origin, access rules and cache policy. Netflix operates [Open Connect](https://openconnect.netflix.com/en/) and works with internet service providers to place appliances inside their networks. The diagram below shows that arrangement.
+
 ![Open Connect delivery view. The application authorizes playback, steering considers ISP network routes and edge eligibility, and the device fetches media from an embedded appliance or via a peered site. Scheduled fill is a separate path from viewer delivery.](assets/netflix/open-connect-delivery.svg)
 
 **Generic CDN.** Versioned media objects can be cached by package, track, and segment. Validate viewer access before a shared-cache lookup, and use a media key that identifies the actual bytes. On a pull-through miss, fetch through an origin shield where available, coalesce requests for the same bytes, and bound origin traffic. Catalog and manifest caching have their own freshness rules. Personalized manifests and session data require appropriate private or scoped caching.

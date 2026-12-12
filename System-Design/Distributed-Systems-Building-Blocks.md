@@ -1159,7 +1159,31 @@ For what HTTPS decryption at the entry point actually means, see [TLS Terminatio
 
 ### CDNs and Origin Traffic
 
-A **content delivery network (CDN)** places edge servers near users. An edge can serve a cached response or fetch it from the **origin** (the application's source server). This reduces the distance and number of requests that reach the origin.
+A **content delivery network (CDN)**, also called a **content distribution network**, is a network of proxy servers in data centers around the world. An **edge server** can keep a copy of a file close to the people requesting it. The **origin** is the source of the file, such as an application server or an object store.
+
+> **Why distribute copies?** If a thousand viewers in one city request the same video segment, a nearby edge can serve it repeatedly. That shortens the trip for viewers and saves the origin from sending the same bytes a thousand times.
+
+**How a request travels through a CDN**
+
+![Two regions request the same video segment. A London edge serves a hit locally. A Singapore edge fetches the segment from the Dublin origin on a miss, then serves a later viewer locally.](assets/cdn-regional-delivery.svg)
+
+1. **Route the request.** The CDN directs the viewer to a suitable edge location, also called a point of presence (PoP). Network latency, routing and availability can make a different site faster than the closest one on a map.
+2. **Check the local copy.** The London edge already has a fresh copy of the requested segment. It returns the bytes directly to the viewer. This is a **cache hit**.
+3. **Fetch a missing copy.** The Singapore edge has its own cache. On a **cache miss**, it asks an upstream cache or the origin for the segment, returns it to the viewer and keeps a copy if the policy allows.
+4. **Reuse the copy.** The next eligible viewer requesting that segment at the same edge can get a hit while the copy is fresh. [How CloudFront delivers content](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html)
+
+**When should an architect use a CDN?**
+
+| Requirement | Typical use case | Design choice and trade-off |
+| --- | --- | --- |
+| Speed up repeated downloads across regions | Storefront images, social media photos, web scripts, mobile app updates and software downloads | Cache versioned files at the edge. A new version needs a new URL or an invalidation plan. |
+| Handle a surge in viewers | On-demand movies and live events | Reuse media segments across viewers. Keep live playlists fresh so players discover new segments quickly. See the [Netflix-like streaming example](Netflix-Like-Video-Streaming-System-Design.md#cdn). |
+| Keep delivery available during a site failure | A global product launch | Route around unhealthy sites. Consider **multi-CDN switching** across providers if the availability goal justifies duplicating configuration and testing failover. |
+| Return private or frequently changing data | Account balances and personalized pages | Start with shared caching disabled for these responses. A CDN can still deliver the page's public images and scripts. |
+
+**Managed providers** include [Akamai](https://www.akamai.com/glossary/what-is-a-cdn), [Cloudflare](https://www.cloudflare.com/learning/cdn/what-is-a-cdn/), [Amazon CloudFront](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html), [Fastly](https://www.fastly.com/products/cdn) and [Google Cloud CDN](https://docs.cloud.google.com/cdn/docs/overview). Compare latency in the regions you serve, cache-hit ratio, origin traffic and total delivery cost. Providers may also offer traffic analytics, load balancing, DDoS protection and a web application firewall (WAF). Check which features the selected service includes.
+
+**How does a CDN compare with a regional reverse proxy?**
 
 | Aspect | Regional reverse proxy | CDN edge |
 | --- | --- | --- |
