@@ -54,6 +54,7 @@
   - [CDNs and Origin Traffic](#cdns-and-origin-traffic)
     - [How a Request Travels Through a CDN](#how-a-request-travels-through-a-cdn)
     - [When Should an Architect Use a CDN?](#when-should-an-architect-use-a-cdn)
+    - [How the CDN Business Model Works](#how-the-cdn-business-model-works)
     - [Comparing Managed CDN Providers](#comparing-managed-cdn-providers)
     - [CDN vs. Regional Reverse Proxy](#cdn-vs-regional-reverse-proxy)
   - [TLS Termination](#tls-termination)
@@ -1184,6 +1185,15 @@ A **content delivery network (CDN)**, also called a **content distribution netwo
 | Handle a surge in viewers | On-demand movies and live events | Reuse media segments across viewers. Keep live playlists fresh so players discover new segments quickly. See the [Netflix-like streaming example](Netflix-Like-Video-Streaming-System-Design.md#cdn). |
 | Keep delivery available during a site failure | A global product launch | Route around unhealthy sites. Consider **multi-CDN switching** across providers if the availability goal justifies duplicating configuration and testing failover. |
 | Return private or frequently changing data | Account balances and personalized pages | Start with shared caching disabled for these responses. A CDN can still deliver the page's public images and scripts. |
+
+#### How the CDN Business Model Works
+
+**Who pays whom?** A CDN sits between the company publishing content and the networks that connect people to the internet.
+
+- **Content owner → CDN operator.** An online store can pay a CDN to deliver product images to shoppers. The bill may depend on usage or a subscription plan. [CloudFront pricing](https://aws.amazon.com/cloudfront/pricing/)
+- **CDN operator → network and data center providers.** The operator may pay network providers for bandwidth and rent space for its edge servers in a data center. Renting space for your own servers is called **colocation**. [Fastly’s cost of revenue](https://www.sec.gov/Archives/edgar/data/1517413/000151741326000345/fsly-20260930.htm)
+
+**What changes when the content owner runs its own CDN?** Netflix operates [Open Connect](https://openconnect.netflix.com/en/). Participating internet service providers (ISPs) can host Netflix appliances, supplying rack space, power and connectivity so popular videos reach viewers locally. Netflix also offers **settlement-free peering**, where the two networks exchange traffic directly without charging each other for that exchange. Each still pays to operate its own network.
 
 #### Comparing Managed CDN Providers
 
