@@ -1443,6 +1443,10 @@ sequenceDiagram
 
 #### User Event Recording
 
+> **Where is the User Behavior Database?** In this design, the term describes a logical collection of data about what viewers do. Each service uses a store suited to how it reads and writes that data.
+>
+> When Alex presses Play, Kafka retains the event. Background consumers update watch history in Cassandra, build analytics tables in Apache Iceberg on S3 and refresh recommendation features managed through Feast. Redis serves current features, while S3 holds historical features for training. The User Service separately saves resume checkpoints in Cassandra and ratings and watchlists in PostgreSQL. See the [Data Architecture diagram](#3-data-architecture).
+
 This play refers to the tile shown above. An impression may occur before a playback session exists. A play requires a session. Both carry a stable event ID for retries.
 
 ```json
