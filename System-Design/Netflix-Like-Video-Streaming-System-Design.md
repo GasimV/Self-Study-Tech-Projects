@@ -1575,6 +1575,8 @@ During an A/B test, check that engagement gains do not come at the expense of ti
 
 ### CDN
 
+> **Netflix Open Connect is one of Netflix’s major technological competitive advantages.** By placing video content closer to viewers, Netflix can reduce delivery costs, improve streaming quality, minimize buffering, and scale globally through partnerships with Internet service providers.
+
 A **content delivery network (CDN)** keeps copies of video segments near viewers. When two viewers play the same version of *Harbor Lights*, an edge server can send the same segment to both after each viewer passes the access check. This reduces traffic to the origin and helps the player refill its buffer before it runs out. [How CDN routing, hits and misses work](Distributed-Systems-Building-Blocks.md#cdns-and-origin-traffic)
 
 **Who runs the delivery network?** Our reference design uses [Amazon CloudFront](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html). AWS operates the edge network, and our team sets the origin, access rules and cache policy. Netflix operates [Open Connect](https://openconnect.netflix.com/en/) and works with internet service providers to place appliances inside their networks. The diagram below shows that arrangement.
