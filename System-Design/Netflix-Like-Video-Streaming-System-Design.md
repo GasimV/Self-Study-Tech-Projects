@@ -44,6 +44,7 @@
     - [Profile Management](#profile-management)
     - [Cross-Device Resume](#cross-device-resume)
     - [User Data, Integrations and Privacy](#user-data-integrations-and-privacy)
+    - [Security and Privacy](#security-and-privacy)
   - [Recommendation Service](#recommendation-service)
     - [Recommendation Service Components](#recommendation-service-components)
     - [Recommendation and Event APIs](#recommendation-and-event-apis)
@@ -1295,9 +1296,21 @@ Resume by **session epoch, then client sequence** for the same profile and playa
 | Cassandra for progress and history | Read the current checkpoint by profile and playable. Read history by profile and time. Monitor checkpoint freshness and stale write rejections. |
 | Redis for profile lists | Scope entries by account. A cache outage can fall back to bounded database reads. Never treat a cached list as authorization. |
 | Playback, Billing and Recommendations | Playback checks the profile through User and the plan through Billing. Ranking uses permitted preferences and derived viewing features. |
-| Identity and privacy | Protect tokens in transit and storage. Keep credentials with the identity provider and payment details with the payment provider. Limit retention and propagate deletions to derived records. See [API security](API-Design-Microservices-Security-and-Observability.md). |
+| Identity and privacy | The User Service links the account to the identity provider’s user ID. Billing links payments to the provider’s transaction references. See [Security and Privacy](#security-and-privacy). |
 
 > **Remember** the account identifies the subscriber, the profile separates viewers and the checkpoint tells the next device where to resume.
+
+#### Security and Privacy
+
+When Alex signs in to watch *Harbor Lights*, which services need access to the password, payment details and viewing history?
+
+- **Protect passwords.** The identity provider verifies the password and stores a salted password hash. A **salt** is a unique random value added before hashing so that two viewers who choose the same password get different stored hashes. The User Service keeps only the identity link for sign-in. [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html)
+- **Check permissions on every request.** The gateway validates the access token. The User Service checks that the signed-in account may read or change profile `p-17`, even when the profile is cached. [Authentication and Authorization](#authentication-and-authorization)
+- **Encrypt sensitive data.** Use TLS to protect data **in transit** between devices and services. Encrypt sensitive records, stored tokens and backups **at rest**. Keep passwords, access tokens and card details out of logs. [API security](API-Design-Microservices-Security-and-Observability.md) · [OWASP storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html)
+- **Keep card details with the payment provider.** The provider handles and protects card data. Billing uses payment references and records the subscription status. Playback only needs to know whether the plan permits streaming.
+- **Limit how much viewing data you keep.** Define what each service needs and when records expire. When a deletion request is approved, remove the affected records and propagate the deletion to caches, analytics and recommendation features. Retain only what applicable rules require or permit for a documented purpose.
+
+**Which privacy rules apply?** Check the service’s obligations in each market. Where applicable, the EU’s [General Data Protection Regulation (GDPR)](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng) and the [California Consumer Privacy Act (CCPA)](https://oag.ca.gov/privacy/ccpa) give people rights to access, correct and request deletion of personal data, subject to exceptions. Design a way to verify requests, find relevant copies across services and track completion.
 
 ### Recommendation Service
 
