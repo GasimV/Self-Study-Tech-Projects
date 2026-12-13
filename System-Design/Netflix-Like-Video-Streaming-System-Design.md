@@ -1069,6 +1069,23 @@ The viewer app calls these operations through the gateway. `/me` means the accou
 
 **Authentication** establishes who signed in. **Authorization** decides what that person may do. A valid sign-in alone cannot give one account access to another account’s profiles.
 
+> **What is a JSON Web Token (JWT)?** A JWT carries statements called **claims**, such as who issued the token, which account it identifies, which API it is intended for and when it expires. A digital signature lets the API verify who issued the token and whether anyone changed it. Signing alone leaves the claims readable.
+>
+> OAuth 2.0 access tokens can be **JWTs** or **opaque tokens**. An opaque token is a reference the API can look up to learn what access it grants. In either case, the TV sends `Authorization: Bearer <token>`. The OpenID Connect **ID token** tells the app who signed in. The **access token** is what the app sends to the API.
+
+**Which access token fits the requirements?**
+
+| Design question | Signed JWT access token | Opaque access token |
+| --- | --- | --- |
+| How does the gateway validate it? | Use a trusted key to verify the signature, then check the issuer, intended API and expiration. | Typically ask the authorization server whether the token is active and what it permits. This lookup is called **introspection**. |
+| How much latency does validation add? | With the keys available locally, each gateway replica can validate requests without a network call. | A lookup adds a network round trip. Caching the answer reduces repeat calls. |
+| How quickly does revocation take effect? | Local checks alone can accept a revoked token until it expires. Earlier revocation requires an additional check or update. | A fresh lookup can detect revocation as soon as the server records it. A cached answer can delay detection. |
+| Can the viewer app read the claims? | Yes, unless the token is also encrypted. | The token itself reveals no readable claims. |
+
+> **Mental model.** OAuth 2.0 defines how an app obtains delegated access. JWT is one way to represent that access. Even after the gateway validates the token, the User Service still checks whether the account may edit profile `p-17`.
+
+See [Sessions and Tokens](Identity-and-Access-Management.md#sessions-and-tokens), [JWT access token validation](https://www.rfc-editor.org/rfc/rfc9068.html#section-4) and [OAuth token introspection](https://www.rfc-editor.org/rfc/rfc7662.html#section-2.2).
+
 ![C4 Dynamic diagram in collaboration style. Sign in and authorize a request. Numbered steps follow.](assets/netflix/lld-auth.svg)
 
 [Full-size SVG](assets/netflix/lld-auth.svg) · [PlantUML source](assets/netflix/lld-auth.puml)
