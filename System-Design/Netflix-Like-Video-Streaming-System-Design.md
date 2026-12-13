@@ -1630,8 +1630,8 @@ Our reference design uses [Amazon CloudFront](https://docs.aws.amazon.com/Amazon
 | --- | --- |
 | **Video Service** | Encoding Workers prepare the files before viewing. The Playback API checks viewing rights and gives the player temporary access to the published package. |
 | **Origin Server / Media Origin** | Amazon S3 fills this role by storing the published manifests and segments that the CDN fetches on a cache miss. Encoding Workers transcode the master before publication. Only approved versions are available through the CDN. |
-| **CDN traffic steering (DNS load balancing)** | DNS returns an address for a suitable point of presence (PoP), a site with edge servers. Network latency and availability matter more than distance on a map. |
-| **Request router** | Checks the viewer’s delivery grant and directs an allowed request to a healthy cache server. This routing happens inside the CDN. |
+| **CDN traffic steering (DNS load balancing)** | Selects a suitable point of presence (PoP), a site with edge servers. The viewer’s **approximate location** helps identify nearby sites. **Network latency** helps estimate which site the player can reach fastest. |
+| **Request router** | Checks the viewer’s delivery grant and chooses a cache server within the selected site. **Server availability** rules out unhealthy servers. **Server load** helps the router choose one with enough capacity to handle the request. |
 | **Edge server pool** | Several servers can handle viewers at the same site. Each looks for a fresh copy matching the package version, track and segment. |
 | **Origin fetcher** | Retrieves missing bytes from an upstream cache or the origin. It can combine simultaneous requests for the same missing segment into one fetch. |
 | **Video player** | Reads the manifest, chooses a quality and requests the next segment. It buffers and decodes the returned bytes. |
@@ -1647,9 +1647,9 @@ The TV has permission to play *Harbor Lights*. It chooses [the second 720p segme
 | Step | What happens |
 | --- | --- |
 | **1. Resolve the name** | The player asks its DNS resolver for the media hostname’s address. |
-| **2. Find the edge** | The resolver returns an address selected through CDN traffic steering. The player can reuse a cached answer or an existing connection for later segments. |
+| **2. Find the edge** | The DNS resolver returns an IP address for the selected site. The player can reuse a cached DNS answer or an existing connection for later segments. |
 | **3. Request the segment** | The TV sends an HTTPS request for `720p/seg-2.m4s` within package version 7, including its delivery grant. |
-| **4. Check access and look up the file** | The edge rejects an invalid or expired grant. For an authorized request, the selected server checks its cache. A fresh copy is a **hit**. |
+| **4. Check access and look up the file** | The router rejects an invalid or expired grant. Otherwise, it forwards the request internally to a healthy server with spare capacity. The player needs no extra HTTP redirect. A fresh copy in that server’s cache is a **hit**. |
 | **5. Handle a miss** | If the segment is absent, the cache asks the origin fetcher for the exact version requested. |
 | **6. Read the source copy** | In this example the fetcher reads the segment from S3. An upstream cache can satisfy this read in a larger deployment. |
 | **7. Fill the cache** | The fetcher supplies the bytes to the edge server, which keeps a reusable copy according to the cache policy. |
