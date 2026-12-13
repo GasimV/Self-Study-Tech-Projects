@@ -1629,7 +1629,7 @@ Our reference design uses [Amazon CloudFront](https://docs.aws.amazon.com/Amazon
 | Component | Responsibility |
 | --- | --- |
 | **Video Service** | Encoding Workers prepare the files before viewing. The Playback API checks viewing rights and gives the player temporary access to the published package. |
-| **Media origin** | Amazon S3 holds the source copies of published manifests and segments. Only approved versions are available through the CDN. |
+| **Origin Server / Media Origin** | Amazon S3 fills this role by storing the published manifests and segments that the CDN fetches on a cache miss. Encoding Workers transcode the master before publication. Only approved versions are available through the CDN. |
 | **CDN traffic steering (DNS load balancing)** | DNS returns an address for a suitable point of presence (PoP), a site with edge servers. Network latency and availability matter more than distance on a map. |
 | **Request router** | Checks the viewer’s delivery grant and directs an allowed request to a healthy cache server. This routing happens inside the CDN. |
 | **Edge server pool** | Several servers can handle viewers at the same site. Each looks for a fresh copy matching the package version, track and segment. |

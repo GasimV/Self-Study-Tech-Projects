@@ -16,7 +16,7 @@ Container(player, "Video player", "TV, web or mobile")
 Container(playback, "Playback and License APIs", "Video Service", "Grant temporary access to a published package.")
 Container(lookup, "CDN traffic steering", "DNS", "Returns an address for a suitable edge location.")
 Container(workers, "Encoding Workers", "Video Service", "Prepare versioned files before playback.")
-ContainerDb(origin, "Media origin", "Amazon S3", "Holds the published package.")
+ContainerDb(origin, "Origin Server /\nMedia Origin", "Amazon S3", "Holds the published package.")
 Container_Boundary(site, "Edge delivery service") {
   Component(router, "Request router", "HTTPS", "Checks access and picks a healthy cache server.")
   Component(store, "Edge server pool", "Local caches", "Reuses fresh copies of segments across authorized requests.")

@@ -15,7 +15,7 @@ title <size:21>Harbor Lights | Deliver one segment</size>
 
 Container(player, "Video player", "TV")
 Container(lookup, "CDN traffic steering", "DNS")
-ContainerDb(origin, "Media origin", "Amazon S3")
+ContainerDb(origin, "Origin Server /\nMedia Origin", "Amazon S3")
 Container_Boundary(site, "Selected edge location") {
   Component(router, "Request router", "HTTPS")
   Component(store, "Edge server pool", "Local caches")
