@@ -813,6 +813,13 @@ seg-3.m4s
 
 ##### How the Player Switches Quality
 
+> **Adaptive bitrate streaming (ABR) in four steps**
+>
+> 1. **Prepare the video.** Encoding workers create versions at different bitrates and split them into short segments with matching start and end times.
+> 2. **Monitor playback.** The player tracks download speed and how many seconds of video it has buffered.
+> 3. **Choose the next segment.** The player requests a quality level the device supports. It can switch down when the buffer runs low or back up when the connection improves.
+> 4. **Deliver and repeat.** The CDN edge sends the requested segment. The player repeats steps 2–4 throughout playback.
+
 The **playback buffer** holds downloaded media waiting to play. When a four-second segment takes six seconds to arrive, playback consumes two more seconds than the download adds. A player can request a smaller next segment before the buffer runs dry.
 
 ![Proportional bars compare 6, 3 and 1.5 Mb/s. Across five segments the player uses 1080p twice, drops to 720p and 480p, then recovers to 720p.](assets/netflix/adaptive-bitrate-selection.svg)
