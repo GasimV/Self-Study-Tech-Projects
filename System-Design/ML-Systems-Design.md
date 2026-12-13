@@ -3,6 +3,7 @@
 ## Table of Contents
 
 - [From Historical Data to a Live Decision](#from-historical-data-to-a-live-decision)
+  - [Choosing a Model Registry](#choosing-a-model-registry)
 - [How Training Runs and Recovers](#how-training-runs-and-recovers)
 - [Choose When to Update Features, Score, and Train](#choose-when-to-update-features-score-and-train)
 - [Worked Design: Transaction Fraud Review](#worked-design-transaction-fraud-review)
@@ -26,6 +27,17 @@
 | **Inference service and decision policy** | Applies the deployed model, then uses the score to choose an application action. | Score a transaction and apply the review threshold. |
 
 The feature store and registry meet at inference. The service needs **the right inputs now** and **the approved model that expects those inputs**. Record what a deployment uses, including feature definitions, preprocessing, model version, and the decision policy. For the broader lifecycle and the product recommendation example, see [AI Systems Design](AI-Systems-Design.md#predictive-ml-and-the-model-lifecycle). [Feast point-in-time joins](https://docs.feast.dev/getting-started/concepts/point-in-time-joins) · [MLflow Model Registry](https://mlflow.org/docs/latest/ml/model-registry/) · [Google Cloud MLOps](https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning)
+
+### Choosing a Model Registry
+
+A **model registry** answers “Which model did we approve, and where are its files?” The training run records how the team produced it. An artifact store such as Amazon S3 holds the trained files. The serving application loads a specific version to make predictions.
+
+| If the team already uses… | Evaluate | Why |
+| --- | --- | --- |
+| MLflow to compare experiments | [MLflow Model Registry](https://mlflow.org/docs/latest/ml/model-registry/) | Follow a version back to its training run and use an alias to identify the approved release. |
+| A shared Kubeflow platform | [Kubeflow Hub’s Model Registry](https://www.kubeflow.org/docs/components/hub/overview/) | Register models, versions and artifact metadata within the existing platform. |
+
+[Kubeflow Pipelines](https://www.kubeflow.org/docs/components/pipelines/overview/) can run training and evaluation jobs with either choice. Use one registry as the release authority. See [how the streaming service rolls back a ranking model](Netflix-Like-Video-Streaming-System-Design.md#model-registry-and-rollback).
 
 ## How Training Runs and Recovers
 

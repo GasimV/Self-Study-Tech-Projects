@@ -1195,6 +1195,8 @@ A **content delivery network (CDN)**, also called a **content distribution netwo
 
 **What changes when the content owner runs its own CDN?** Netflix operates [Open Connect](https://openconnect.netflix.com/en/). Participating internet service providers (ISPs) can host Netflix appliances, supplying rack space, power and connectivity so popular videos reach viewers locally. Netflix also offers **settlement-free peering**, where the two networks exchange traffic directly without charging each other for that exchange. Each still pays to operate its own network.
 
+See [Netflix streaming in Azerbaijan](Netflix-Like-Video-Streaming-System-Design.md#worked-example-netflix-streaming-in-azerbaijan) for a FAST.com measurement and what it can tell us about local delivery.
+
 #### Comparing Managed CDN Providers
 
 **Managed providers** include [Akamai](https://www.akamai.com/glossary/what-is-a-cdn), [Cloudflare](https://www.cloudflare.com/learning/cdn/what-is-a-cdn/), [Amazon CloudFront](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html), [Fastly](https://www.fastly.com/products/cdn) and [Google Cloud CDN](https://docs.cloud.google.com/cdn/docs/overview). Compare latency in the regions you serve, cache-hit ratio, origin traffic and total delivery cost. Providers may also offer traffic analytics, load balancing, DDoS protection and a web application firewall (WAF). Check which features the selected service includes.

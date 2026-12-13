@@ -33,6 +33,9 @@
     - [Video Upload and Storage](#video-upload-and-storage)
     - [Video Encoding and Transcoding](#video-encoding-and-transcoding)
     - [Video Streaming](#video-streaming)
+      - [Understanding HLS Playlists and DASH Manifests](#understanding-hls-playlists-and-dash-manifests)
+      - [How the Player Switches Quality](#how-the-player-switches-quality)
+      - [Starting a Playback Session](#starting-a-playback-session)
     - [Caching and Content Delivery](#caching-and-content-delivery)
   - [User Service](#user-service)
     - [User Service Components](#user-service-components)
@@ -47,9 +50,12 @@
     - [Recommendation Generation](#recommendation-generation)
     - [User Event Recording](#user-event-recording)
     - [Model Training and Deployment](#model-training-and-deployment)
+      - [Model Registry and Rollback](#model-registry-and-rollback)
     - [Recommendation Scaling and Monitoring](#recommendation-scaling-and-monitoring)
     - [Homepage Personalization and Evaluation](#homepage-personalization-and-evaluation)
   - [CDN](#cdn)
+    - [Segment Size and Download Time](#segment-size-and-download-time)
+    - [Worked Example: Netflix Streaming in Azerbaijan](#worked-example-netflix-streaming-in-azerbaijan)
   - [Supporting Services](#supporting-services)
   - [Scaling, Failure Modes, and Recovery](#scaling-failure-modes-and-recovery)
 - [Summary and Design Recall](#summary-and-design-recall)
@@ -728,6 +734,111 @@ Use the asset, source version and recipe version as the job identity. Retry tran
 
 #### Video Streaming
 
+##### Understanding HLS Playlists and DASH Manifests
+
+> **How does a TV know which file to fetch next?** It reads a playlist or manifest. This small guide describes the available qualities and where to find the media. The segments carry the pictures and sound.
+
+The publisher supplies a **master**, the original recording for this workflow. Workers decode it and encode several versions, or **renditions**. A **codec** such as H.264 compresses the pictures. A **container** such as fragmented MP4 organizes the encoded data. The packager divides the timeline into **segments**. Some systems call segments *chunks*. In low-latency delivery, a chunk can also be a smaller part of a segment.
+
+![Harbor Lights is encoded at three resolutions with aligned four-second segments. S3 stores the package, the CDN serves it and the player selects one rendition per interval.](assets/netflix/streaming-renditions-and-segments.svg)
+
+| Feature | HLS | MPEG-DASH |
+| --- | --- | --- |
+| Full name and origin | HTTP Live Streaming, developed by Apple | Dynamic Adaptive Streaming over HTTP, standardized by ISO/IEC MPEG |
+| Guide | Multivariant and media playlists, typically `.m3u8` | Media Presentation Description (MPD), typically `.mpd` |
+| Format and addressing | UTF-8 text. A multivariant playlist points to media playlists, which list segments or byte ranges. | XML. A representation can use a URL template, explicit list or byte ranges. |
+| Adaptive delivery | Player switches between compatible variants over HTTP, typically HTTPS. | Player switches between compatible representations over HTTP, typically HTTPS. |
+| Device fit | Common native support on Apple devices | Common on connected TVs and web players such as dash.js |
+
+Check the actual player, codec and DRM combination on each target device. The two examples describe the **same 12-second, video-only excerpt** using simplified constant rates. Real packages can include separate audio, captions and encryption metadata. These educational files illustrate our design. [Apple HLS](https://developer.apple.com/streaming/) · [HLS playlist syntax](https://www.rfc-editor.org/rfc/rfc8216.html) · [DASH-IF player](https://dashif.org/dash.js/pages/quickstart/setup.html)
+
+**HLS multivariant playlist — `main.m3u8`**
+
+```text
+#EXTM3U
+#EXT-X-STREAM-INF:BANDWIDTH=6000000,RESOLUTION=1920x1080
+1080p/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=3000000,RESOLUTION=1280x720
+720p/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=1500000,RESOLUTION=854x480
+480p/index.m3u8
+```
+
+`#EXTM3U` identifies the playlist. Each `#EXT-X-STREAM-INF` describes the variant on the next line. `BANDWIDTH` gives the peak segment bit rate in bits per second for the variant. `RESOLUTION` gives the picture dimensions. Choosing 720p leads to this second file.
+
+**HLS media playlist — `720p/index.m3u8`**
+
+```text
+#EXTM3U
+#EXT-X-VERSION:7
+#EXT-X-TARGETDURATION:4
+#EXT-X-PLAYLIST-TYPE:VOD
+#EXT-X-MAP:URI="init.mp4"
+#EXTINF:4.0,
+seg-1.m4s
+#EXTINF:4.0,
+seg-2.m4s
+#EXTINF:4.0,
+seg-3.m4s
+#EXT-X-ENDLIST
+```
+
+`EXT-X-MAP` points to initialization data the decoder needs. The target duration bounds the rounded segment durations. Each `EXTINF` gives the length in seconds of the segment below it. The second segment covers seconds 4–8. Its relative URL resolves to `720p/seg-2.m4s`. `ENDLIST` means the list is complete.
+
+**MPEG-DASH manifest — `main.mpd`**
+
+```xml
+<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static"
+     profiles="urn:mpeg:dash:profile:isoff-live:2011"
+     mediaPresentationDuration="PT12S" minBufferTime="PT2S">
+  <Period start="PT0S">
+    <AdaptationSet mimeType="video/mp4" codecs="avc1.640028"
+                   segmentAlignment="true" startWithSAP="1">
+      <SegmentTemplate timescale="1" duration="4" startNumber="1"
+                       initialization="$RepresentationID$/init.mp4"
+                       media="$RepresentationID$/seg-$Number$.m4s"/>
+      <Representation id="1080p" bandwidth="6000000" width="1920" height="1080"/>
+      <Representation id="720p" bandwidth="3000000" width="1280" height="720"/>
+      <Representation id="480p" bandwidth="1500000" width="854" height="480"/>
+    </AdaptationSet>
+  </Period>
+</MPD>
+```
+
+`static` describes a fixed presentation. `PT12S` means 12 seconds. The `AdaptationSet` groups alternative versions of the same video. Each `Representation` supplies an ID and bandwidth. With one time unit per second, `duration="4"` means four seconds. Substitute `720p` and `2` into the template and the player requests the same `720p/seg-2.m4s` as above.
+
+##### How the Player Switches Quality
+
+The **playback buffer** holds downloaded media waiting to play. When a four-second segment takes six seconds to arrive, playback consumes two more seconds than the download adds. A player can request a smaller next segment before the buffer runs dry.
+
+![Proportional bars compare 6, 3 and 1.5 Mb/s. Across five segments the player uses 1080p twice, drops to 720p and 480p, then recovers to 720p.](assets/netflix/adaptive-bitrate-selection.svg)
+
+The five-segment example extends the timeline to 20 seconds. All three renditions line up at the same boundaries. At second 8, the player can fetch segment 3 at 720p and continue where 1080p segment 2 ended. Real bitrates vary with the codec, scene complexity and encoder settings. [Calculate segment size and download time](#segment-size-and-download-time).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as Player
+    participant E as CDN edge
+    P->>E: Request authorized playlist or MPD
+    E-->>P: Available qualities and locations
+    loop Each playback interval
+        P->>P: Estimate throughput and check buffered seconds
+        P->>P: Select a compatible rendition with a safety margin
+        opt New HLS variant or missing initialization data
+            P->>E: Fetch required playlist or initialization data
+            E-->>P: Return requested files
+        end
+        P->>E: Request next segment at selected quality
+        E-->>P: Media bytes
+        P->>P: Buffer, decode and measure download time
+    end
+```
+
+> **Remember** the manifest tells the player what it can request. The player picks a quality, the CDN delivers the segment and the buffer gives the player time to adapt.
+
+##### Starting a Playback Session
+
 **Start playback.** The TV supplies its device class. The server looks up the registered capabilities for this device.
 
 ```json
@@ -1396,21 +1507,46 @@ Kafka consumers can start once records are available, even before the client rec
 flowchart TD
     H["Historical impressions and mature outcomes"] --> D["Clean records and deduplicate event IDs"]
     D --> S["Split by time into training, validation and test sets"]
-    S --> F["Build versioned features using only data available at the prediction time"]
-    F --> T["Train a retrieval or ranking candidate"]
+    S --> F["Feast retrieves historical features as of prediction time"]
+    F --> T["Kubeflow Pipelines runs training and logs results to MLflow Tracking"]
     T --> E["Evaluate on validation data"]
     E --> G{"Quality and safety checks pass?"}
     G -->|No| T
     G -->|Yes| R["Evaluate the selected candidate on held-out test data"]
     R --> J{"Ready for release?"}
     J -->|No| B
-    J -->|Yes| Z["Register model and matching feature versions"]
-    Z --> C["Warm a canary and run a controlled experiment"]
+    J -->|Yes| Z["Save artifacts in S3 and register the version in MLflow"]
+    Z --> C["Load the candidate in a Python canary and run a controlled experiment"]
     C --> A{"Guardrails pass?"}
     A -->|Yes| W["Promote the approved model version"]
     A -->|No| B["Keep or restore the previous release"]
     W -->|New impressions and outcomes| H
 ```
+
+##### Model Registry and Rollback
+
+**Which ranker produced the homepage Alex saw?** A model registry records each model version, its training run and where to find the files. This **lineage** lets the team trace a prediction back to the data and code that produced the model. An **alias** is a movable name such as `champion` for the currently approved version.
+
+![Kubeflow runs training, MLflow records results and version metadata, S3 stores the files, and the loader warms rank-7 while rank-6 stays available for rollback.](assets/netflix/ranking-model-lifecycle.svg)
+
+| Job | Reference choice | What it does |
+| --- | --- | --- |
+| Run the workflow | [Kubeflow Pipelines](https://www.kubeflow.org/docs/components/pipelines/overview/) | Coordinates training, evaluation and release checks. |
+| Compare runs | [MLflow Tracking](https://mlflow.org/docs/latest/ml/tracking/) | Records parameters, dataset references and evaluation results. |
+| Select a version | [MLflow Model Registry](https://mlflow.org/docs/latest/ml/model-registry/) | Links the registered version to the run, artifact location and approval metadata. |
+| Alternative registry | [Kubeflow Hub Model Registry](https://www.kubeflow.org/docs/components/hub/overview/) | Fits teams managing model metadata within Kubeflow. [Compare registry choices](ML-Systems-Design.md#choosing-a-model-registry). |
+| Store the artifacts | Amazon S3 | Keeps versioned model files and preprocessing assets. |
+| Supply inputs | Feast with Redis and S3 | Serves recent features from Redis and retrieves historical examples from S3. |
+| Score titles | Python recommendation service | Loads the selected files into memory and scores candidates on each request. |
+
+**Worked release.** These are illustrative choices for our streaming service. The names `rank-6` and `rank-7` identify releases of the same ranker.
+
+1. **Train and register.** While `rank-6` serves traffic, evaluate `rank-7` on later viewing data. Store the files in S3 and register the candidate with its training run, feature schema and index version.
+2. **Warm and test.** The loader resolves the candidate’s artifact location, downloads the files and runs sample predictions before accepting traffic. A failed load leaves the previous release serving. Compare latency and ranking quality on a small share of traffic.
+3. **Promote.** After approval, move `champion` to version 7 and roll out the warmed replicas. Tag impressions and cache entries with the actual serving version. Changing an alias alone leaves existing in-memory models running.
+4. **Roll back.** If homepage latency rises beyond the release threshold, route back to healthy `rank-6` replicas, restore the alias and matching features and index, and bypass version 7’s cached rows. Verify latency and error rates recover.
+
+> **The registry identifies the release. S3 holds its files. Feast supplies the inputs. The running model scores the titles.**
 
 #### Recommendation Scaling and Monitoring
 
@@ -1478,9 +1614,52 @@ flowchart TD
 
 The retry loop is bounded. Refresh steering information or switch to another eligible delivery endpoint within the playback budget. If there is no viable path, surface a playback error and record the reason. For version withdrawal, enforce rights on the authorization path and invalidate relevant manifests and caches. Short-lived access and licenses bound previously issued access.
 
+#### Segment Size and Download Time
+
 ![Adaptive bitrate example. A slow connection leads the player to request a 1.5 megabit-per-second rendition. With a faster connection and a healthy buffer, it can request a higher rendition at a later segment boundary.](assets/netflix/adaptive-bitrate.svg)
 
 **Adaptive bitrate (ABR)** is the player choosing a representation for the next segment. With four-second segments, renditions at **1.5, 3, and 6 Mb/s** average around **0.75, 1.50, and 3.00 MB** per segment. At **2 Mb/s** measured throughput, a 1.5 Mb/s segment takes about **3 s** to download. A 6 Mb/s segment takes about **12 s**, putting a short buffer at risk. At **8 Mb/s**, a 6 Mb/s segment takes about **3 s**, so a supported device with a healthy buffer can consider switching up. These estimates use idealized throughput. The player also accounts for round trips, variable segment sizes, and safety margin before increasing quality. [HLS specification](https://www.rfc-editor.org/rfc/rfc8216.html) · [CDNs and Origin Traffic](Distributed-Systems-Building-Blocks.md#cdns-and-origin-traffic)
+
+#### Worked Example: Netflix Streaming in Azerbaijan
+
+**When someone in Baku presses Play, does the movie travel from the US?** The device requests playback access from Netflix’s application services. It then fetches media from a suitable Open Connect endpoint. A nearby appliance may serve the title, or the player may reach another eligible site through the ISP. The location of Netflix headquarters tells us little about that route.
+
+![A viewer in Azerbaijan requests playback access from Netflix services and can stream through the ISP from an embedded appliance or a peered Open Connect site. Local network evidence is shown separately.](assets/netflix/netflix-azerbaijan-delivery.svg)
+
+| Layer | Responsibility in this example |
+| --- | --- |
+| Application services on AWS | Handle account requests, recommendations and playback coordination. [Netflix’s cloud architecture](https://about.netflix.com/en/news/completing-the-netflix-cloud-migration) |
+| Open Connect | Select suitable delivery locations and serve video and audio. Availability of the requested files, network routes and server health affect selection. |
+| Access network | The viewer’s internet service provider (ISP) connects the home or mobile device to the selected endpoint. |
+| TV, phone or browser | Request segments, monitor throughput, buffer and decode media, and adjust quality. |
+
+Netflix offers [service in Azerbaijan](https://www.netflix.com/az/). [Netify’s Azerbaijan listing](https://www.netify.ai/resources/cdn/netflix-cdn/country/az) associates Netflix CDN endpoints with Delta Telecom and AzerTelecom. This third-party evidence supports the possibility of local delivery. It leaves the physical facilities, appliance counts, commercial agreements and route for a particular stream unverified.
+
+**Who provides the infrastructure?** In Netflix’s [Open Connect partner program](https://openconnect.netflix.com/en/), qualifying ISPs can host appliances supplied at no charge. The following describes that general arrangement.
+
+| Netflix | Participating ISP |
+| --- | --- |
+| Supplies the Open Connect Appliance and its software | Provides rack space, electricity, cooling and network connectivity |
+| Coordinates content placement and scheduled fills | Integrates the appliance with local routing and coordinates fill windows |
+| Monitors the appliance and provides technical support | Maintains the site and helps troubleshoot local connectivity |
+
+Networks can also exchange traffic through **settlement-free peering**. Neither network charges the other for that exchange. A peered site can serve a viewer even when an embedded appliance lacks the required file. [CDN business models](Distributed-Systems-Building-Blocks.md#how-the-cdn-business-model-works)
+
+**A FAST.com observation from Azerbaijan**
+
+![One FAST.com run reported 350 Mbps down, 210 Mbps up, 3 ms unloaded and 22 ms loaded latency. The listed server locations were Baku and Frankfurt.](assets/netflix/netflix-fast-com-baku-example.svg)
+
+To repeat the observation, open [FAST.com](https://fast.com/), let the download test finish, choose **Show more info** and wait for the remaining measurements. Compare the **Server(s)** labels and latency across runs. FAST.com transfers test data to and from Netflix servers.
+
+| Evidence | What it tells us |
+| --- | --- |
+| **Observed** | One run listed Baku, Azerbaijan and Frankfurt, Germany. Download was 350 Mb/s and upload was 210 Mb/s. Latency rose from 3 ms unloaded to 22 ms under load. |
+| **Reasonable inference** | The 3 ms result is consistent with a short network path. The additional 19 ms shows how much latency increased during this test. |
+| **Still unknown** | The result cannot assign each measurement to a city, identify a physical rack or ISP agreement, or establish where a TV fetched a specific movie. Frankfurt’s label alone does not establish a backup route. |
+
+**Why invest in a dedicated CDN?** Reusing popular segments near viewers can reduce long-distance traffic and delivery costs. Faster segment arrivals can shorten startup and reduce buffering. Multiple eligible locations improve resilience. Netflix can add delivery capacity independently of its application services. Encoding quality, player adaptation and the viewer’s access network also affect the experience.
+
+For historical scale, [Netflix reported in December 2022](https://about.netflix.com/en/news/open-connect-celebrating-a-decade-of-smooth-and-efficient-streaming) that Open Connect had **18,000 servers in 6,000 locations across 175 countries**. These figures describe the network at that time.
 
 ### Supporting Services
 

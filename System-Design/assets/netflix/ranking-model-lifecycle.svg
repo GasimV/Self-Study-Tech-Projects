@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="618" viewBox="0 0 920 618" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+<title id="title">How a new ranker reaches the homepage</title><desc id="desc">Model files, version records and live inputs follow different paths.</desc>
+<defs>
+<marker id="m415b72" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#415b72"/></marker>
+<marker id="m195bb0" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#195bb0"/></marker>
+<marker id="m087467" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#087467"/></marker>
+<marker id="m935014" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#935014"/></marker>
+</defs>
+<rect x="1" y="1" width="918" height="616" rx="12" fill="#f8fbfe" stroke="#d2dfe9"/>
+<text x="32" y="43" fill="#122b46" font-size="27" font-weight="700" text-anchor="start">How a new ranker reaches the homepage</text>
+<text x="32" y="73" fill="#415b72" font-size="17" font-weight="400" text-anchor="start">Model files, version records and live inputs follow different paths.</text>
+<rect x="215" y="99" width="490" height="74" rx="12" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="460.0" y="128" fill="#195bb0" font-size="20" font-weight="700" text-anchor="middle">Kubeflow Pipelines</text>
+<text x="460.0" y="154" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Run training and check ranking quality.</text>
+<path d="M460 173V189H237V213" fill="none" stroke="#415b72" stroke-width="2.5" marker-end="url(#m415b72)"/>
+<path d="M460 189H683V213" fill="none" stroke="#415b72" stroke-width="2.5" marker-end="url(#m415b72)"/>
+<rect x="32" y="217" width="410" height="74" rx="12" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="237.0" y="246" fill="#195bb0" font-size="20" font-weight="700" text-anchor="middle">MLflow Tracking and Registry</text>
+<text x="237.0" y="272" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Run metrics, version 7 and artifact URI</text>
+<rect x="478" y="217" width="410" height="74" rx="12" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="683.0" y="246" fill="#195bb0" font-size="20" font-weight="700" text-anchor="middle">Amazon S3</text>
+<text x="683.0" y="272" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Versioned model files and preprocessing</text>
+<path d="M237 291V320H370V350" fill="none" stroke="#195bb0" stroke-width="2.5" marker-end="url(#m195bb0)"/>
+<path d="M683 291V320H550V350" fill="none" stroke="#195bb0" stroke-width="2.5" marker-end="url(#m195bb0)"/>
+<rect x="191" y="354" width="538" height="74" rx="12" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="460.0" y="383" fill="#195bb0" font-size="20" font-weight="700" text-anchor="middle">Model loader</text>
+<text x="460.0" y="409" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Resolve the version, fetch files and warm rank-7.</text>
+<path d="M460 428V461" fill="none" stroke="#415b72" stroke-width="2.5" marker-end="url(#m415b72)"/>
+<rect x="32" y="465" width="242" height="74" rx="12" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="153.0" y="494" fill="#195bb0" font-size="20" font-weight="700" text-anchor="middle">Feast and Redis</text>
+<text x="153.0" y="520" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Current inputs</text>
+<path d="M274 502H319" fill="none" stroke="#087467" stroke-width="2.5" marker-end="url(#m087467)"/>
+<rect x="323" y="465" width="276" height="74" rx="12" fill="#dff6ed" stroke="#dff6ed"/>
+<text x="461.0" y="494" fill="#087467" font-size="20" font-weight="700" text-anchor="middle">Python ranker</text>
+<text x="461.0" y="520" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Score a small traffic share</text>
+<rect x="650" y="465" width="238" height="74" rx="12" fill="#fff1d9" stroke="#fff1d9"/>
+<text x="769.0" y="494" fill="#935014" font-size="20" font-weight="700" text-anchor="middle">Previous release</text>
+<text x="769.0" y="520" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Keep rank-6 ready</text>
+<path d="M599 502H646" fill="none" stroke="#935014" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#m935014)"/>
+<text x="460" y="584" fill="#935014" font-size="18" font-weight="700" text-anchor="middle">If checks fail, restore rank-6 with its matching features, index and cache keys.</text>
+</svg>

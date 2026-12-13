@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="537" viewBox="0 0 920 537" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+<title id="title">Adaptive playback   /   One movie, three choices</title><desc id="desc">Illustrative video rates and average sizes for four-second segments.</desc>
+<defs>
+<marker id="m415b72" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#415b72"/></marker>
+<marker id="m195bb0" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#195bb0"/></marker>
+<marker id="m087467" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#087467"/></marker>
+<marker id="m935014" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#935014"/></marker>
+</defs>
+<rect x="1" y="1" width="918" height="535" rx="12" fill="#f8fbfe" stroke="#d2dfe9"/>
+<text x="32" y="43" fill="#122b46" font-size="27" font-weight="700" text-anchor="start">Adaptive playback   /   One movie, three choices</text>
+<text x="32" y="73" fill="#415b72" font-size="17" font-weight="400" text-anchor="start">Illustrative video rates and average sizes for four-second segments.</text>
+<text x="40" y="126" fill="#122b46" font-size="19" font-weight="700" text-anchor="start">1080p</text>
+<rect x="135" y="107" width="492" height="22" rx="12" fill="#e2eaf2" stroke="#e2eaf2"/>
+<rect x="135" y="107" width="492" height="22" rx="12" fill="#195bb0" stroke="#195bb0"/>
+<text x="867" y="125" fill="#122b46" font-size="18" font-weight="700" text-anchor="end">6 Mb/s    ·    3.00 MB</text>
+<text x="40" y="177" fill="#122b46" font-size="19" font-weight="700" text-anchor="start">720p</text>
+<rect x="135" y="158" width="492" height="22" rx="12" fill="#e2eaf2" stroke="#e2eaf2"/>
+<rect x="135" y="158" width="246" height="22" rx="12" fill="#087467" stroke="#087467"/>
+<text x="867" y="176" fill="#122b46" font-size="18" font-weight="700" text-anchor="end">3 Mb/s    ·    1.50 MB</text>
+<text x="40" y="228" fill="#122b46" font-size="19" font-weight="700" text-anchor="start">480p</text>
+<rect x="135" y="209" width="492" height="22" rx="12" fill="#e2eaf2" stroke="#e2eaf2"/>
+<rect x="135" y="209" width="123.0" height="22" rx="12" fill="#935014" stroke="#935014"/>
+<text x="867" y="227" fill="#122b46" font-size="18" font-weight="700" text-anchor="end">1.5 Mb/s    ·    0.75 MB</text>
+<path d="M32 263H888" fill="none" stroke="#d2dfe9" stroke-width="2.5"/>
+<text x="35" y="301" fill="#122b46" font-size="21" font-weight="700" text-anchor="start">What the player downloads</text>
+<rect x="33" y="324" width="161" height="112" rx="12" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="113" y="350" fill="#415b72" font-size="16" font-weight="400" text-anchor="middle">Segment 1</text>
+<text x="113" y="387" fill="#195bb0" font-size="25" font-weight="700" text-anchor="middle">1080p</text>
+<text x="113" y="418" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">0–4 s</text>
+<rect x="206" y="324" width="161" height="112" rx="12" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="286" y="350" fill="#415b72" font-size="16" font-weight="400" text-anchor="middle">Segment 2</text>
+<text x="286" y="387" fill="#195bb0" font-size="25" font-weight="700" text-anchor="middle">1080p</text>
+<text x="286" y="418" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">4–8 s</text>
+<rect x="379" y="324" width="161" height="112" rx="12" fill="#dff6ed" stroke="#dff6ed"/>
+<text x="459" y="350" fill="#415b72" font-size="16" font-weight="400" text-anchor="middle">Segment 3</text>
+<text x="459" y="387" fill="#087467" font-size="25" font-weight="700" text-anchor="middle">720p</text>
+<text x="459" y="418" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">8–12 s</text>
+<rect x="552" y="324" width="161" height="112" rx="12" fill="#fff1d9" stroke="#fff1d9"/>
+<text x="632" y="350" fill="#415b72" font-size="16" font-weight="400" text-anchor="middle">Segment 4</text>
+<text x="632" y="387" fill="#935014" font-size="25" font-weight="700" text-anchor="middle">480p</text>
+<text x="632" y="418" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">12–16 s</text>
+<rect x="725" y="324" width="161" height="112" rx="12" fill="#dff6ed" stroke="#dff6ed"/>
+<text x="805" y="350" fill="#415b72" font-size="16" font-weight="400" text-anchor="middle">Segment 5</text>
+<text x="805" y="387" fill="#087467" font-size="25" font-weight="700" text-anchor="middle">720p</text>
+<text x="805" y="418" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">16–20 s</text>
+<path d="M40 458H877" fill="none" stroke="#415b72" stroke-width="2.5" marker-end="url(#m415b72)"/>
+<text x="196" y="496" fill="#195bb0" font-size="18" font-weight="700" text-anchor="middle">Healthy buffer</text>
+<text x="544" y="496" fill="#935014" font-size="18" font-weight="700" text-anchor="middle">Throughput drops</text>
+<text x="806" y="496" fill="#087467" font-size="18" font-weight="700" text-anchor="middle">Recovery</text>
+</svg>

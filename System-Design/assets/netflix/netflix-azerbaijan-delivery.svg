@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="623" viewBox="0 0 920 623" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+<title id="title">Streaming from Azerbaijan</title><desc id="desc">A possible playback path for a viewer in Baku. Netflix steers the player to an eligible delivery site.</desc>
+<defs>
+<marker id="m415b72" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#415b72"/></marker>
+<marker id="m195bb0" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#195bb0"/></marker>
+<marker id="m087467" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#087467"/></marker>
+<marker id="m935014" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#935014"/></marker>
+</defs>
+<rect x="1" y="1" width="918" height="621" rx="12" fill="#f8fbfe" stroke="#d2dfe9"/>
+<text x="32" y="43" fill="#122b46" font-size="27" font-weight="700" text-anchor="start">Streaming from Azerbaijan</text>
+<text x="32" y="73" fill="#415b72" font-size="17" font-weight="400" text-anchor="start">A possible playback path for a viewer in Baku. Netflix steers the player to an eligible delivery site.</text>
+<rect x="31" y="106" width="340" height="74" rx="12" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="201.0" y="135" fill="#195bb0" font-size="20" font-weight="700" text-anchor="middle">Viewer in Baku</text>
+<text x="201.0" y="161" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Smart TV, phone or browser</text>
+<rect x="547" y="106" width="342" height="74" rx="12" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="718.0" y="135" fill="#195bb0" font-size="20" font-weight="700" text-anchor="middle">Netflix services on AWS</text>
+<text x="718.0" y="161" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Account and playback checks</text>
+<path d="M371 130H543" fill="none" stroke="#195bb0" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#m195bb0)"/>
+<text x="458" y="120" fill="#195bb0" font-size="16" font-weight="700" text-anchor="middle">Request access</text>
+<path d="M547 157H375" fill="none" stroke="#195bb0" stroke-width="2.5" stroke-dasharray="6 5" marker-end="url(#m195bb0)"/>
+<text x="458" y="178" fill="#195bb0" font-size="16" font-weight="700" text-anchor="middle">Playback grant</text>
+<path d="M145 180V237" fill="none" stroke="#087467" stroke-width="2.5" marker-end="url(#m087467)"/>
+<path d="M255 241V185" fill="none" stroke="#087467" stroke-width="2.5" marker-end="url(#m087467)"/>
+<text x="290" y="216" fill="#087467" font-size="17" font-weight="700" text-anchor="start">Video requests and responses</text>
+<rect x="31" y="241" width="858" height="74" rx="12" fill="#dff6ed" stroke="#dff6ed"/>
+<text x="460.0" y="270" fill="#087467" font-size="20" font-weight="700" text-anchor="middle">Viewer’s internet service provider</text>
+<text x="460.0" y="296" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Connects the device to the selected Open Connect location.</text>
+<path d="M202 315V368" fill="none" stroke="#087467" stroke-width="2.5" marker-end="url(#m087467)"/>
+<path d="M274 372V319" fill="none" stroke="#087467" stroke-width="2.5" marker-end="url(#m087467)"/>
+<path d="M646 315V368" fill="none" stroke="#087467" stroke-width="2.5" marker-end="url(#m087467)"/>
+<path d="M718 372V319" fill="none" stroke="#087467" stroke-width="2.5" marker-end="url(#m087467)"/>
+<rect x="31" y="373" width="414" height="74" rx="12" fill="#dff6ed" stroke="#dff6ed"/>
+<text x="238.0" y="402" fill="#087467" font-size="20" font-weight="700" text-anchor="middle">Embedded appliance</text>
+<text x="238.0" y="428" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">A copy inside a participating ISP network</text>
+<rect x="475" y="373" width="414" height="74" rx="12" fill="#dff6ed" stroke="#dff6ed"/>
+<text x="682.0" y="402" fill="#087467" font-size="20" font-weight="700" text-anchor="middle">Peered delivery site</text>
+<text x="682.0" y="428" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Another reachable Open Connect location</text>
+<text x="460" y="347" fill="#415b72" font-size="18" font-weight="700" text-anchor="middle">or</text>
+<rect x="31" y="473" width="858" height="124" rx="12" fill="#fff1d9" stroke="#fff1d9"/>
+<text x="460" y="506" fill="#935014" font-size="19" font-weight="700" text-anchor="middle">What the public listing tells us</text>
+<text x="460" y="540" fill="#122b46" font-size="18" font-weight="400" text-anchor="middle">Netify associates Netflix endpoints with Delta Telecom and AzerTelecom.</text>
+<text x="460" y="570" fill="#415b72" font-size="17" font-weight="400" text-anchor="middle">The equipment location and route for any particular movie remain unknown.</text>
+</svg>

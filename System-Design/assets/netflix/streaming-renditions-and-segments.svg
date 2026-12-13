@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="645" viewBox="0 0 920 645" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+<title id="title">Harbor Lights   /   From master to player</title><desc id="desc">Each row covers the same four seconds of the movie at three different qualities.</desc>
+<defs>
+<marker id="m415b72" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#415b72"/></marker>
+<marker id="m195bb0" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#195bb0"/></marker>
+<marker id="m087467" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#087467"/></marker>
+<marker id="m935014" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#935014"/></marker>
+</defs>
+<rect x="1" y="1" width="918" height="643" rx="12" fill="#f8fbfe" stroke="#d2dfe9"/>
+<text x="32" y="43" fill="#122b46" font-size="27" font-weight="700" text-anchor="start">Harbor Lights   /   From master to player</text>
+<text x="32" y="73" fill="#415b72" font-size="17" font-weight="400" text-anchor="start">Each row covers the same four seconds of the movie at three different qualities.</text>
+<rect x="32" y="100" width="294" height="74" rx="12" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="179.0" y="129" fill="#195bb0" font-size="20" font-weight="700" text-anchor="middle">Original master</text>
+<text x="179.0" y="155" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Harbor Lights · pl-101</text>
+<path d="M326 137H390" fill="none" stroke="#415b72" stroke-width="2.5" marker-end="url(#m415b72)"/>
+<rect x="394" y="100" width="494" height="74" rx="12" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="641.0" y="129" fill="#195bb0" font-size="20" font-weight="700" text-anchor="middle">Encode and package</text>
+<text x="641.0" y="155" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Align the boundaries so the player can switch.</text>
+<path d="M641 174V191M170 191H750" fill="none" stroke="#415b72" stroke-width="2.5"/>
+<path d="M170 191V216" fill="none" stroke="#415b72" stroke-width="2.5" marker-end="url(#m415b72)"/>
+<path d="M460 191V216" fill="none" stroke="#415b72" stroke-width="2.5" marker-end="url(#m415b72)"/>
+<path d="M750 191V216" fill="none" stroke="#415b72" stroke-width="2.5" marker-end="url(#m415b72)"/>
+<rect x="32" y="219" width="276" height="194" rx="12" fill="white" stroke="#d2dfe9"/>
+<text x="170" y="249" fill="#195bb0" font-size="20" font-weight="700" text-anchor="middle">1080p   ·   6 Mb/s</text>
+<rect x="44" y="263" width="252" height="39" rx="7" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="170" y="289" fill="#122b46" font-size="18" font-weight="400" text-anchor="middle">Segment 1  ·  0–4 s</text>
+<rect x="44" y="310" width="252" height="39" rx="7" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="170" y="336" fill="#122b46" font-size="18" font-weight="400" text-anchor="middle">Segment 2  ·  4–8 s</text>
+<rect x="44" y="357" width="252" height="39" rx="7" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="170" y="383" fill="#122b46" font-size="18" font-weight="400" text-anchor="middle">Segment 3  ·  8–12 s</text>
+<path d="M170 413v26" fill="none" stroke="#415b72" stroke-width="2.5" marker-end="url(#m415b72)"/>
+<rect x="322" y="219" width="276" height="194" rx="12" fill="white" stroke="#d2dfe9"/>
+<text x="460" y="249" fill="#195bb0" font-size="20" font-weight="700" text-anchor="middle">720p   ·   3 Mb/s</text>
+<rect x="334" y="263" width="252" height="39" rx="7" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="460" y="289" fill="#122b46" font-size="18" font-weight="400" text-anchor="middle">Segment 1  ·  0–4 s</text>
+<rect x="334" y="310" width="252" height="39" rx="7" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="460" y="336" fill="#122b46" font-size="18" font-weight="400" text-anchor="middle">Segment 2  ·  4–8 s</text>
+<rect x="334" y="357" width="252" height="39" rx="7" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="460" y="383" fill="#122b46" font-size="18" font-weight="400" text-anchor="middle">Segment 3  ·  8–12 s</text>
+<path d="M460 413v26" fill="none" stroke="#415b72" stroke-width="2.5" marker-end="url(#m415b72)"/>
+<rect x="612" y="219" width="276" height="194" rx="12" fill="white" stroke="#d2dfe9"/>
+<text x="750" y="249" fill="#195bb0" font-size="20" font-weight="700" text-anchor="middle">480p   ·   1.5 Mb/s</text>
+<rect x="624" y="263" width="252" height="39" rx="7" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="750" y="289" fill="#122b46" font-size="18" font-weight="400" text-anchor="middle">Segment 1  ·  0–4 s</text>
+<rect x="624" y="310" width="252" height="39" rx="7" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="750" y="336" fill="#122b46" font-size="18" font-weight="400" text-anchor="middle">Segment 2  ·  4–8 s</text>
+<rect x="624" y="357" width="252" height="39" rx="7" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="750" y="383" fill="#122b46" font-size="18" font-weight="400" text-anchor="middle">Segment 3  ·  8–12 s</text>
+<path d="M750 413v26" fill="none" stroke="#415b72" stroke-width="2.5" marker-end="url(#m415b72)"/>
+<rect x="32" y="443" width="856" height="74" rx="12" fill="#dff6ed" stroke="#dff6ed"/>
+<text x="460.0" y="472" fill="#087467" font-size="20" font-weight="700" text-anchor="middle">Amazon S3   →   CDN edge</text>
+<text x="460.0" y="498" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Store the playlists or MPD, initialization files and segments. Serve eligible copies.</text>
+<path d="M460 517V544" fill="none" stroke="#087467" stroke-width="2.5" marker-end="url(#m087467)"/>
+<rect x="163" y="549" width="594" height="74" rx="12" fill="#e7f1ff" stroke="#e7f1ff"/>
+<text x="460.0" y="578" fill="#195bb0" font-size="20" font-weight="700" text-anchor="middle">Client video player</text>
+<text x="460.0" y="604" fill="#122b46" font-size="17" font-weight="400" text-anchor="middle">Read the guide, choose a quality and fetch the next segment.</text>
+</svg>
