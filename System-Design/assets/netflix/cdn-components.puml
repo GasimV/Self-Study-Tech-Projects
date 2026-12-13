@@ -1,0 +1,32 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 175
+skinparam nodesep 40
+skinparam ranksep 50
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+AddRelTag("media", $lineColor="#267258", $textColor="#195941")
+title <size:21>CDN architecture | Inside one edge location</size>
+
+Container(player, "Video player", "TV, web or mobile")
+Container(playback, "Playback and License APIs", "Video Service", "Grant temporary access to a published package.")
+Container(lookup, "CDN traffic steering", "DNS", "Returns an address for a suitable edge location.")
+Container(workers, "Encoding Workers", "Video Service", "Prepare versioned files before playback.")
+ContainerDb(origin, "Media origin", "Amazon S3", "Holds the published package.")
+Container_Boundary(site, "Edge delivery service") {
+  Component(router, "Request router", "HTTPS", "Checks access and picks a healthy cache server.")
+  Component(store, "Edge server pool", "Local caches", "Reuses fresh copies of segments across authorized requests.")
+  Component(fetcher, "Origin fetcher", "HTTPS client", "Retrieves missing files and fills the cache.")
+}
+Rel(player, playback, "Requests playback\nvia gateway")
+Rel(player, lookup, "Resolves media\nhostname")
+Rel_R(player, router, "Requests segments", "HTTPS", $tags="media")
+Rel(router, store, "Routes allowed\nrequests", $tags="media")
+Rel(store, fetcher, "Requests missing\nsegments", $tags="media")
+Rel(fetcher, origin, "Reads published\nobjects", $tags="media")
+Rel(workers, origin, "Store packages")
+@enduml

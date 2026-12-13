@@ -55,6 +55,9 @@
     - [Recommendation Scaling and Monitoring](#recommendation-scaling-and-monitoring)
     - [Homepage Personalization and Evaluation](#homepage-personalization-and-evaluation)
   - [CDN](#cdn)
+    - [CDN Architecture](#cdn-architecture)
+    - [C4 Dynamic Diagram: Delivering a Video Segment](#c4-dynamic-diagram-delivering-a-video-segment)
+    - [Netflix Open Connect Delivery](#netflix-open-connect-delivery)
     - [Segment Size and Download Time](#segment-size-and-download-time)
     - [Worked Example: Netflix Streaming in Azerbaijan](#worked-example-netflix-streaming-in-azerbaijan)
   - [Supporting Services](#supporting-services)
@@ -1613,11 +1616,54 @@ During an A/B test, check that engagement gains do not come at the expense of ti
 
 A **content delivery network (CDN)** keeps copies of video segments near viewers. When two viewers play the same version of *Harbor Lights*, an edge server can send the same segment to both after each viewer passes the access check. This reduces traffic to the origin and helps the player refill its buffer before it runs out. [How CDN routing, hits and misses work](Distributed-Systems-Building-Blocks.md#cdns-and-origin-traffic)
 
-**Who runs the delivery network?** Our reference design uses [Amazon CloudFront](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html). AWS operates the edge network, and our team sets the origin, access rules and cache policy. Netflix operates [Open Connect](https://openconnect.netflix.com/en/) and works with internet service providers to place appliances inside their networks. The diagram below shows that arrangement.
+#### CDN Architecture
+
+**How does the TV find a server that can deliver the next few seconds of a movie?** First, DNS helps the player reach a suitable edge location. Then the CDN routes the request to a server at that location. The server can often answer from its own cache.
+
+Our reference design uses [Amazon CloudFront](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/HowCloudFrontWorks.html). AWS operates the edge network, and our team sets the origin, access rules and cache policy. This **C4 Component diagram** opens one representative edge location. The boxes describe logical responsibilities. A provider can combine several of them in one process.
+
+![C4 Component diagram. The player asks Video Service for access, resolves the media hostname through DNS and requests segments from the selected edge. Its router, cache servers and origin fetcher handle delivery. Encoding Workers supply the S3 origin.](assets/netflix/cdn-components.svg)
+
+[Full-size SVG](assets/netflix/cdn-components.svg) · [PlantUML source](assets/netflix/cdn-components.puml)
+
+| Component | Responsibility |
+| --- | --- |
+| **Video Service** | Encoding Workers prepare the files before viewing. The Playback API checks viewing rights and gives the player temporary access to the published package. |
+| **Media origin** | Amazon S3 holds the source copies of published manifests and segments. Only approved versions are available through the CDN. |
+| **CDN traffic steering (DNS load balancing)** | DNS returns an address for a suitable point of presence (PoP), a site with edge servers. Network latency and availability matter more than distance on a map. |
+| **Request router** | Checks the viewer’s delivery grant and directs an allowed request to a healthy cache server. This routing happens inside the CDN. |
+| **Edge server pool** | Several servers can handle viewers at the same site. Each looks for a fresh copy matching the package version, track and segment. |
+| **Origin fetcher** | Retrieves missing bytes from an upstream cache or the origin. It can combine simultaneous requests for the same missing segment into one fetch. |
+| **Video player** | Reads the manifest, chooses a quality and requests the next segment. It buffers and decodes the returned bytes. |
+
+#### C4 Dynamic Diagram: Delivering a Video Segment
+
+The TV has permission to play *Harbor Lights*. It chooses [the second 720p segment](#understanding-hls-playlists-and-dash-manifests), covering seconds 4–8. Follow the numbered arrows. **A cache hit goes straight from step 4 to step 8.** The dashed arrows show the extra work on a miss.
+
+![C4 collaboration diagram. DNS returns an edge address, the TV requests segment 2 and the router checks access. A miss requires steps 5 to 7 to fetch and cache the segment. Both successful paths return the bytes at step 8.](assets/netflix/cdn-segment-delivery.svg)
+
+[Full-size SVG](assets/netflix/cdn-segment-delivery.svg) · [PlantUML source](assets/netflix/cdn-segment-delivery.puml)
+
+| Step | What happens |
+| --- | --- |
+| **1. Resolve the name** | The player asks its DNS resolver for the media hostname’s address. |
+| **2. Find the edge** | The resolver returns an address selected through CDN traffic steering. The player can reuse a cached answer or an existing connection for later segments. |
+| **3. Request the segment** | The TV sends an HTTPS request for `720p/seg-2.m4s` within package version 7, including its delivery grant. |
+| **4. Check access and look up the file** | The edge rejects an invalid or expired grant. For an authorized request, the selected server checks its cache. A fresh copy is a **hit**. |
+| **5. Handle a miss** | If the segment is absent, the cache asks the origin fetcher for the exact version requested. |
+| **6. Read the source copy** | In this example the fetcher reads the segment from S3. An upstream cache can satisfy this read in a larger deployment. |
+| **7. Fill the cache** | The fetcher supplies the bytes to the edge server, which keeps a reusable copy according to the cache policy. |
+| **8. Deliver the segment** | The edge sends the bytes back over the TV’s connection. Playback can continue as bytes arrive. |
+
+> **What changes for the next viewer?** A second authorized viewer reaching the same cache can reuse the same segment. Choosing 1080p instead requires a different file, even though it covers the same four seconds.
+
+Versioned media objects can be cached by package, track and segment. Validate viewer access before a shared-cache lookup and use a media key that identifies the actual bytes. On a pull-through miss, fetch through an origin shield where available, coalesce requests for the same bytes and bound origin traffic. Catalog and manifest caching have their own freshness rules. Personalized manifests and session data require private or appropriately scoped caching. [CloudFront access checks](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-signed-urls.html) · [Metadata and media caching](#caching-and-content-delivery)
+
+#### Netflix Open Connect Delivery
+
+Netflix operates [Open Connect](https://openconnect.netflix.com/en/) and works with internet service providers to place appliances inside their networks. The next diagram separates the scheduled transfer of media to those appliances from a viewer’s request to play a title.
 
 ![Open Connect delivery view. The application authorizes playback, steering considers ISP network routes and edge eligibility, and the device fetches media from an embedded appliance or via a peered site. Scheduled fill is a separate path from viewer delivery.](assets/netflix/open-connect-delivery.svg)
-
-**Generic CDN.** Versioned media objects can be cached by package, track, and segment. Validate viewer access before a shared-cache lookup, and use a media key that identifies the actual bytes. On a pull-through miss, fetch through an origin shield where available, coalesce requests for the same bytes, and bound origin traffic. Catalog and manifest caching have their own freshness rules. Personalized manifests and session data require appropriate private or scoped caching.
 
 **Netflix Open Connect.** Netflix documents **push fill**, with embedded appliances primarily filling during their off-peak window. Peering provides delivery and resilience, including when embedded appliances are unavailable or unsuitable. Netflix describes steering with ISP BGP advertisements and its Open Connect control plane. Content placement and network eligibility both matter. [Open Connect fill patterns](https://openconnect.zendesk.com/hc/en-us/articles/360035618071-Fill-patterns) · [Open Connect network configuration](https://openconnect.zendesk.com/hc/en-us/articles/360035533071-Network-configuration) · [Netflix cache-miss analysis](https://netflixtechblog.com/driving-content-delivery-efficiency-through-classifying-cache-misses-ffcf08026b6c)
 

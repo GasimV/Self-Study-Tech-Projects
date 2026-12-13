@@ -1,0 +1,32 @@
+@startuml
+!include <C4/C4_Dynamic>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 165
+skinparam nodesep 48
+skinparam ranksep 60
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+AddRelTag("miss", $lineColor="#975314", $textColor="#854310", $lineStyle=DashedLine())
+AddRelTag("bytes", $lineColor="#267258", $textColor="#195941")
+title <size:21>Harbor Lights | Deliver one segment</size>
+
+Container(player, "Video player", "TV")
+Container(lookup, "CDN traffic steering", "DNS")
+ContainerDb(origin, "Media origin", "Amazon S3")
+Container_Boundary(site, "Selected edge location") {
+  Component(router, "Request router", "HTTPS")
+  Component(store, "Edge server pool", "Local caches")
+  Component(fetcher, "Origin fetcher", "HTTPS client")
+}
+Rel(player, lookup, "Resolve hostname", $index="1")
+Rel(lookup, player, "Return address", $index="2")
+Rel(player, router, "GET segment 2", $index="3")
+Rel(router, store, "Check access,\nroute to cache", $index="4")
+Rel(store, fetcher, "Miss only", $index="5", $tags="miss")
+Rel(fetcher, origin, "Read segment", $index="6", $tags="miss")
+Rel(fetcher, store, "Fill cache", $index="7", $tags="miss")
+Rel(store, player, "Serve bytes via\nedge connection", $index="8", $tags="bytes")
+@enduml
