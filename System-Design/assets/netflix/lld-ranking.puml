@@ -1,0 +1,34 @@
+@startuml
+!include <C4/C4_Dynamic>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 145
+skinparam nodesep 42
+skinparam ranksep 55
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+title <size:21>Build personalized rows</size>
+Container(gw, "API Gateway", "Zuul")
+Container_Boundary(scope, "Recommendation Service") {
+  Component(rc, "Recommendation controller", "Python")
+  Component(manager, "Recommendation manager", "Python")
+  Component(rowcache, "Cache adapter", "Python")
+  Component(retrieve, "Candidate retriever", "Python")
+  Component(feature, "Feature adapter", "Python")
+  Component(rank, "Ranking model", "Python")
+  Component(rows, "Row assembler", "Python")
+  Component(filter, "Eligibility filter", "Python")
+}
+Rel(gw, rc, "Get rows", $index="1")
+Rel(rc, manager, "Assemble page", $index="2")
+Rel(manager, rowcache, "Check rows", $index="3")
+Rel(manager, retrieve, "Find candidates", $index="4")
+Rel(retrieve, feature, "Read features", $index="5")
+Rel(retrieve, rank, "Score titles", $index="6")
+Rel(rank, rows, "Build rows", $index="7")
+Rel(rows, rowcache, "Cache ranked\nrows", $index="8")
+Rel(manager, filter, "Recheck\neligibility", $index="9")
+Rel(manager, gw, "Return page", $index="10")
+@enduml

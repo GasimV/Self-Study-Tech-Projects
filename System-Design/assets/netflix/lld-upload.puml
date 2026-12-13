@@ -1,0 +1,33 @@
+@startuml
+!include <C4/C4_Dynamic>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 145
+skinparam nodesep 42
+skinparam ranksep 55
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+title <size:21>Register and upload a master</size>
+Person(pub, "Publisher")
+ContainerDb(s3, "Media storage", "Amazon S3")
+Container_Boundary(scope, "Asset API") {
+  Component(ac, "Upload controller", "Spring Boot")
+  Component(pa, "Publisher authorization", "Spring Boot")
+  Component(up, "Upload manager", "Spring Boot")
+  Component(verify, "Object verifier", "Spring Boot")
+  Component(schedule, "Job scheduler", "Spring Boot")
+  Component(repo, "Metadata repository", "Spring Boot")
+}
+Rel(pub, ac, "Register asset", $index="1")
+Rel(ac, pa, "Check publisher", $index="2")
+Rel(ac, up, "Prepare upload", $index="3")
+Rel(up, pub, "Return grant", $index="4")
+Rel(pub, s3, "Upload master", $index="5")
+Rel(pub, ac, "Confirm version", $index="6")
+Rel(ac, verify, "Verify upload", $index="7")
+Rel(verify, schedule, "Schedule job", $index="8")
+Rel(schedule, repo, "Commit job", $index="9")
+Rel(ac, pub, "Return status\nURL", $index="10")
+@enduml

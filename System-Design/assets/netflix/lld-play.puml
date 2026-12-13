@@ -1,0 +1,43 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 145
+skinparam nodesep 42
+skinparam ranksep 55
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+title <size:21>Playback and License APIs | Components</size>
+Container(gw, "API Gateway", "Zuul")
+Container(user, "User Service", "Spring Boot")
+Container(bill, "Billing Service", "Spring Boot")
+Container(cat, "Catalog Service", "Spring Boot")
+ContainerDb(sessiondb, "Playback sessions", "PostgreSQL")
+Container_Boundary(scope, "Playback and License APIs") {
+  Component(pc, "Playback controller", "Spring Boot", "Validates the session request.")
+  Component(coord, "Session coordinator", "Spring Boot", "Assembles a playback grant.")
+  Component(check, "Entitlement checker", "Spring Boot", "Verifies profile, plan and rights.")
+  Component(resolve, "Package resolver", "Spring Boot", "Matches approved tracks to the device.")
+  Component(edge, "CDN selector", "Spring Boot", "Chooses an eligible delivery endpoint.")
+  Component(grant, "Manifest access generator", "Spring Boot", "Scopes access to a package and expiry.")
+  Component(sessions, "Session repository", "Spring Boot", "Binds device, package and epoch.")
+  Component(drm, "DRM license handler", "Spring Boot", "Checks policy and returns a license.")
+}
+Rel(gw, pc, "Start session")
+Rel(pc, coord, "Request grant")
+Rel(coord, check, "Verify access")
+Rel(check, user, "Check profile")
+Rel(check, bill, "Check plan")
+Rel(check, cat, "Check territory")
+Rel(coord, resolve, "Select version")
+Rel(resolve, cat, "Read approved\nmetadata")
+Rel(coord, edge, "Select route")
+Rel(edge, grant, "Scope URL")
+Rel(coord, user, "Reserve epoch")
+Rel(coord, sessions, "Save session")
+Rel(sessions, sessiondb, "Persist")
+Rel(gw, drm, "Request license")
+Rel(drm, sessions, "Verify session")
+@enduml

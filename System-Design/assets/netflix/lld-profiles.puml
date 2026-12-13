@@ -1,0 +1,30 @@
+@startuml
+!include <C4/C4_Dynamic>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 145
+skinparam nodesep 42
+skinparam ranksep 55
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+title <size:21>Manage viewing profiles</size>
+Container(tv, "TV player", "Viewer app")
+Container_Boundary(scope, "User Service") {
+  Component(uc, "Account controller", "Spring Boot")
+  Component(owner, "Ownership checker", "Spring Boot")
+  Component(profile, "Profile manager", "Spring Boot")
+  Component(ar, "Account repository", "Spring Boot")
+  Component(adapter, "Cache adapter", "Spring Boot")
+}
+Rel(tv, uc, "Create profile", $index="1")
+Rel(uc, owner, "Verify account", $index="2")
+Rel(owner, profile, "Check limits", $index="3")
+Rel(profile, ar, "Save profile", $index="4")
+Rel(profile, adapter, "Invalidate list", $index="5")
+Rel(tv, uc, "List profiles", $index="6")
+Rel(profile, adapter, "Check cache", $index="7")
+Rel(profile, ar, "Read on miss", $index="8")
+Rel(tv, uc, "Edit or remove", $index="9")
+@enduml

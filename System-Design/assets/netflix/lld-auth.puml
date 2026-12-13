@@ -1,0 +1,34 @@
+@startuml
+!include <C4/C4_Dynamic>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 145
+skinparam nodesep 42
+skinparam ranksep 55
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+title <size:21>Sign in and authorize a request</size>
+Container(tv, "TV player", "Viewer app")
+System_Ext(idp, "Identity provider", "OpenID Connect")
+Container(gw, "API Gateway", "Zuul")
+Container_Boundary(scope, "User Service") {
+  Component(uc, "Account controller", "Spring Boot")
+  Component(um, "Account manager", "Spring Boot")
+  Component(identity, "Identity adapter", "Spring Boot")
+  Component(ar, "Account repository", "Spring Boot")
+  Component(owner, "Ownership checker", "Spring Boot")
+}
+Rel(tv, idp, "Sign in", $index="1")
+Rel(tv, gw, "Submit code", $index="2")
+Rel(gw, uc, "Forward sign-in", $index="3")
+Rel(uc, um, "Resolve identity", $index="4")
+Rel(um, identity, "Delegate sign-in", $index="5")
+Rel(identity, idp, "Verify identity", $index="6")
+Rel(um, ar, "Link account", $index="7")
+Rel(uc, tv, "Return session\nvia gateway", $index="8")
+Rel(tv, gw, "Request profiles", $index="9")
+Rel(gw, uc, "Forward profile\nrequest", $index="10")
+Rel(uc, owner, "Check profile\naccess", $index="11")
+@enduml

@@ -1,0 +1,37 @@
+@startuml
+!include <C4/C4_Dynamic>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 145
+skinparam nodesep 42
+skinparam ranksep 55
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+title <size:21>Turn the master into a playable package</size>
+Container(asset, "Asset API", "Spring Boot")
+ContainerQueue(jobs, "Encoding work queue", "Amazon SQS Standard")
+ContainerDb(s3, "Media storage", "Amazon S3")
+Container(cat, "Catalog Service", "Spring Boot")
+Container_Boundary(scope, "Encoding Workers") {
+  Component(poll, "SQS consumer", "Media pipeline")
+  Component(reader, "Source reader", "Media pipeline")
+  Component(trans, "Transcoder", "Media pipeline")
+  Component(pack, "Media packager", "Media pipeline")
+  Component(crypt, "Encryption component", "Media pipeline")
+  Component(qa, "Quality validator", "Media pipeline")
+  Component(publish, "Publication coordinator", "Media pipeline")
+}
+Rel(asset, jobs, "Publish pending\njob", $index="1")
+Rel(poll, jobs, "Claim job", $index="2")
+Rel(poll, reader, "Open source", $index="3")
+Rel(reader, trans, "Transcode", $index="4")
+Rel(trans, pack, "Package tracks", $index="5")
+Rel(pack, crypt, "Protect media", $index="6")
+Rel(pack, s3, "Stage files", $index="7")
+Rel(pack, qa, "Validate output", $index="8")
+Rel(qa, publish, "Record readiness", $index="9")
+Rel(poll, jobs, "Acknowledge job", $index="10")
+Rel(publish, cat, "Report package", $index="11")
+@enduml

@@ -1,0 +1,28 @@
+@startuml
+!include <C4/C4_Dynamic>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 145
+skinparam nodesep 42
+skinparam ranksep 55
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+title <size:21>Cache title details and video separately</size>
+Container(tv, "TV player", "Viewer app")
+Container(gw, "API Gateway", "Zuul")
+Container(cat, "Catalog Service", "Spring Boot")
+ContainerDb(cache, "Scoped cache", "Redis")
+ContainerDb(titleDB, "Catalog records", "PostgreSQL")
+System_Ext(cdn, "Managed CDN", "CloudFront")
+ContainerDb(s3, "Media storage", "Amazon S3")
+Rel(tv, gw, "Ask for title", $index="1")
+Rel(gw, cat, "Read metadata", $index="2")
+Rel(cat, cache, "Check metadata", $index="3")
+Rel(cat, titleDB, "Read on miss", $index="4")
+Rel(cat, cache, "Cache details", $index="5")
+Rel(tv, cdn, "Request segment", $index="6")
+Rel(cdn, s3, "Fetch on miss", $index="7")
+Rel(cdn, tv, "Return bytes", $index="8")
+@enduml

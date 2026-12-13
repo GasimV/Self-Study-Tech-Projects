@@ -1,0 +1,45 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 145
+skinparam nodesep 42
+skinparam ranksep 55
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+title <size:21>Recommendation Service | Components</size>
+Container(gw, "API Gateway", "Zuul")
+ContainerDb(cache, "Scoped cache", "Redis")
+ContainerDb(features, "Online features", "Feast / Redis")
+ContainerDb(registry, "Model registry", "Versioned artifacts")
+Container(cat, "Catalog Service", "Spring Boot")
+Container(user, "User Service", "Spring Boot")
+Container_Boundary(scope, "Recommendation Service") {
+  Component(rc, "Recommendation controller", "Python", "Validates profile and filters.")
+  Component(manager, "Recommendation manager", "Python", "Coordinates reads and fallback.")
+  Component(rowcache, "Cache adapter", "Python", "Keys rows by scope and versions.")
+  Component(retrieve, "Candidate retriever", "Python", "Finds titles worth scoring.")
+  Component(feature, "Feature adapter", "Python", "Reads current profile features.")
+  Component(rank, "Ranking model", "Python", "Scores candidates in memory.")
+  Component(loader, "Model loader", "Python", "Warms a compatible release before use.")
+  Component(rows, "Row assembler", "Python", "Orders and deduplicates titles.")
+  Component(filter, "Eligibility filter", "Python", "Checks rights and profile rules.")
+}
+Rel(gw, rc, "Request rows")
+Rel(rc, manager, "Fetch page")
+Rel(manager, rowcache, "Check rows")
+Rel(rowcache, cache, "Read or write")
+Rel(manager, retrieve, "Find candidates")
+Rel(retrieve, feature, "Fetch inputs")
+Rel(feature, features, "Read values")
+Rel(retrieve, rank, "Score titles")
+Rel(loader, registry, "Fetch release")
+Rel(loader, rank, "Warm model")
+Rel(rank, rows, "Assemble page")
+Rel(rows, rowcache, "Store ranked IDs")
+Rel(manager, filter, "Recheck all\nresults")
+Rel(filter, cat, "Check rights")
+Rel(filter, user, "Check\nrestrictions")
+@enduml

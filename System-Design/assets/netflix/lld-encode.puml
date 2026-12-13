@@ -1,0 +1,37 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 145
+skinparam nodesep 42
+skinparam ranksep 55
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+title <size:21>Encoding Workers | Components</size>
+ContainerQueue(jobs, "Encoding work queue", "Amazon SQS Standard")
+ContainerDb(s3, "Media storage", "Amazon S3")
+ContainerDb(db, "Asset and job records", "PostgreSQL")
+Container(cat, "Catalog Service", "Spring Boot")
+Container_Boundary(scope, "Encoding Workers") {
+  Component(poll, "SQS consumer", "Media pipeline", "Claims jobs and handles retries.")
+  Component(reader, "Source reader", "Media pipeline", "Reads the verified master.")
+  Component(trans, "Transcoder", "Media pipeline", "Produces aligned renditions.")
+  Component(pack, "Media packager", "Media pipeline", "Builds tracks, segments and manifests.")
+  Component(crypt, "Encryption component", "Media pipeline", "Protects segments when required.")
+  Component(qa, "Quality validator", "Media pipeline", "Checks output integrity and coverage.")
+  Component(publish, "Publication coordinator", "Media pipeline", "Promotes only approved versions.")
+}
+Rel(poll, jobs, "Poll and\nacknowledge")
+Rel(poll, reader, "Open job")
+Rel(reader, s3, "Fetch original")
+Rel(reader, trans, "Supply input")
+Rel(trans, pack, "Supply\nrenditions")
+Rel(pack, crypt, "Protect tracks")
+Rel(pack, s3, "Stage package")
+Rel(pack, qa, "Request checks")
+Rel(qa, publish, "Report results")
+Rel(publish, db, "Record state")
+Rel(publish, cat, "Announce\napproved package")
+@enduml

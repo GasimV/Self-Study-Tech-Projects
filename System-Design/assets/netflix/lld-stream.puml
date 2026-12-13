@@ -1,0 +1,40 @@
+@startuml
+!include <C4/C4_Dynamic>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 145
+skinparam nodesep 42
+skinparam ranksep 55
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+title <size:21>Authorize and start streaming</size>
+Container(tv, "TV player", "Viewer app")
+Container(gw, "API Gateway", "Zuul")
+Container(user, "User Service", "Spring Boot")
+System_Ext(cdn, "Managed CDN", "CloudFront")
+Container_Boundary(scope, "Playback and License APIs") {
+  Component(pc, "Playback controller", "Spring Boot")
+  Component(coord, "Session coordinator", "Spring Boot")
+  Component(check, "Entitlement checker", "Spring Boot")
+  Component(resolve, "Package resolver", "Spring Boot")
+  Component(edge, "CDN selector", "Spring Boot")
+  Component(grant, "Manifest access generator", "Spring Boot")
+  Component(sessions, "Session repository", "Spring Boot")
+  Component(drm, "DRM license handler", "Spring Boot")
+}
+Rel(tv, gw, "Request playback", $index="1")
+Rel(gw, pc, "Route request", $index="2")
+Rel(pc, coord, "Start session", $index="3")
+Rel(coord, check, "Verify access", $index="4")
+Rel(coord, resolve, "Select package", $index="5")
+Rel(coord, edge, "Choose CDN", $index="6")
+Rel(edge, grant, "Issue access", $index="7")
+Rel(coord, user, "Reserve epoch", $index="8")
+Rel(coord, sessions, "Save session", $index="9")
+Rel(coord, tv, "Return grant via\ngateway", $index="10")
+Rel(tv, cdn, "Fetch manifest", $index="11")
+Rel(tv, drm, "Obtain license\nvia gateway", $index="12")
+Rel(tv, cdn, "Fetch segments", $index="13")
+@enduml

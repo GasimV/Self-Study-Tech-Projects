@@ -1,0 +1,48 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 145
+skinparam nodesep 42
+skinparam ranksep 55
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+title <size:21>User Service | Components</size>
+Container(gw, "API Gateway", "Zuul")
+System_Ext(idp, "Identity provider", "OpenID Connect")
+ContainerDb(cache, "Scoped cache", "Redis")
+ContainerDb(accounts, "Accounts and profiles", "PostgreSQL")
+ContainerDb(progress, "Viewing state", "Apache Cassandra")
+ContainerQueue(log, "Event log", "Apache Kafka")
+Container_Boundary(scope, "User Service") {
+  Component(uc, "Account controller", "Spring Boot", "Accepts account and profile calls.")
+  Component(um, "Account manager", "Spring Boot", "Links the verified identity to an account.")
+  Component(identity, "Identity adapter", "Spring Boot", "Delegates sign-in and logout.")
+  Component(ar, "Account repository", "Spring Boot", "Stores accounts and profiles.")
+  Component(owner, "Ownership checker", "Spring Boot", "Checks account, profile and permissions.")
+  Component(profile, "Profile manager", "Spring Boot", "Checks plan limits and saves profiles.")
+  Component(adapter, "Cache adapter", "Spring Boot", "Scopes and invalidates cached reads.")
+  Component(prefs, "Preferences manager", "Spring Boot", "Manages settings, ratings and saved titles.")
+  Component(view, "Viewing manager", "Spring Boot", "Orders checkpoints and builds history.")
+  Component(vr, "Viewing repository", "Spring Boot", "Commits progress and reads history.")
+}
+Rel(gw, uc, "Call account API")
+Rel(uc, um, "Resolve account")
+Rel(um, identity, "Sign in")
+Rel(identity, idp, "Delegate\nidentity")
+Rel(um, ar, "Save link")
+Rel(uc, owner, "Verify access")
+Rel(owner, profile, "Manage profiles")
+Rel(profile, adapter, "Cache reads")
+Rel(adapter, cache, "Read or evict")
+Rel(profile, ar, "Save changes")
+Rel(owner, prefs, "Edit preferences")
+Rel(prefs, ar, "Save lists and\nratings")
+Rel(ar, accounts, "Read and write")
+Rel(owner, view, "Update progress")
+Rel(view, vr, "Compare and save")
+Rel(vr, progress, "Persist")
+Rel(log, view, "Build history")
+@enduml

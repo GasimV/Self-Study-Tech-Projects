@@ -1,0 +1,35 @@
+@startuml
+!include <C4/C4_Component>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 145
+skinparam nodesep 42
+skinparam ranksep 55
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+title <size:21>Asset API | Components</size>
+ContainerDb(s3, "Media storage", "Amazon S3")
+ContainerDb(db, "Asset and job records", "PostgreSQL")
+ContainerQueue(jobs, "Encoding work queue", "Amazon SQS Standard")
+Container_Boundary(scope, "Asset API") {
+  Component(ac, "Upload controller", "Spring Boot", "Accepts metadata and returns status.")
+  Component(pa, "Publisher authorization", "Spring Boot", "Checks publisher and asset ownership.")
+  Component(up, "Upload manager", "Spring Boot", "Scopes upload access to one object.")
+  Component(verify, "Object verifier", "Spring Boot", "Checks version, size and checksum.")
+  Component(schedule, "Job scheduler", "Spring Boot", "Identifies one job per source and recipe.")
+  Component(repo, "Metadata repository", "Spring Boot", "Commits job and outbox together.")
+  Component(relay, "Outbox relay", "Spring Boot", "Publishes pending jobs and marks them sent.")
+}
+Rel(ac, pa, "Verify caller")
+Rel(ac, up, "Register master")
+Rel(up, s3, "Scope upload")
+Rel(ac, verify, "Complete upload")
+Rel(verify, s3, "Inspect object")
+Rel(verify, schedule, "Queue verified\nversion")
+Rel(schedule, repo, "Save job")
+Rel(repo, db, "Commit")
+Rel(relay, db, "Read pending\njobs")
+Rel(relay, jobs, "Publish jobs")
+@enduml

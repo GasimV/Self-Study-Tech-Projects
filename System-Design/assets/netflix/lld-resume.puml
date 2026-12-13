@@ -1,0 +1,29 @@
+@startuml
+!include <C4/C4_Dynamic>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 145
+skinparam nodesep 42
+skinparam ranksep 55
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+title <size:21>Resume on another device</size>
+Container(tv, "TV player", "Viewer app")
+ContainerDb(progress, "Viewing state", "Apache Cassandra")
+Container(phone, "Phone player", "Viewer app")
+Container(play, "Playback and License APIs", "Spring Boot")
+Container_Boundary(scope, "User Service") {
+  Component(view, "Viewing manager", "Spring Boot")
+  Component(vr, "Viewing repository", "Spring Boot")
+}
+Rel(tv, view, "Save progress", $index="1")
+Rel(view, vr, "Compare and\ncommit", $index="2")
+Rel(vr, progress, "Save checkpoint", $index="3")
+Rel(phone, view, "Read progress", $index="4")
+Rel(view, phone, "Return position", $index="5")
+Rel(phone, play, "Start fresh\nsession", $index="6")
+Rel(phone, view, "Save new\nprogress", $index="7")
+Rel(tv, view, "Send delayed\nupdate", $index="8")
+@enduml

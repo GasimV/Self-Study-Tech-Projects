@@ -1,0 +1,31 @@
+@startuml
+!include <C4/C4_Dynamic>
+LAYOUT_TOP_DOWN()
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam wrapWidth 145
+skinparam nodesep 42
+skinparam ranksep 55
+UpdateElementStyle("component", $bgColor="#D9EDFF", $fontColor="#123852", $borderColor="#5889BA")
+UpdateElementStyle("container", $bgColor="#22659D", $fontColor="#FFFFFF", $borderColor="#22659D")
+title <size:21>Record viewing activity</size>
+Container(tv, "TV player", "Viewer app")
+Container(gw, "API Gateway", "Zuul")
+Container(intake, "Event Intake", "Kafka producer")
+ContainerQueue(log, "Event log", "Apache Kafka")
+Container(user, "User Service", "Spring Boot")
+Container(analytics, "Analytics and Reporting", "Flink / Iceberg on S3")
+Container(pipeline, "Feature pipeline", "Stream processor")
+ContainerDb(features, "Online features", "Feast / Redis")
+ContainerDb(offline, "Training features", "S3 / Parquet")
+Rel(tv, gw, "Send batch", $index="1")
+Rel(gw, intake, "Validate batch", $index="2")
+Rel(intake, log, "Append events", $index="3")
+Rel(intake, tv, "Acknowledge via\ngateway", $index="4")
+Rel(log, user, "Build history", $index="5")
+Rel(log, analytics, "Measure playback", $index="6")
+Rel(log, pipeline, "Consume events", $index="7")
+Rel(pipeline, features, "Refresh features", $index="8")
+Rel(pipeline, offline, "Preserve history", $index="9")
+@enduml

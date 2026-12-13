@@ -26,9 +26,28 @@
   - [3. Data Architecture](#3-data-architecture)
   - [Technology Choices](#technology-choices)
 - [Low-Level Design](#low-level-design)
+  - [Reading the OpenAPI Contract](#reading-the-openapi-contract)
   - [Video Service](#video-service)
+    - [Video Service Components](#video-service-components)
+    - [Video API Design](#video-api-design)
+    - [Video Upload and Storage](#video-upload-and-storage)
+    - [Video Encoding and Transcoding](#video-encoding-and-transcoding)
+    - [Video Streaming](#video-streaming)
+    - [Caching and Content Delivery](#caching-and-content-delivery)
   - [User Service](#user-service)
+    - [User Service Components](#user-service-components)
+    - [User API Design](#user-api-design)
+    - [Authentication and Authorization](#authentication-and-authorization)
+    - [Profile Management](#profile-management)
+    - [Cross-Device Resume](#cross-device-resume)
+    - [User Data, Integrations and Privacy](#user-data-integrations-and-privacy)
   - [Recommendation Service](#recommendation-service)
+    - [Recommendation Service Components](#recommendation-service-components)
+    - [Recommendation and Event APIs](#recommendation-and-event-apis)
+    - [Recommendation Generation](#recommendation-generation)
+    - [User Event Recording](#user-event-recording)
+    - [Model Training and Deployment](#model-training-and-deployment)
+    - [Recommendation Scaling and Monitoring](#recommendation-scaling-and-monitoring)
     - [Homepage Personalization and Evaluation](#homepage-personalization-and-evaluation)
   - [CDN](#cdn)
   - [Supporting Services](#supporting-services)
@@ -416,174 +435,948 @@ The reference design column explains the technology choices in the [C4 Container
 
 ## Low-Level Design
 
+The [high-level design](#high-level-design) shows which services work together. **Low-level design (LLD)** opens one service at a time. When the viewer presses Play, which part checks the subscription? What does the TV receive? What happens if the check times out?
+
+Follow *Harbor Lights* from the publisher’s upload to profile `p-17` watching on a TV, resuming on a phone and seeing new suggestions.
+
+| Design artifact | Question it answers |
+| --- | --- |
+| [C4 Container diagram](#c4-container-diagram) | Which applications and stores run separately? |
+| [C4 Component diagram](https://c4model.com/diagrams/component) | Which parts inside one container do the work? |
+| [C4 Dynamic diagram, collaboration style](https://c4model.com/diagrams/dynamic) | Which parts interact? Follow the numbered arrows and matching table. |
+| Sequence diagram | In what order do requests and replies occur? Expand each workflow for alternative paths. The sequence numbers count individual messages. |
+| OpenAPI specification | What can a caller send and what can it receive? |
+| Class diagram | Which interfaces and methods implement a responsibility? |
+| Activity or state diagram | Which decisions move a process forward? Which states can an object enter? |
+
+### Reading the OpenAPI Contract
+
+The [OpenAPI 3.1 YAML](assets/netflix/openapi.yaml) describes **26 HTTP operations** in this study design. Download it and import it into [Swagger Editor](https://editor.swagger.io/) or load it in Swagger UI. Expand an operation, inspect the parameters and follow a `$ref` to its reusable schema. The YAML excerpts below show selected entries under `paths`. The example host is fictional.
+
+- **Callers.** The publisher contacts the Asset API. Viewer requests go through the gateway, even where a diagram shortens the path. After provider registration or sign-in, the client exchanges a code for an access token and sends it as `Authorization: Bearer <token>`. Services check account, profile and resource permissions on every protected operation.
+- **Retries.** On asset, session and profile creation, send an `Idempotency-Key`. Repeating the same request with that key returns the original result for that caller and operation. Changed input with the same key causes a conflict. Paginated reads use `limit` (1–50, default 10) and the previous response’s `nextCursor` as `cursor` with unchanged filters.
+- **Errors.** Read the `application/problem+json` body. Correct invalid input (400), renew authentication (401), respect a denial (403), handle missing data (404), resolve conflicts (409) or reduce an oversized batch (413). For 429, respect `Retry-After` when supplied. Retry temporary failures (503) only within a deadline and with safe retry semantics.
+- **Other protocols.** The identity provider handles its own redirects. S3 multipart uploads and CDN downloads use separate delivery grants. SQS carries jobs and Kafka carries events. The application contract covers the HTTP calls that initiate or report this work.
+
 ### Video Service
 
-The **asset API** manages publisher uploads and job status. **Encoding orchestration** schedules workers, verifies outputs, and coordinates publication. The **playback API** resolves rights and package versions for viewers. The **license service** issues licenses for supported devices. Use a metadata cache for catalog lookups and the CDN for media.
+A publisher provides one master recording. **Storage** keeps that original safe. **Transcoding** makes versions for different devices and connection speeds. **Streaming** lets an eligible viewer fetch the right version from the CDN.
 
-| API | Contract |
+#### Video Service Components
+
+The [container diagram](#c4-container-diagram) groups three separately running containers under Video Service. Each diagram below opens one of them. A component is a responsibility inside that container.
+
+| Responsibility | Where it lives |
 | --- | --- |
-| `POST /v1/assets` | An authorized publisher supplies the playable ID, expected format, size, and checksum. Return `201 Created` with an asset ID and scoped, expiring multipart upload authorization. |
-| `POST /v1/assets/{assetId}/complete` | Verify the uploaded object version and checksum. Commit the processing state and an encoding outbox entry together. After that commit, return `202 Accepted` and a status URL. Repeat completions for the same verified object return the same job. |
-| `GET /v1/assets/{assetId}` | Return the publisher-visible job state and a safe error reason when applicable. |
-| `POST /v1/playback-sessions` | Accept `profileId`, `playableId`, and a device capability descriptor. Return a session ID, manifest access, expiration, and license endpoint for protected content. Respond with a policy denial or a temporary service error as appropriate. |
-| `POST /v1/playback-sessions/{sessionId}/license` | Accept the device’s DRM challenge and issue a license after checking session, rights, and device policy. When a license expires, renew it only within the applicable policy. |
+| API layer | Upload and playback controllers handle publisher and viewer requests separately. |
+| Encoding manager | The Asset API schedules jobs. Workers claim them and coordinate publication. |
+| Encoding service | Workers transform the original and verify the result. |
+| Stream manager | The session coordinator grants access to a compatible package. |
+| Cache manager | Catalog caches metadata in Redis. The CDN caches segments. |
+| Distributed storage and metadata database | S3 holds media bytes. PostgreSQL holds object references and job state. |
 
-**Upload, encode, and publish.** Maintain states **awaiting upload → queued → processing → ready → published**, with **failed** and **withdrawn** states. Use the asset and source version plus the recipe version to identify an encoding job. Each subtask writes to a versioned staging location. Retry transient failures with backoff. Keep failed jobs inspectable and redrive only after resolving the cause. Promote the package after verifying required tracks, manifests, media objects, and QA results. Keep a previous approved version for a compatible rollback. Schedule viewer visibility through rights and release metadata.
+**Asset API.** What must be true before encoding can begin?
+
+![C4 Component diagram for Asset API. The table below explains each component.](assets/netflix/lld-asset.svg)
+
+[Full-size SVG](assets/netflix/lld-asset.svg) · [PlantUML source](assets/netflix/lld-asset.puml)
+
+| Component | Responsibility |
+| --- | --- |
+| Upload controller | Accepts metadata and returns status. |
+| Publisher authorization | Checks publisher and asset ownership. |
+| Upload manager | Scopes upload access to one object. |
+| Object verifier | Checks version, size and checksum. |
+| Metadata repository | Commits job and outbox together. |
+| Job scheduler | Identifies one job per source and recipe. |
+| Outbox relay | Publishes pending jobs and marks them sent. |
+
+**Encoding Workers.** How does a verified master become a package the player can use?
+
+![C4 Component diagram for Encoding Workers. The table below explains each component.](assets/netflix/lld-encode.svg)
+
+[Full-size SVG](assets/netflix/lld-encode.svg) · [PlantUML source](assets/netflix/lld-encode.puml)
+
+| Component | Responsibility |
+| --- | --- |
+| SQS consumer | Claims jobs and handles retries. |
+| Source reader | Reads the verified master. |
+| Transcoder | Produces aligned renditions. |
+| Media packager | Builds tracks, segments and manifests. |
+| Encryption component | Protects segments when required. |
+| Quality validator | Checks output integrity and coverage. |
+| Publication coordinator | Promotes only approved versions. |
+
+**Playback and License APIs.** Can this profile play this title on this device, here and now?
+
+![C4 Component diagram for Playback and License APIs. The table below explains each component.](assets/netflix/lld-play.svg)
+
+[Full-size SVG](assets/netflix/lld-play.svg) · [PlantUML source](assets/netflix/lld-play.puml)
+
+| Component | Responsibility |
+| --- | --- |
+| Playback controller | Validates the session request. |
+| Session coordinator | Assembles a playback grant. |
+| Entitlement checker | Verifies profile, plan and rights. |
+| Package resolver | Matches approved tracks to the device. |
+| CDN selector | Chooses an eligible delivery endpoint. |
+| Manifest access generator | Scopes access to a package and expiry. |
+| DRM license handler | Checks policy and returns a license. |
+| Session repository | Binds device, package and epoch. |
+
+#### Video API Design
+
+Use `GET /v1/catalog/{titleId}` for viewer-facing title details. A publisher checking an encoding failure needs the asset status instead.
+
+| Caller | Operation | Input and purpose | Success | Common errors |
+| --- | --- | --- | --- | --- |
+| Publisher | `POST /v1/assets` | Register playable ID, format, size in bytes and SHA-256 checksum | 201 asset ID and temporary upload instructions | 403, 409 |
+| Publisher | `POST /v1/assets/{assetId}/complete` | Confirm S3 version and checksum | 202 job ID and status URL | 400, 409 |
+| Publisher | `GET /v1/assets/{assetId}` | Check owned asset | 200 state and optional safe failure reason | 403, 404 |
+| Player | `POST /v1/playback-sessions` | Supply profile, playable and device class | 201 session, package version, manifest URL, expiry and optional license URL | 403, 503 |
+| Player | `POST /v1/playback-sessions/{sessionId}/license` | Send binary DRM challenge for this session | 200 binary license | 403, 404 |
+
+**OpenAPI excerpt** · [Complete contract and referenced schemas](assets/netflix/openapi.yaml)
+
+```yaml
+/v1/playback-sessions:
+  post:
+    operationId: startPlayback
+    parameters:
+    - $ref: '#/components/parameters/Idempotency-Key'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/SessionRequest'
+    responses:
+      '201':
+        description: Created
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Session'
+```
+
+#### Video Upload and Storage
+
+**Register the master.** The publisher sends metadata first. A checksum is a fingerprint of the bytes that lets the service check whether the upload arrived intact. The repeated character below stands for an illustrative digest.
+
+```json
+{
+  "playableId": "pl-101",
+  "format": "mov",
+  "sizeBytes": 6000000000,
+  "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}
+```
+
+The `201 Created` response points to temporary multipart upload instructions.
+
+```json
+{
+  "assetId": "a-101",
+  "uploadUrl": "https://uploads.example.invalid/a-101",
+  "expiresAt": "2030-01-01T10:10:00Z"
+}
+```
+
+**Confirm completion.** Once S3 has assembled the parts, send this body to `POST /v1/assets/a-101/complete`.
+
+```json
+{
+  "objectVersion": "v7",
+  "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+}
+```
+
+The `202 Accepted` response means the job is recorded. Poll the status URL to find out when it is ready.
+
+```json
+{
+  "jobId": "j-7",
+  "statusUrl": "https://api.example.invalid/v1/assets/a-101"
+}
+```
+
+![C4 Dynamic diagram in collaboration style. Register and upload a master. Numbered steps follow.](assets/netflix/lld-upload.svg)
+
+[Full-size SVG](assets/netflix/lld-upload.svg) · [PlantUML source](assets/netflix/lld-upload.puml)
+
+| Step | Interaction | What happens and why |
+| --- | --- | --- |
+| 1 | Publisher → Upload controller | The publisher names the playable and supplies the expected file size, format and checksum. |
+| 2 | Upload controller → Publisher authorization | Verify permission to add media for this title. |
+| 3 | Upload controller → Upload manager | Reserve an asset ID and an object key. Retries with the same key reuse the registration. |
+| 4 | Upload manager → Publisher | Return the ID and temporary upload instructions. The controller returns the grant to the publisher. |
+| 5 | Publisher → Media storage | Send the bytes directly to S3 and finish the multipart upload. |
+| 6 | Publisher → Upload controller | Report the object version and checksum to the completion endpoint. |
+| 7 | Upload controller → Object verifier | Compare the stored object with the expected master before scheduling work. |
+| 8 | Object verifier → Job scheduler | Use the asset, source version and encoding recipe to identify the job. |
+| 9 | Job scheduler → Metadata repository | Save the queued state and the pending message in one transaction. |
+| 10 | Upload controller → Publisher | After commit, return HTTP 202. The publisher can poll while workers process the file. |
+
+<details>
+<summary>Sequence diagram · Register and upload a master</summary>
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant P as Publisher
     participant A as Asset API
-    participant O as Object storage
-    participant J as Job and outbox
-    participant W as Encoding workers
-    P->>A: Create asset for pl-101
-    A-->>P: Asset ID and upload authorization
-    P->>O: Upload master with resumable parts
-    P->>A: Confirm object version and checksum
-    A->>O: Verify completed object
-    A->>J: Commit queued job and outbox entry
-    A-->>P: 202 with asset status URL
-    J-->>W: Deliver encoding work
-    W->>O: Read master
-    O-->>W: Master object
-    W->>W: Encode, package, and encrypt
-    W->>O: Write staged outputs
-    W->>W: Validate tracks, manifests, and media
-    alt All required outputs pass validation
-        W->>J: Mark ready, then promote when approved
-    else A required output fails
-        W->>J: Record failure and retain published version
+    participant S as S3
+    participant D as PostgreSQL
+    P->>A: POST /v1/assets with idempotency key
+    A-->>P: 201 with asset ID and upload grant
+    P->>S: Upload parts and complete master
+    S-->>P: Object version and checksum
+    P->>A: POST /v1/assets/a-101/complete
+    A->>S: Verify object version, size and checksum
+    alt Verification fails
+        A-->>P: 400 invalid upload or 409 version conflict
+    else Verified
+        A->>D: Commit queued job and outbox once
+        D-->>A: New or existing job ID
+        A-->>P: 202 with same job and status URL on retry
     end
 ```
+
+</details>
+
+An **outbox entry** is a pending message saved in the same database transaction as the job. If the relay stops before sending the message, it can resume from that record. Repeating completion for the same verified version returns the existing job.
+
+#### Video Encoding and Transcoding
 
 The **codec** compresses video or audio, such as AVC/H.264, HEVC, or AV1. The **container** organizes tracks and media data, such as fragmented MP4. A **rendition** is an encoded representation with particular settings. **Packaging** builds media segments and the HLS playlists or MPEG-DASH manifests that describe how the player can fetch them. Align segment boundaries at suitable decoding points for switching. Keep audio, subtitles, captions, and accessibility tracks synchronized. Encode once ahead of playback and publish only combinations supported by the intended devices.
 
-**Netflix in practice.** Netflix describes its Cosmos-based video encoding service, per-title encode optimization, perceptual quality measurement through VMAF, and AV1 streaming to supported devices. In this design, compare bitrate and quality per title on representative devices before approving a new encoding ladder. [Netflix video encoding](https://netflixtechblog.com/the-making-of-ves-the-cosmos-microservice-for-netflix-video-encoding-946b9b3cd300) · [Per-title encoding](https://netflixtechblog.com/per-title-encode-optimization-7e99442b62a2) · [VMAF](https://github.com/Netflix/vmaf) · [Netflix AV1 rollout](https://netflixtechblog.com/av1-now-powering-30-of-netflix-streaming-02f592242d80)
+![C4 Dynamic diagram in collaboration style. Turn the master into a playable package. Numbered steps follow.](assets/netflix/lld-encoding.svg)
 
-**Start playback.** A request such as `{"profileId":"p-17","playableId":"pl-101","deviceClass":"tv"}` uses the authenticated client’s registered capabilities. An example success returns `sessionId: ps-481-tv`, `packageVersion: 7`, a short-lived `manifestUrl` on an illustrative media domain, and a `licenseUrl`. The manifest lists permitted tracks and renditions. Let the player choose initial and subsequent quality. On seek, it requests the appropriate media range and resumes decoding from a suitable point.
+[Full-size SVG](assets/netflix/lld-encoding.svg) · [PlantUML source](assets/netflix/lld-encoding.puml)
+
+| Step | Interaction | What happens and why |
+| --- | --- | --- |
+| 1 | Asset API → Encoding work queue | The Asset API relay sends the committed job to SQS. It records success after confirmation. |
+| 2 | SQS consumer → Encoding work queue | A worker polls the queue and checks whether this job already finished. |
+| 3 | SQS consumer → Source reader | Read the exact S3 version recorded during upload. |
+| 4 | Source reader → Transcoder | Produce several resolutions and bitrates with aligned switching points. |
+| 5 | Transcoder → Media packager | Build segments and playlists for the supported players. |
+| 6 | Media packager → Encryption component | Encrypt protected tracks during packaging. Keep keys outside the package. |
+| 7 | Media packager → Media storage | Write the new files under a versioned location. |
+| 8 | Media packager → Quality validator | Check that every required track and referenced segment is present and playable. |
+| 9 | Quality validator → Publication coordinator | Save the verified version and a pending publication task together. Keep the prior package for rollback. |
+| 10 | SQS consumer → Encoding work queue | Delete the queue message after the outcome is durable. A retry must recognize completed work. |
+| 11 | Publication coordinator → Catalog Service | When approved, announce the verified package. Catalog release rules determine visibility. |
+
+<details>
+<summary>Sequence diagram · Turn the master into a playable package</summary>
 
 ```mermaid
 sequenceDiagram
-    participant P as Player
-    participant A as Playback API
-    participant C as Catalog and rights
-    participant L as License service
-    participant E as Selected CDN edge
-    P->>A: Start p-17 / pl-101
-    A->>C: Check entitlement, window, and compatible package
-    alt Eligible
-        C-->>A: Approved package version 7
-        A-->>P: ps-481-tv and manifest access
-        P->>E: Fetch manifest and media information
-        opt Encrypted media
-            P->>L: Send DRM challenge and session proof
-            L-->>P: License under current policy
+    autonumber
+    participant R as Outbox relay
+    participant Q as SQS
+    participant W as Worker
+    participant S as S3
+    participant D as Job store
+    participant C as Catalog
+    R->>Q: Send job j-7
+    Q-->>R: Confirm enqueue
+    R->>D: Mark outbox entry sent
+    W->>Q: Poll for work
+    Q-->>W: Deliver job and receipt
+    W->>D: Claim unfinished job
+    alt Already completed
+        W->>Q: Delete duplicate delivery
+    else Acquired claim
+        W->>S: Read verified master
+        W->>W: Transcode, package and protect tracks
+        W->>S: Stage version 7 and validate files
+        alt Required outputs pass
+            W->>D: Commit ready version and durable publication task
+            W->>Q: Delete completed delivery
+            W->>C: Announce approved package when released
+        else Terminal error
+            W->>D: Save failure and preserve prior package
+            W->>Q: Delete after recording outcome
+        else Transient failure
+            W->>Q: Delay next attempt using visibility timeout
         end
-        P->>E: Fetch initial media segments
-        E-->>P: Media bytes
-        P->>P: Render first frame and adapt quality
-    else Denied or unable to verify
-        A-->>P: Policy denial or temporary error
     end
 ```
+
+</details>
+
+**Asset lifecycle.** An asset is *ready* once it passes verification. It becomes *published* when approved for release. A viewer still needs valid territory and subscription rights.
+
+```mermaid
+stateDiagram-v2
+    [*] --> awaiting_upload
+    awaiting_upload --> queued : Verify master and commit job
+    queued --> processing : Worker claims job
+    processing --> queued : Retry transient failure
+    processing --> failed : Required output fails
+    failed --> queued : Fix cause and retry
+    processing --> ready : Verify package
+    ready --> published : Approve release
+    published --> withdrawn : Withdraw version
+```
+
+Use the asset, source version and recipe version as the job identity. Retry transient failures with backoff and a retry limit. Keep failed jobs available for investigation. Publish from a durable pending task so a crash after SQS acknowledgement cannot lose the release. A failed replacement leaves the previous approved version available. See [encoding capacity](#encoding-and-recommendation-processing).
+
+**Netflix in practice.** Netflix describes its Cosmos-based video encoding service, per-title encode optimization, perceptual quality measurement through VMAF, and AV1 streaming to supported devices. In this design, compare bitrate and quality per title on representative devices before approving a new encoding ladder. [Netflix video encoding](https://netflixtechblog.com/the-making-of-ves-the-cosmos-microservice-for-netflix-video-encoding-946b9b3cd300) · [Per-title encoding](https://netflixtechblog.com/per-title-encode-optimization-7e99442b62a2) · [VMAF](https://github.com/Netflix/vmaf) · [Netflix AV1 rollout](https://netflixtechblog.com/av1-now-powering-30-of-netflix-streaming-02f592242d80)
+
+#### Video Streaming
+
+**Start playback.** The TV supplies its device class. The server looks up the registered capabilities for this device.
+
+```json
+{
+  "profileId": "p-17",
+  "playableId": "pl-101",
+  "deviceClass": "tv"
+}
+```
+
+The response identifies the session and where to fetch the manifest and license. The **manifest** lists permitted tracks and renditions. A **segment** contains a short interval of media.
+
+```json
+{
+  "sessionId": "ps-481-tv",
+  "packageVersion": 7,
+  "manifestUrl": "https://media.example.invalid/v7/main.m3u8",
+  "expiresAt": "2030-01-01T10:10:00Z",
+  "licenseUrl": "https://api.example.invalid/v1/playback-sessions/ps-481-tv/license"
+}
+```
+
+![C4 Dynamic diagram in collaboration style. Authorize and start streaming. Numbered steps follow.](assets/netflix/lld-stream.svg)
+
+[Full-size SVG](assets/netflix/lld-stream.svg) · [PlantUML source](assets/netflix/lld-stream.puml)
+
+| Step | Interaction | What happens and why |
+| --- | --- | --- |
+| 1 | TV player → API Gateway | The TV requests a session for profile p-17 and playable pl-101. |
+| 2 | API Gateway → Playback controller | Forward the verified caller and device details. |
+| 3 | Playback controller → Session coordinator | Coordinate the checks needed for this device. |
+| 4 | Session coordinator → Entitlement checker | User confirms profile access, Billing confirms the plan and Catalog confirms current rights. |
+| 5 | Session coordinator → Package resolver | Select approved version 7 with compatible tracks. |
+| 6 | Session coordinator → CDN selector | Choose a delivery endpoint that can serve this package. |
+| 7 | CDN selector → Manifest access generator | Create temporary access to the manifest and permitted segments. |
+| 8 | Session coordinator → User Service | Ask the User Service for the next session number for this profile and playable. |
+| 9 | Session coordinator → Session repository | Bind the profile, playable, device, expiry and server-assigned epoch to ps-481-tv. |
+| 10 | Session coordinator → TV player | Return manifest access and, for protected media, the license endpoint. |
+| 11 | TV player → Managed CDN | Read the list of permitted renditions and segment locations. |
+| 12 | TV player → DRM license handler | For protected content, exchange a device challenge for a license after policy checks. |
+| 13 | TV player → Managed CDN | Request media directly and switch quality as the buffer and network change. |
+
+<details>
+<summary>Sequence diagram · Authorize and start streaming</summary>
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant T as TV
+    participant A as Playback and License APIs
+    participant U as User
+    participant B as Billing
+    participant C as Catalog
+    participant E as CDN
+    T->>A: POST /v1/playback-sessions via gateway
+    A->>U: Verify profile access
+    A->>B: Check subscription
+    A->>C: Check rights and approved versions
+    alt Ineligible or checks unavailable
+        A-->>T: 403 denied or 503 verification unavailable
+    else Eligible
+        A->>U: Reserve next epoch for profile and playable
+        A->>A: Bind compatible package and device to session
+        A-->>T: 201 with session and expiring manifest URL
+        T->>E: Fetch manifest
+        E-->>T: Tracks and segment locations
+        opt Protected content
+            T->>A: Send binary DRM challenge via gateway
+            A-->>T: Device license if still authorized
+        end
+        loop While authorized and playable
+            T->>E: Request next segment at selected quality
+            E-->>T: Media bytes
+            T->>T: Decode and adjust to network and buffer
+        end
+    end
+```
+
+</details>
+
+The player chooses its initial quality and adapts it for later segments. When seeking, it requests the appropriate media range and starts decoding at a suitable point. If a license expires, the player can request renewal under current policy. If renewal fails, protected playback stops.
 
 Short-lived media access authorizes delivery. DRM controls playback of the encrypted content on the device. Keep signing keys and content keys in authorized systems. Issue device-compatible licenses such as Widevine, PlayReady, or FairPlay where the chosen platform supports them. Respect license expiration and entitlement checks on renewal. [Apple HLS](https://developer.apple.com/streaming/) · [DASH Industry Forum](https://dashif.org/) · [W3C Encrypted Media Extensions](https://www.w3.org/TR/encrypted-media/)
 
+**Inside the playback coordinator.**
+
 ![Playback class diagram listing method inputs and returns. The player uses a bitrate policy on the client device and calls the playback backend over HTTPS. The coordinator uses interfaces for entitlement, package selection, delivery selection, and session storage.](assets/netflix/playback-classes.svg)
 
-The player sends the profile ID, playable ID, and device capabilities to `POST /v1/playback-sessions` over HTTPS. The API invokes the backend coordinator. Its `StartSessionResult` carries the session and manifest access on success, a policy denial, or a temporary failure. The player uses its local bitrate policy to choose the next rendition based on eligible renditions, measured throughput, and buffer level.
+The player sends the profile ID, playable ID, and device class to `POST /v1/playback-sessions` over HTTPS. The API invokes the backend coordinator. Its `StartSessionResult` carries the session and manifest access on success, a policy denial, or a temporary failure. The player uses its local bitrate policy to choose the next rendition based on eligible renditions, measured throughput, and buffer level.
 
 Use a **strategy** interface to change delivery selection or ranking without rewriting the coordinator. Use a **factory** where clients need a platform-specific player adapter behind a common contract. Keep each coordinator focused on one job, use small interfaces, and inject dependencies for tests. Require adapters to honor the same capability and error contract so they can substitute for each other safely. Reuse dependency-managed connection pools. Use published events when changes must reach independent observers. [PlantUML source](assets/netflix/playback-classes.puml)
 
-### User Service
+#### Caching and Content Delivery
 
-| API | Contract |
-| --- | --- |
-| `POST /v1/auth/register`, `POST /v1/auth/login`, `POST /v1/auth/logout` | Delegate credentials and session lifecycle to the identity layer. Rate-limit and audit authentication. Expire or revoke sessions according to policy. |
-| `GET /v1/me`, `PATCH /v1/me` | Read or update the signed-in account’s allowed settings. Verify changes to sensitive contact details through the identity layer. |
-| `GET /v1/profiles`, `POST /v1/profiles`, `PATCH /v1/profiles/{profileId}`, `DELETE /v1/profiles/{profileId}` | List and manage profiles for the verified account. Enforce ownership, plan limits, and parental-control permissions. Invalidate affected profile caches after committed changes. |
-| `GET /v1/profiles/{profileId}/watchlist`, `PUT` or `DELETE /v1/profiles/{profileId}/watchlist/{titleId}` | Read or change the profile’s saved titles. Retrying a save or removal preserves the requested state. |
-| `PUT /v1/profiles/{profileId}/ratings/{titleId}`, `GET /v1/profiles/{profileId}/history` | Record or replace a rating and page through viewing history. |
-| `GET` or `PUT /v1/profiles/{profileId}/progress/{playableId}` | Read the accepted checkpoint or submit a session ID, sequence, position, and event ID. Acknowledge a committed update or return the existing result for a duplicate. |
+A viewer can read a movie description without downloading the movie. These requests use different cache keys, permissions and expiry rules.
+
+![C4 Dynamic diagram in collaboration style. Cache title details and video separately. Numbered steps follow.](assets/netflix/lld-cache.svg)
+
+[Full-size SVG](assets/netflix/lld-cache.svg) · [PlantUML source](assets/netflix/lld-cache.puml)
+
+| Step | Interaction | What happens and why |
+| --- | --- | --- |
+| 1 | TV player → API Gateway | Ask for Harbor Lights by title ID. |
+| 2 | API Gateway → Catalog Service | Forward the authorized request to Catalog. |
+| 3 | Catalog Service → Scoped cache | Look up the correct language and version. A hit skips the database read. |
+| 4 | Catalog Service → Catalog records | Read title details from PostgreSQL when the copy is missing or stale. |
+| 5 | Catalog Service → Scoped cache | Store reusable fields with an expiry. Check eligibility separately before returning them. |
+| 6 | TV player → Managed CDN | After playback authorization, request a segment. The edge checks access even for a hit. |
+| 7 | Managed CDN → Media storage | On a miss, CloudFront fetches the versioned object from the origin and caches it if allowed. |
+| 8 | Managed CDN → TV player | Return the segment to the player on either path. |
+
+<details>
+<summary>Sequence diagram · Cache title details and video separately</summary>
 
 ```mermaid
 sequenceDiagram
-    participant C as Client
-    participant G as Gateway
-    participant I as Identity service
-    participant P as Profile service
-    participant D as Profile storage
-    C->>G: Sign in
-    G->>I: Verify credentials
-    alt Identity verified
-        I-->>G: Session credentials
-        G-->>C: Sign-in success
-        C->>G: List or update profiles
-        G->>I: Validate session
-        I-->>G: Verified account identity
-        G->>P: Forward verified account identity
-        P->>P: Check ownership and allowed operation
-        alt List profiles
-            P->>P: Check account-scoped cache
-            opt Cache miss
-                P->>D: Read profiles
-                D-->>P: Profiles
-                P->>P: Cache scoped result
-            end
-        else Create or change profile
-            P->>D: Commit allowed profile change
-            D-->>P: Saved profile
-            P->>P: Invalidate affected cache after commit
-        end
-        P-->>G: Profiles or updated settings
-        G-->>C: Operation result
-    else Verification fails
-        G-->>C: Sign-in failure
+    autonumber
+    participant T as TV
+    participant C as Catalog
+    participant R as Redis
+    participant D as PostgreSQL
+    participant E as CDN
+    participant S as S3
+    T->>C: Request mov-101 via gateway
+    C->>R: Look up metadata by scope and version
+    alt Fresh hit
+        R-->>C: Reusable metadata
+    else Missing or stale
+        C->>D: Read title details
+        D-->>C: Current metadata
+        C->>R: Save reusable fields with expiry
+    end
+    C-->>T: Return permitted details
+    Note over T,E: Start an authorized session before requesting media
+    T->>E: Request segment with delivery grant
+    E->>E: Verify access before serving any copy
+    alt Authorized hit
+        E-->>T: Cached bytes
+    else Authorized miss
+        E->>S: Fetch versioned object
+        S-->>E: Segment bytes
+        E->>E: Cache eligible copy
+        E-->>T: Segment bytes
+    else Invalid grant
+        E-->>T: Deny access
     end
 ```
 
-Resume by **session epoch, then client sequence** for the same profile and playable. The progress service assigns a monotonically increasing epoch when a playback session starts. The authoritative writer compares and updates the checkpoint atomically. With `ps-481-tv` at epoch 12, sequence 7 can record 12:00 and sequence 8 can record a deliberate seek back to 10:30. When the phone starts epoch 13 and commits its first checkpoint, a late sequence 9 from epoch 12 cannot replace it. Keep delayed events in history when policy allows. Use a home write region or equivalent fencing for failover so two writers cannot assign competing epochs.
+</details>
+
+This example uses a managed pull-through CDN. See [CDN](#cdn) for Open Connect’s scheduled delivery model. Scale stateless API replicas with request load and workers with queue age. Track time to first frame, playback denials and stalled encodes separately.
+
+> **Remember** the publisher uploads once, workers prepare many versions, the playback service grants access and the CDN delivers the bytes.
+
+### User Service
+
+An **account** belongs to a subscriber. A **profile** gives one viewer a separate watchlist, preferences and viewing history. Two people sharing a subscription can stop the same film at different times and resume independently.
+
+#### User Service Components
+
+The profile manager and viewing manager run inside the User Service in this design. The identity provider handles credentials. Billing owns the subscription. In the high-level flows, “Viewing” refers to the User Service’s viewing manager.
+
+![C4 Component diagram for User Service. The table below explains each component.](assets/netflix/lld-user.svg)
+
+[Full-size SVG](assets/netflix/lld-user.svg) · [PlantUML source](assets/netflix/lld-user.puml)
+
+| Component | Responsibility |
+| --- | --- |
+| Account controller | Accepts account and profile calls. |
+| Account manager | Links the verified identity to an account. |
+| Identity adapter | Delegates sign-in and logout. |
+| Ownership checker | Checks account, profile and permissions. |
+| Profile manager | Checks plan limits and saves profiles. |
+| Preferences manager | Manages settings, ratings and saved titles. |
+| Viewing manager | Orders checkpoints and builds history. |
+| Cache adapter | Scopes and invalidates cached reads. |
+| Account repository | Stores accounts and profiles. |
+| Viewing repository | Commits progress and reads history. |
+
+#### User API Design
+
+The viewer app calls these operations through the gateway. `/me` means the account identified by the verified token.
+
+| Caller | Operation | Input and purpose | Success | Common errors |
+| --- | --- | --- | --- | --- |
+| New viewer | `POST /v1/auth/register` | Exchange provider proof and link account | 201 access token and expiry | 400, 401 |
+| Viewer | `POST /v1/auth/login` | Exchange sign-in code, redirect URI and verifier | 200 access token and expiry | 401, 429 |
+| Viewer | `POST /v1/auth/logout` | Revoke session | 204 empty body | 401 |
+| Viewer | `GET /v1/me` | Read own account | 200 account ID and display name | 401 |
+| Viewer | `PATCH /v1/me` | Update display name | 200 updated account | 400, 403 |
+| Viewer | `GET /v1/profiles` | List owned profiles | 200 profile list | 401 |
+| Viewer | `POST /v1/profiles` | Set name, language and optional settings | 201 new profile with ID | 403, 409 |
+| Viewer | `PATCH /v1/profiles/{profileId}` | Change selected fields | 200 updated profile | 403, 404 |
+| Viewer | `DELETE /v1/profiles/{profileId}` | Remove owned profile | 204 empty body | 403, 404 |
+| Viewer | `GET /v1/profiles/{profileId}/watchlist` | Page through saved titles | 200 title page | 403 |
+| Viewer | `PUT /v1/profiles/{profileId}/watchlist/{titleId}` | Ensure title is saved | 204 empty body | 403, 404 |
+| Viewer | `DELETE /v1/profiles/{profileId}/watchlist/{titleId}` | Ensure title is absent | 204 empty body | 403 |
+| Viewer | `PUT /v1/profiles/{profileId}/ratings/{titleId}` | Set dislike, like or love | 200 current feedback | 400, 403 |
+| Viewer | `GET /v1/profiles/{profileId}/history` | Page through viewing records | 200 playables and viewing times | 403 |
+| Player | `GET /v1/profiles/{profileId}/progress/{playableId}` | Find profile and playable | 200 position and update time | 404 |
+| Player | `PUT /v1/profiles/{profileId}/progress/{playableId}` | Submit session, sequence, position and event ID | 200 committed checkpoint | 403, 409 |
+
+**OpenAPI excerpt** · [Complete contract and referenced schemas](assets/netflix/openapi.yaml)
+
+```yaml
+/v1/profiles/{profileId}/progress/{playableId}:
+  put:
+    operationId: saveProgress
+    parameters:
+    - $ref: '#/components/parameters/profileId'
+    - $ref: '#/components/parameters/playableId'
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProgressWrite'
+    responses:
+      '200':
+        description: Successful response
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Checkpoint'
+```
+
+#### Authentication and Authorization
+
+**Authentication** establishes who signed in. **Authorization** decides what that person may do. A valid sign-in alone cannot give one account access to another account’s profiles.
+
+![C4 Dynamic diagram in collaboration style. Sign in and authorize a request. Numbered steps follow.](assets/netflix/lld-auth.svg)
+
+[Full-size SVG](assets/netflix/lld-auth.svg) · [PlantUML source](assets/netflix/lld-auth.puml)
+
+| Step | Interaction | What happens and why |
+| --- | --- | --- |
+| 1 | TV player → Identity provider | The viewer signs in with the provider and receives an authorization code. |
+| 2 | TV player → API Gateway | Send the code, redirect URI and verifier to the login endpoint. |
+| 3 | API Gateway → Account controller | Route the request to the account controller. |
+| 4 | Account controller → Account manager | Ask the account manager to establish the signed-in account. |
+| 5 | Account manager → Identity adapter | Start the provider exchange through the identity adapter. |
+| 6 | Identity adapter → Identity provider | The adapter exchanges the code and verifies the returned identity. |
+| 7 | Account manager → Account repository | Resolve the provider subject to an account or create the link during registration. |
+| 8 | Account controller → TV player | Return the application session after successful verification. |
+| 9 | TV player → API Gateway | Send the access token with the next API request. |
+| 10 | API Gateway → Account controller | Forward the verified identity to the account controller. |
+| 11 | Account controller → Ownership checker | After session validation, the User Service checks which profiles this account may access. |
+
+<details>
+<summary>Sequence diagram · Sign in and authorize a request</summary>
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant T as Viewer app
+    participant G as Gateway
+    participant U as User Service
+    participant I as Identity provider
+    T->>I: Start provider sign-in
+    I-->>T: Return authorization code on success
+    T->>G: POST /v1/auth/login with code and verifier
+    G->>U: Forward proof
+    U->>I: Exchange code and verify identity
+    alt Invalid proof
+        U-->>G: Reject exchange
+        G-->>T: 401
+    else Verified
+        U->>U: Resolve linked account
+        U-->>G: Application session
+        G-->>T: Access token and expiry
+    end
+    T->>G: Request profiles with bearer token
+    alt Invalid or expired token
+        G-->>T: 401 sign in again
+    else Valid token
+        G->>U: Forward verified identity
+        U->>U: Check ownership and permissions
+        U-->>G: Allowed profiles or denial
+        G-->>T: 200 or 403
+    end
+```
+
+</details>
+
+Registration uses the same identity provider and creates an account link. Logout revokes the application session. Rate-limit and audit sign-in attempts, and verify sensitive contact changes through the identity provider.
+
+#### Profile Management
+
+**Create and list.** Send `{"name":"Alex","language":"en"}` with a new idempotency key. After creation, a list request can return the following result.
+
+```json
+{
+  "items": [
+    {
+      "profileId": "p-17",
+      "name": "Alex",
+      "language": "en",
+      "autoplay": true
+    }
+  ]
+}
+```
+
+**Edit or delete.** Send `{"autoplay":false}` to `PATCH /v1/profiles/p-17` to change only autoplay. Alternatively, `DELETE /v1/profiles/p-17` removes the profile and returns 204 with no body. The resume example keeps the profile.
+
+![C4 Dynamic diagram in collaboration style. Manage viewing profiles. Numbered steps follow.](assets/netflix/lld-profiles.svg)
+
+[Full-size SVG](assets/netflix/lld-profiles.svg) · [PlantUML source](assets/netflix/lld-profiles.puml)
+
+| Step | Interaction | What happens and why |
+| --- | --- | --- |
+| 1 | TV player → Account controller | The gateway forwards a request for a profile named Alex. |
+| 2 | Account controller → Ownership checker | Derive the account from the verified caller. |
+| 3 | Ownership checker → Profile manager | Enforce the plan limit and parental permissions before creating the profile. |
+| 4 | Profile manager → Account repository | Commit the profile to PostgreSQL and return p-17. |
+| 5 | Profile manager → Cache adapter | Remove old account-scoped copies after the commit. |
+| 6 | TV player → Account controller | The same account requests its profiles. The controller repeats the ownership check. |
+| 7 | Profile manager → Cache adapter | Reuse a fresh list only within the verified account. |
+| 8 | Profile manager → Account repository | Read the list on a miss and populate the cache. |
+| 9 | TV player → Account controller | A later change repeats the permission check, commits the edit or deletion and invalidates affected copies. |
+
+<details>
+<summary>Sequence diagram · Manage viewing profiles</summary>
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant T as Viewer app
+    participant U as User Service
+    participant D as PostgreSQL
+    participant R as Redis
+    T->>U: POST /v1/profiles
+    U->>D: Check plan limit and commit allowed creation
+    U->>R: Invalidate account list
+    U-->>T: 201 with profile p-17
+    T->>U: GET /v1/profiles
+    U->>R: Read scoped list
+    alt Fresh hit
+        R-->>U: Profiles
+    else Miss
+        U->>D: Fetch owned profiles
+        D-->>U: Profiles
+        U->>R: Populate scoped list
+    end
+    U-->>T: 200 profile list
+    T->>U: PATCH or DELETE profile p-17
+    alt Permission denied
+        U-->>T: 403 without a write
+    else Allowed
+        U->>D: Commit change
+        U->>R: Invalidate list and profile
+        U-->>T: 200 edited profile or 204 after deletion
+    end
+```
+
+</details>
+
+#### Cross-Device Resume
+
+The TV saves **12 minutes** as `12 × 60 × 1,000 = 720,000` milliseconds. An **epoch** is the session’s place in the order of sessions. A **sequence** orders updates within that session. The server looks up the epoch from the session ID.
+
+```json
+{
+  "sessionId": "ps-481-tv",
+  "sequence": 7,
+  "positionMs": 720000,
+  "eventId": "e-7"
+}
+```
+
+```json
+{
+  "positionMs": 720000,
+  "updatedAt": "2030-01-01T10:05:00Z"
+}
+```
+
+![C4 Dynamic diagram in collaboration style. Resume on another device. Numbered steps follow.](assets/netflix/lld-resume.svg)
+
+[Full-size SVG](assets/netflix/lld-resume.svg) · [PlantUML source](assets/netflix/lld-resume.puml)
+
+| Step | Interaction | What happens and why |
+| --- | --- | --- |
+| 1 | TV player → Viewing manager | Through the gateway, submit sequence 7 at 720,000 ms for ps-481-tv. |
+| 2 | Viewing manager → Viewing repository | Use the server-assigned epoch and client sequence to order writes for the same profile and playable. |
+| 3 | Viewing repository → Viewing state | Persist the accepted position before acknowledging the TV. |
+| 4 | Phone player → Viewing manager | The phone requests the same profile and playable. |
+| 5 | Viewing manager → Phone player | Return the saved position independently of analytics processing. |
+| 6 | Phone player → Playback and License APIs | Request a new grant for the phone. The server assigns epoch 13. |
+| 7 | Phone player → Viewing manager | The first committed phone update supersedes epoch 12. |
+| 8 | TV player → Viewing manager | A delayed TV write cannot overwrite the newer phone checkpoint. |
+
+<details>
+<summary>Sequence diagram · Resume on another device</summary>
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant T as TV
+    participant U as User Service
+    participant D as Cassandra
+    participant P as Phone
+    participant A as Playback
+    T->>U: PUT progress, epoch 12 from session, sequence 7
+    U->>D: Commit 720000 ms if newer
+    D-->>U: Committed
+    U-->>T: 200 saved
+    P->>U: GET progress
+    U->>D: Read checkpoint
+    U-->>P: 720000 ms
+    P->>A: Start a new session
+    A->>U: Reserve epoch 13
+    A-->>P: New phone session
+    P->>U: PUT first phone checkpoint
+    U->>D: Commit higher epoch
+    U-->>P: 200 saved
+    alt Same event retried
+        P->>U: Repeat identical update
+        U-->>P: Original success
+    else Late TV update
+        T->>U: Submit old session with sequence 9
+        U-->>T: 409 keep newer phone progress
+    end
+```
+
+</details>
+
+Resume by **session epoch, then client sequence** for the same profile and playable. The viewing manager assigns a higher epoch each time a playback session starts. The writer checks and updates the checkpoint in one operation so simultaneous requests cannot overwrite a newer value. With `ps-481-tv` at epoch 12, sequence 7 can record 12:00 and sequence 8 can record a deliberate seek back to 10:30. When the phone starts epoch 13 and commits its first checkpoint, a late sequence 9 from epoch 12 cannot replace it. Keep delayed events in history when policy allows. During failover, allow only one region at a time to assign epochs for the same profile and playable.
 
 **Offline viewing.** Authorize eligible downloads and check device and title limits. Store encrypted media and a device-bound offline license. Playback during disconnection is bounded by the license’s validity. Reconnect for renewal or removal when required. Synchronize history and submit progress using the same ordering rules. Old offline events can arrive after online viewing has moved on. [Netflix offline downloads](https://help.netflix.com/en/node/54816) · [Identity and Access Management](Identity-and-Access-Management.md)
 
+#### User Data, Integrations and Privacy
+
+| Decision | Why it matters |
+| --- | --- |
+| PostgreSQL for accounts, profiles, ratings and watchlists | Commit changes before clearing Redis entries. Enforce plan limits even when two devices create profiles together. |
+| Cassandra for progress and history | Read the current checkpoint by profile and playable. Read history by profile and time. Monitor checkpoint freshness and stale write rejections. |
+| Redis for profile lists | Scope entries by account. A cache outage can fall back to bounded database reads. Never treat a cached list as authorization. |
+| Playback, Billing and Recommendations | Playback checks the profile through User and the plan through Billing. Ranking uses permitted preferences and derived viewing features. |
+| Identity and privacy | Protect tokens in transit and storage. Keep credentials with the identity provider and payment details with the payment provider. Limit retention and propagate deletions to derived records. See [API security](API-Design-Microservices-Security-and-Observability.md). |
+
+> **Remember** the account identifies the subscriber, the profile separates viewers and the checkpoint tells the next device where to resume.
+
 ### Recommendation Service
 
-| API | Contract |
+Why might *Harbor Lights* appear on Alex’s homepage? The service uses signals such as what Alex watched, skipped or liked to choose candidate titles, score them and arrange them into rows.
+
+#### Recommendation Service Components
+
+The online service uses a model already loaded into memory. Offline jobs train and evaluate replacements separately. Event Intake accepts player telemetry for multiple consumers.
+
+![C4 Component diagram for Recommendation Service. The table below explains each component.](assets/netflix/lld-rec.svg)
+
+[Full-size SVG](assets/netflix/lld-rec.svg) · [PlantUML source](assets/netflix/lld-rec.puml)
+
+| Component | Responsibility |
 | --- | --- |
-| `GET /v1/profiles/{profileId}/recommendations` | Return personalized rows with catalog title IDs and presentation metadata. Accept a bounded page size and apply the current territory, parental, and device rules. |
-| `POST /v1/playback-events` | Accept a bounded batch with event IDs, session references, types, and occurrence timestamps. Validate ownership and schema, then acknowledge after durable acceptance. Process accepted events asynchronously. |
+| Recommendation controller | Validates profile and filters. |
+| Recommendation manager | Coordinates reads and fallback. |
+| Candidate retriever | Finds titles worth scoring. |
+| Feature adapter | Reads current profile features. |
+| Ranking model | Scores candidates in memory. |
+| Eligibility filter | Checks rights and profile rules. |
+| Row assembler | Orders and deduplicates titles. |
+| Cache adapter | Keys rows by scope and versions. |
+| Model loader | Warms a compatible release before use. |
+
+#### Recommendation and Event APIs
+
+| Caller | Operation | Input and purpose | Success | Common errors |
+| --- | --- | --- | --- | --- |
+| Viewer app | `GET /v1/profiles/{profileId}/recommendations` | Request profile rows with optional genre, language, limit and cursor | 200 eligible rows and impression IDs | 403, 404 |
+| Player | `POST /v1/playback-events` | Send 1–100 events to Event Intake | 202 receipt after durable acceptance | 400, 413, 503 |
+
+**OpenAPI excerpt** · [Complete contract and referenced schemas](assets/netflix/openapi.yaml)
+
+```yaml
+/v1/profiles/{profileId}/recommendations:
+  get:
+    operationId: getRows
+    parameters:
+    - $ref: '#/components/parameters/profileId'
+    - $ref: '#/components/parameters/limit'
+    - $ref: '#/components/parameters/cursor'
+    - $ref: '#/components/parameters/genre'
+    - $ref: '#/components/parameters/language'
+    responses:
+      '200':
+        description: Successful response
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Page'
+```
+
+#### Recommendation Generation
+
+`GET /v1/profiles/p-17/recommendations?genre=drama&language=en&limit=10` asks for up to ten rows. An **impression ID** identifies one appearance of a title on the page. Generate fresh IDs when returning cached rows.
+
+```json
+{
+  "modelVersion": "rank-7",
+  "experiment": "A",
+  "rows": [
+    {
+      "label": "New Releases",
+      "titles": [
+        {
+          "titleId": "mov-101",
+          "name": "Harbor Lights",
+          "artworkId": "art-1",
+          "impressionId": "imp-81"
+        }
+      ]
+    }
+  ]
+}
+```
 
 **Find candidates → rank → assemble rows.** Start with editorial, recent, and popular eligible content. Add collaborative or embedding retrieval to build a candidate set, then rank it using viewing context and preferences. Build rows that balance relevance and diversity. Cold-start profiles can use language, current region, or chosen preferences. Cold-start titles can use metadata and content features. Filter for current rights and profile restrictions after ranking, including on cache hits.
 
+![C4 Dynamic diagram in collaboration style. Build personalized rows. Numbered steps follow.](assets/netflix/lld-ranking.svg)
+
+[Full-size SVG](assets/netflix/lld-ranking.svg) · [PlantUML source](assets/netflix/lld-ranking.puml)
+
+| Step | Interaction | What happens and why |
+| --- | --- | --- |
+| 1 | API Gateway → Recommendation controller | Request rows for an authorized profile. |
+| 2 | Recommendation controller → Recommendation manager | Pass the page size, filters and viewing context. |
+| 3 | Recommendation manager → Cache adapter | Use a scoped key. A fresh hit skips candidate retrieval and scoring. |
+| 4 | Recommendation manager → Candidate retriever | On a miss, mix editorial, popular and personalized candidates. |
+| 5 | Candidate retriever → Feature adapter | Read recent viewing signals from the online feature store. |
+| 6 | Candidate retriever → Ranking model | Use the already loaded model. A timeout triggers a regional fallback. |
+| 7 | Ranking model → Row assembler | Order titles and avoid repeated tiles across rows. |
+| 8 | Row assembler → Cache adapter | Save the versioned result with a short lifetime after successful ranking. |
+| 9 | Recommendation manager → Eligibility filter | Remove restricted or unavailable titles on hits, misses and fallback. |
+| 10 | Recommendation manager → API Gateway | Send eligible rows and impression identifiers for later feedback. |
+
+<details>
+<summary>Sequence diagram · Build personalized rows</summary>
+
 ```mermaid
 sequenceDiagram
-    participant C as Client
-    participant R as Recommendation API
-    participant K as Row cache
-    participant M as Warm model service
-    participant E as Eligibility
-    C->>R: Get recommendations for p-17
-    R->>K: Look up scoped rows and versions
-    alt Fresh cache entry
-        K-->>R: Cached candidates
-    else Cache miss or expired entry
-        R->>M: Retrieve candidates and rank
-        M-->>R: Ranked candidates or timeout
-        opt Ranking unavailable
-            R->>R: Choose regional popular candidates
+    autonumber
+    participant T as TV
+    participant R as Recommendation Service
+    participant K as Redis rows
+    participant F as Feast
+    participant M as Warm ranker
+    participant C as User and Catalog
+    T->>R: Request rows for p-17 via gateway
+    R->>C: Check profile access
+    R->>K: Check scoped rows and versions
+    alt Fresh hit
+        K-->>R: Cached rows
+    else Miss
+        R->>F: Fetch current features
+        R->>M: Score retrieved candidates
+        alt Ranking succeeds
+            M-->>R: Scores
+            R->>R: Assemble diverse rows
+            R->>K: Save ranked IDs with expiry
+        else Timeout
+            R->>R: Use regional popular titles
         end
     end
-    R->>E: Check current rights and profile restrictions
-    E-->>R: Eligible titles
-    R-->>C: Personalized or fallback rows
+    R->>C: Check current rights and profile rules
+    R-->>T: Eligible rows with fresh impression IDs
 ```
 
-Separate **durable resume updates** from **telemetry events**. Progress belongs to the viewing service and should survive player reconnects. Impressions, plays, completions, skips, and quality signals can enter a retained event stream and feed independent consumers. Record model and experiment versions on impressions to evaluate what was shown. Deduplicate event effects by event ID and respect event time and retention when building features.
+</details>
+
+#### User Event Recording
+
+This play refers to the tile shown above. An impression may occur before a playback session exists. A play requires a session. Both carry a stable event ID for retries.
+
+```json
+{
+  "events": [
+    {
+      "eventId": "e-81",
+      "profileId": "p-17",
+      "sessionId": "ps-481-tv",
+      "type": "play",
+      "occurredAt": "2030-01-01T10:02:00Z",
+      "titleId": "mov-101",
+      "impressionId": "imp-81"
+    }
+  ]
+}
+```
+
+![C4 Dynamic diagram in collaboration style. Record viewing activity. Numbered steps follow.](assets/netflix/lld-events.svg)
+
+[Full-size SVG](assets/netflix/lld-events.svg) · [PlantUML source](assets/netflix/lld-events.puml)
+
+| Step | Interaction | What happens and why |
+| --- | --- | --- |
+| 1 | TV player → API Gateway | Send events with unique IDs and occurrence times. |
+| 2 | API Gateway → Event Intake | Verify profile ownership, event types, size and any session references. |
+| 3 | Event Intake → Event log | Publish validated records to Kafka and wait for durable acknowledgement. |
+| 4 | Event Intake → TV player | Return HTTP 202. Consumers may still be working. |
+| 5 | Event log → User Service | The User Service deduplicates qualifying plays before writing history. |
+| 6 | Event log → Analytics and Reporting | Analytics aggregates startup and buffering signals. |
+| 7 | Event log → Feature pipeline | A background consumer deduplicates events before computing features. |
+| 8 | Feature pipeline → Online features | Write current values for later recommendations. |
+| 9 | Feature pipeline → Training features | An offline pipeline saves permitted historical features for future training. |
+
+<details>
+<summary>Sequence diagram · Record viewing activity</summary>
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant T as TV
+    participant I as Event Intake
+    participant K as Kafka
+    participant V as Viewing
+    participant A as Analytics
+    participant F as Feature pipeline
+    T->>I: POST /v1/playback-events via gateway
+    I->>I: Validate batch and ownership
+    alt Invalid batch
+        I-->>T: Reject before publishing
+    else Valid
+        I->>K: Append records with event IDs
+        alt Durable acknowledgement
+            K-->>I: Confirm records
+            I-->>T: 202 received
+            par History
+                K-->>V: Deduplicate and record qualifying plays
+            and Reporting
+                K-->>A: Aggregate quality signals
+            and Recommendations
+                K-->>F: Update live and historical features
+            end
+        else Confirmation uncertain
+            I-->>T: 503 retry with same IDs
+        end
+    end
+```
+
+</details>
+
+Separate **durable resume updates** from **telemetry events**. Progress belongs to the User Service’s viewing manager and should survive player reconnects. Impressions, plays, completions, skips, and quality signals can enter a retained event stream and feed independent consumers. Record model and experiment versions on impressions to evaluate what was shown. Deduplicate event effects by event ID and respect event time and retention when building features.
 
 ```mermaid
 flowchart TD
-    P["Player for p-17"] -->|"Update position with session epoch and sequence"| V["Viewing service"]
+    P["Player for p-17"] -->|"Send session ID, sequence and position"| V["User Service / viewing manager"]
     V --> G{"Newer than stored checkpoint?"}
     G -->|"Yes"| D["Commit resume position"]
     G -->|"No"| N["Keep current position"]
@@ -593,23 +1386,46 @@ flowchart TD
     S --> Q["Quality and analytics consumers"]
 ```
 
+Kafka consumers can start once records are available, even before the client receives the acknowledgement. Their relative completion order can vary. A phone reads the committed checkpoint even when Kafka consumers fall behind.
+
+#### Model Training and Deployment
+
+**Offline training** learns from past examples. **Online inference** scores candidates for the current request. Keep the current approved model serving while a candidate is evaluated. A **canary** exposes a candidate to a small share of traffic before a wider rollout. A mature outcome is an observation that has had enough time to arrive, such as whether someone completed a movie after seeing its tile.
+
 ```mermaid
 flowchart TD
-    H["Historical impressions and mature outcomes"] --> F["Build versioned datasets and features"]
-    F --> T["Train retrieval or ranking candidate"]
-    T --> E["Time-based offline evaluation"]
-    E --> G{"Meets quality and safety checks?"}
-    G -->|"No"| T
-    G -->|"Yes"| R["Register candidate and compatible artifacts"]
-    R --> C["Canary and controlled experiment"]
-    C -->|"Guardrails pass"| W["Promote and warm model version"]
-    C -->|"Guardrail fails"| B["Keep or restore approved release"]
-    W --> H
+    H["Historical impressions and mature outcomes"] --> D["Clean records and deduplicate event IDs"]
+    D --> S["Split by time into training, validation and test sets"]
+    S --> F["Build versioned features using only data available at the prediction time"]
+    F --> T["Train a retrieval or ranking candidate"]
+    T --> E["Evaluate on validation data"]
+    E --> G{"Quality and safety checks pass?"}
+    G -->|No| T
+    G -->|Yes| R["Evaluate the selected candidate on held-out test data"]
+    R --> J{"Ready for release?"}
+    J -->|No| B
+    J -->|Yes| Z["Register model and matching feature versions"]
+    Z --> C["Warm a canary and run a controlled experiment"]
+    C --> A{"Guardrails pass?"}
+    A -->|Yes| W["Promote the approved model version"]
+    A -->|No| B["Keep or restore the previous release"]
+    W -->|New impressions and outcomes| H
 ```
 
-Use offline recall and ranking metrics, then evaluate online engagement and quality guardrails such as diversity, latency, and title availability. Control access to viewing data and delete or expire derived records under the same policy as the source. Version features, models, indexes, and caches together. Watch for presentation bias and changing traffic before treating a click or play as evidence of preference. See [AI product recommendations](AI-Systems-Design.md#worked-design-for-product-recommendations) and [ML Systems Design](ML-Systems-Design.md).
+#### Recommendation Scaling and Monitoring
+
+| Question | What to measure or do |
+| --- | --- |
+| Can we serve more viewers? | Balance requests across warm replicas. Precompute candidate lists, read current Feast features from Redis and train from historical features in S3. |
+| Is the homepage slow? | Track p95 and p99 latency, cache-hit ratio, throughput and fallback frequency. Return eligible popular titles when ranking times out. |
+| Are we finding relevant titles? | **Recall@K** measures the share of relevant titles retrieved in the first K results. **NDCG@K** rewards placing more relevant titles nearer the top. |
+| Are suggestions too narrow? | Track diversity within a page and the share of eligible catalog titles shown across viewers. Compare measured outcomes in controlled experiments. |
+
+During an A/B test, check that engagement gains do not come at the expense of title availability or response time. Control access to viewing data and delete or expire derived records under the same policy as the source. Version features, models, indexes, and caches together. Watch for presentation bias and changing traffic before treating a click or play as evidence of preference. See [AI product recommendations](AI-Systems-Design.md#worked-design-for-product-recommendations) and [ML Systems Design](ML-Systems-Design.md).
 
 **Netflix in practice.** Netflix describes a personalization foundation model that supports downstream applications. Its GenRec report describes an LLM-native recommendation approach and an A/B test on batch-computed recommendation surfaces. The study service can begin with conventional retrieval and ranking and evaluate more complex models when the task warrants them. [Netflix personalization foundation model](https://netflixtechblog.com/foundation-model-for-personalized-recommendation-1a0bd8e02d39) · [Netflix GenRec](https://netflixtechblog.com/genrec-towards-llm-native-recommendation-at-netflix-f20be6f643e3) · [Measuring personalized recommendations](https://netflixtechblog.com/measuring-the-impact-of-personalized-recommendations-4c26be3a4d96)
+
+> **Remember** past activity supplies features, the model scores candidates and current access rules determine what can appear.
 
 #### Homepage Personalization and Evaluation
 
