@@ -13,7 +13,9 @@
   - [Start with Requirements](#start-with-requirements)
   - [Data Shapes](#data-shapes)
   - [Decoupling and Durable Intermediate Outputs](#decoupling-and-durable-intermediate-outputs)
+    - [Worked Recovery from an Intermediate Dataset](#worked-recovery-from-an-intermediate-dataset)
   - [FLAIR Study Checklist and FAIR Principles](#flair-study-checklist-and-fair-principles)
+  - [Tool Map by Pipeline Stage](#tool-map-by-pipeline-stage)
 - [Data Ingestion](#data-ingestion)
   - [Ingestion Patterns](#ingestion-patterns)
   - [Snapshots, CDC, and Replay](#snapshots-cdc-and-replay)
@@ -149,10 +151,12 @@ Solid arrows show data movement. The return arrow shows how a published dataset 
 | Question | Why it changes the design |
 | --- | --- |
 | **Which decision or application needs the data?** | Defines useful outputs and success criteria |
-| **Who consumes it, and what do they query?** | Determines granularity, joins, metrics, and access policies |
+| **Who consumes it, and how do they query it?** | Compare frequent joins across order and refund tables, a daily summary from one dataset, and occasional searches over logs or reviews. Each workload needs different storage, interfaces and access rules. |
 | **Where does it originate?** | Determines connectors, ownership, permissions, and extraction load |
-| **How fresh must the answer be?** | Distinguishes a nightly report from a continuously updated operational view |
-| **What are normal and peak arrival rates?** | Determines throughput, buffering, and recovery capacity |
+| **What is the maximum acceptable delay?** | Set a publication deadline for a scheduled report or a freshness limit for a live view. Include collection, queueing, processing and the final refresh. |
+| **What throughput must each stage sustain?** | State normal and peak input rates, burst duration and how quickly a backlog must drain. For example, test 10,000 events/s for five minutes. If the processor sustains 8,000 events/s during that burst, the backlog grows by 600,000 events. |
+| **What shape and size do the reads and writes have?** | Distinguish rows, events and large objects. Record typical and maximum object sizes. Many tiny analytical files add metadata and scheduling work. Large files can increase the amount of data read or retried at once. |
+| **Which ordering matters?** | Preserve per-order change order if status transitions depend on it. When a report groups by event time, decide how to correct a total after a late refund arrives. |
 | **How much history is needed?** | Determines retention, storage growth, and reprocessing requirements |
 | **What correctness and security rules apply?** | Determines validation, reconciliation, isolation, and audit requirements |
 | **What can the team operate and afford?** | Constrains complexity, service choices, and total cost |
@@ -179,19 +183,44 @@ This requires **durable inputs, known progress, reproducible transformations, an
 
 One platform can perform several roles. Use separate tools where their benefits justify integration and operating costs; avoid building a large platform solely to match a reference diagram.
 
+#### Worked Recovery from an Intermediate Dataset
+
+1. **Collect and store.** The shop writes yesterday’s order and refund exports to durable storage.
+2. **Validate and save.** The first job cleans the exports, checks totals and publishes a versioned dataset of paid orders and qualifying refunds. It records the input versions and which business date it covered.
+3. **Aggregate and fail.** A second worker reads that saved dataset to calculate net sales by region. It fails after writing some totals to a staging area.
+4. **Restart and publish.** A replacement worker reads the same validated dataset version and recomputes only the regional aggregation. It replaces the date’s report partition after all checks pass, so partial totals stay hidden and a retry cannot double the sales.
+
+The validated dataset is the restart point even if the second worker is lost. Keep the previous report visible with its publication time until the replacement passes validation. The source exports, intermediate dataset and report can live in different stores as long as their versions, retention and access rules let the job recover. See [Recovery, Backfills, and Exactly-Once Claims](#recovery-backfills-and-exactly-once-claims).
+
 ### FLAIR Study Checklist and FAIR Principles
 
 Use **FLAIR** here as a study mnemonic:
 
 | Concern | Practical question |
 | --- | --- |
-| **Findability** | Can a consumer discover the dataset, its owner, and its meaning? |
-| **Lineage** | Can we trace the source versions and transformations behind an output? |
-| **Accessibility** | Can authorized consumers obtain it through documented interfaces? |
+| **Findability** | Can a consumer find the dataset in a catalog and see its owner, classification, description and update schedule? |
+| **Lineage** | Can a consumer trace the published sales total back to its source versions and transformations? |
+| **Accessibility** | Can an authorized analyst request a role or credential, reach the endpoint over the approved network path and read it through a documented interface? |
 | **Interoperability** | Can systems interpret its formats, identifiers, units, and conventions? |
-| **Reusability** | Are quality, provenance, permitted uses, and compatibility documented? |
+| **Reusability** | Does the dataset have a documented schema, source attribution, quality checks and permitted uses? Where several systems describe the same product, do they agree on which ID and reference record to use? |
+
+**Master data management (MDM)** is how teams agree on and maintain trusted reference records for core entities such as products, customers and locations. For example, the shop maps supplier SKU `SUP-542` and marketplace SKU `MKT-17` to the same internal product ID. It records who owns that mapping and how changes are approved. Order and refund reports can then join on a consistent product identifier. [IBM overview of master data management](https://www.ibm.com/think/topics/master-data-management)
 
 The established **FAIR** principles are **Findable, Accessible, Interoperable, and Reusable**. FLAIR adds an explicit lineage reminder; it is not a replacement standard. Accessible does not mean publicly available: authentication and authorization can be required. See the [GO FAIR Foundation's principles](https://www.gofair.foundation/fair-principles).
+
+### Tool Map by Pipeline Stage
+
+The four columns show where to look for a tool. Start with the access patterns and deadlines above, then choose the components that handle those jobs. A warehouse can both store datasets and run SQL over them.
+
+![Four stages of tool selection. Collect using imports, log collectors or message brokers. Store using an operational database, object storage, a warehouse or a search index. Process using SQL, batch or stream processors and ML workflows. Visualize using BI dashboards, application reports or log exploration.](assets/big-data-pipeline-tool-map.svg)
+
+[Open full-size tool map](assets/big-data-pipeline-tool-map.svg)
+
+For the 08:00 sales report, collect order and refund exports, retain the inputs in object storage, use scheduled SQL to produce regional totals and publish those totals to a BI dashboard. A checkout operations dashboard with a seconds-level deadline could collect app events through a broker, aggregate them continuously and publish recent results for the dashboard to query.
+
+IoT devices and app servers are **sources**. Near-real-time updates and high throughput are **requirements**. Neither tells you which store to buy until you know the read and write patterns. Embedded dashboards and reports in a Java application are **ways to consume results**. Ad hoc analysis is an exploratory query workload with its own latency and concurrency needs.
+
+See [Ingestion Tools](#ingestion-tools-and-their-roles), [Storage and Serving Choices](#storage-and-serving-choices) and [Processing and Consumption Tools](#processing-and-consumption-tools) for the trade-offs behind each column.
 
 ## Data Ingestion
 
