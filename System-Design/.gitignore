@@ -64,6 +64,7 @@
 !assets/netflix/*.svg
 !assets/sad/*.svg
 !assets/cdn-regional-delivery.svg
+!assets/big-data-pipeline.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa

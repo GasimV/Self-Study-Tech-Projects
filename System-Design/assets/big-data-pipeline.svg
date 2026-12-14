@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="530" viewBox="0 0 1000 530" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif" text-anchor="middle" fill="#172f49">
+  <title id="title">Big data architecture · From source data to decisions</title>
+  <desc id="desc">Volume, velocity and variety influence pipeline design. Ingestion saves raw data. Processing reads inputs and writes reusable results. Dashboards and models use the results to inform decisions. Measure end-to-end latency and total cost.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto-start-reverse">
+      <path d="M0 0L7 3.5L0 7Z" fill="#304f75"/>
+    </marker>
+    <path id="step" d="M0 0H163L190 44L163 88H0L20 44Z" fill="white" stroke="#789ac3" stroke-width="2"/>
+  </defs>
+  <rect x="1" y="1" width="998" height="528" rx="18" fill="#f8fafc" stroke="#d1dfec"/>
+  <text x="500" y="43" font-size="26" font-weight="700">From source data to decisions</text>
+  <g font-size="19">
+    <rect x="32" y="68" width="298" height="75" rx="12" fill="#e3edff"/>
+    <rect x="351" y="68" width="298" height="75" rx="12" fill="#eee8fc"/>
+    <rect x="670" y="68" width="298" height="75" rx="12" fill="#dcf4ec"/>
+    <g font-size="21" font-weight="700">
+      <text x="181" y="98" fill="#1e5193">Volume</text>
+      <text x="500" y="98" fill="#594197">Velocity</text>
+      <text x="819" y="98" fill="#126553">Variety</text>
+    </g>
+    <text x="181" y="125">Years of order history</text>
+    <text x="500" y="125">Clicks per second</text>
+    <text x="819" y="125">Tables, logs and reviews</text>
+    <path d="M79 192V180H921V192" stroke="#527399" stroke-width="2" fill="none"/>
+    <rect x="277" y="161" width="446" height="34" fill="#f8fafc"/>
+    <text x="500" y="186" font-weight="700">Latency · Time from event to usable result</text>
+    <rect x="143" y="210" width="714" height="237" rx="32" fill="#dfedff" stroke="#89abd2"/>
+    <ellipse cx="69" cy="283" rx="56" ry="64" fill="#e3edff" stroke="#89abd2"/>
+    <text x="69" y="279" font-weight="700">Source</text>
+    <text x="69" y="303">data</text>
+    <use href="#step" x="160" y="239"/>
+    <use href="#step" x="405" y="239"/>
+    <use href="#step" x="650" y="239"/>
+    <text x="254" y="275" font-weight="700">Collect</text>
+    <text x="254" y="302" font-size="17">Ingest events</text>
+    <text x="499" y="275" font-weight="700">Analyze</text>
+    <text x="499" y="302" font-size="17">Link and count</text>
+    <text x="746" y="267" font-weight="700">Use results</text>
+    <text x="746" y="290" font-size="17">BI dashboards</text>
+    <text x="746" y="311" font-size="17">ML predictions</text>
+    <ellipse cx="931" cy="283" rx="58" ry="64" fill="#dcf4ec" stroke="#75b7a5"/>
+    <text x="931" y="273" font-weight="700" fill="#126553">Decide</text>
+    <text x="931" y="296" font-size="16">What needs</text>
+    <text x="931" y="315" font-size="16">to change?</text>
+    <rect x="168" y="378" width="664" height="51" rx="10" fill="#ffefce" stroke="#d7a957"/>
+    <text x="500" y="410" font-weight="700" fill="#764417">Persistent storage · Source records and reusable results</text>
+    <g fill="none" stroke="#304f75" stroke-width="2.5" marker-end="url(#arrow)">
+      <path d="M125 283H175"/>
+      <path d="M350 283H420"/>
+      <path d="M595 283H665"/>
+      <path d="M840 283H870"/>
+      <path d="M254 327V375"/>
+      <path d="M456 378V330"/>
+      <path d="M534 327V375"/>
+      <path d="M744 378V330"/>
+    </g>
+    <g font-size="16" fill="#304f75">
+      <text x="288" y="359">Save</text>
+      <text x="425" y="359">Read</text>
+      <text x="568" y="359">Write</text>
+      <text x="776" y="359">Read</text>
+    </g>
+    <text x="500" y="491" font-weight="700">Cost · Compare storage, processing, transfer and operating effort</text>
+  </g>
+</svg>

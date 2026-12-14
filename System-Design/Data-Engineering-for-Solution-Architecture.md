@@ -3,6 +3,11 @@
 ## Table of Contents
 
 - [Overview and Core Mental Model](#overview-and-core-mental-model)
+  - [What Is Big Data Architecture?](#what-is-big-data-architecture)
+    - [The Three Vs of Big Data](#the-three-vs-of-big-data)
+    - [Sources of Big Data](#sources-of-big-data)
+    - [Why Organizations Need Big Data Architecture](#why-organizations-need-big-data-architecture)
+    - [Time to Insight](#time-to-insight)
   - [From Data to Useful Outputs](#from-data-to-useful-outputs)
 - [Designing a Data Pipeline](#designing-a-data-pipeline)
   - [Start with Requirements](#start-with-requirements)
@@ -59,7 +64,57 @@
 
 These responsibilities overlap. A pipeline can supply a dashboard, a fraud-review application, an ML training dataset, or a search index. Visualization is one possible destination.
 
-**Big data is a workload challenge, not a mandatory architecture.** Volume, arrival rate, variety, or computational demands may justify distributed processing. A daily export, a SQL transformation, and a small report can also constitute a useful data pipeline. Start with the simplest design that meets the requirements.
+### What Is Big Data Architecture?
+
+> **Big data architecture** describes how an organization collects, stores, processes and analyzes large, fast-moving or diverse datasets so people and applications can make decisions in time and within budget.
+
+An online shop knows how many orders it received yesterday. To find out **why shoppers abandoned checkout**, it also needs page visits, checkout errors and payment outcomes. The design has to connect those records, handle traffic spikes and make the answer available while the team can still act.
+
+![Volume, velocity and variety shape the pipeline. Collection writes source records to storage. Processing reads and writes datasets that feed BI reports and ML predictions. The decision deadline and operating cost guide the design.](assets/big-data-pipeline.svg)
+
+[Open full-size diagram](assets/big-data-pipeline.svg)
+
+Read the diagram from left to right. The storage layer underneath lets several steps reuse the same data. For example, a job can save checkout attempts by session. A second job can use those results to compare abandonment rates by device. A dashboard shows where customers leave, and a machine learning model can predict which sessions are likely to end without an order.
+
+#### The Three Vs of Big Data
+
+| Dimension | Question | What changes in the shop’s design? |
+| --- | --- | --- |
+| **Volume** | How much data must we keep and read? | Years of click history make full scans expensive. Partition by date and keep older data in a cheaper storage tier. |
+| **Velocity** | How quickly does data arrive, especially at peak times? | A flash sale can produce clicks faster than workers process them. Buffer bursts and measure how quickly workers catch up. |
+| **Variety** | Which formats and meanings must we combine? | Match order rows, JSON events and free-text reviews using agreed identifiers, timestamps and definitions. |
+
+Any of these pressures, or the computation itself, may justify distributed processing. Start with the simplest design that meets the requirements. A daily export, a SQL transformation and a small report may be enough.
+
+#### Sources of Big Data
+
+| Source | Examples | What can we learn? |
+| --- | --- | --- |
+| **Machine-generated data** | Application and game server logs, weather and water sensors, wind turbines, smart meters, traffic camera video | Detect a failing service, forecast energy demand or measure traffic flow. |
+| **Human-generated content** | Emails, natural-language queries, blogs, product reviews and uploaded photos | Identify recurring support questions or analyze sentiment about a product. |
+| **Interaction data** | Website clickstreams, searches, purchases, game activity and connections between people | Trace checkout steps, recommend products or suggest jobs based on professional connections. |
+
+The categories can overlap. A shopper writes a search query, and the server records when they submitted it and which result they clicked. The query is human-authored content, while the click record describes an interaction. See [Data Shapes](#data-shapes) for how to represent these inputs.
+
+#### Why Organizations Need Big Data Architecture
+
+| Business challenge | Architectural response | How to check whether it helped |
+| --- | --- | --- |
+| Teams see completed sales but cannot explain lost orders. | Connect permitted click, error and order data with a shared session identifier. | Measure how many checkout attempts can be linked to a known outcome. |
+| Existing jobs fall behind, or a decision now needs an answer in seconds. | Measure where the delay occurs. Process only changed records or stream time-sensitive events when a scheduled job misses the deadline. | Track the delay from the original event to the visible result during peak traffic. |
+| Data scientists spend weeks requesting and preparing the same data. | Publish documented, versioned datasets with self-service access for authorized users and compatible analysis tools. | Track time to the first reproducible training run and check that access policies hold. |
+| Scaling and maintaining infrastructure consumes staff time and budget. | Compare self-managed and managed storage and processing, including failover, monitoring and recovery work. | Compare total cost per workload, operator hours and recovery test results. |
+
+#### Time to Insight
+
+**Time to insight**, also called **time to answer** here, is the elapsed time from a source event to a usable result. If a checkout fails at 10:00, processing finishes at 10:01 and the dashboard refreshes at 10:15, the delay is **15 minutes**. Speeding up the one-minute job alone may leave the dashboard delay unchanged.
+
+| Decision | When is the answer needed? | Pipeline and cost trade-off |
+| --- | --- | --- |
+| Review yesterday’s paid sales and refunds by region | By 08:00 each morning | A scheduled SQL job can process many records together and release compute capacity afterward. Changes during the day wait for the next run. |
+| Update a financial market dashboard as prices change | Within seconds of a market update, as an illustrative target | Continuous ingestion, stream processing and in-memory state can shorten the delay. Budget for peak traffic and continuously available capacity. |
+
+**Throughput** measures how many records the pipeline processes per second. **Latency** measures how long an individual result takes. Larger batches can improve throughput while making the first record wait longer. Choose the deadline first, then compare the [processing modes](#batch-streaming-and-interactive-queries) and [operating costs](#operational-measures-and-cost) of designs that can meet it.
 
 ### From Data to Useful Outputs
 
@@ -69,6 +124,7 @@ flowchart TB
     ING --> STORE["Durable input data"]
     STORE --> PROC["Validate and transform"]
     PROC --> OUT["Published datasets"]
+    OUT -->|"Reuse saved results for further analysis"| PROC
     OUT --> BI["Dashboards"]
     OUT --> APP["Applications / ML"]
     GOV["Governance and operations"] -.-> ING
@@ -82,7 +138,7 @@ flowchart TB
     class BI,APP output
 ```
 
-The solid arrows represent data moving through a simplified lifecycle. The dotted links indicate responsibilities that apply across the pipeline, including intermediate stages. Processing can produce further durable datasets and repeat; streaming systems can process records continuously rather than waiting for a complete collection.
+Solid arrows show data movement. The return arrow shows how a published dataset can become input to another analysis. For example, the shop can combine yesterday’s regional sales with previous daily totals to calculate a monthly trend. Streaming systems can also process records as they arrive. The dotted links show governance and operations responsibilities that apply across the pipeline.
 
 > **Mental model:** Operational systems record what happens. Data pipelines prepare information for particular consumers. Governance defines who owns it, what it means, and how it may be used.
 
