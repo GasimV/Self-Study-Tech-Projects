@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam defaultFontSize 16
+title Order processing | From receipt to notification
+skinparam activityBackgroundColor #E1EEFF
+skinparam activityBorderColor #527CAC
+skinparam activityDiamondBackgroundColor #FFF1D4
+skinparam ArrowColor #42546A
+start
+:Receive order;
+:Check inventory;
+if (Stock available?) then (yes)
+  :Process order and calculate total;
+  if (Reserve inventory atomically?) then (yes)
+    :Charge customer with payment reference;
+    if (Payment confirmed?) then (yes)
+      :Pick, pack and ship order; <<#D5F5E8>>
+    else (no)
+      if (Definitive decline?) then (yes)
+        :Release stock and decline order; <<#FFE5DF>>
+      else (unknown)
+        :Hold order for payment reconciliation; <<#FFF1D4>>
+      endif
+    endif
+  else (stock taken)
+    :Decline order and notify procurement; <<#FFE5DF>>
+  endif
+else (no)
+  fork
+    :Decline order; <<#FFE5DF>>
+  fork again
+    :Notify procurement;
+  end fork
+endif
+:Save order status and queue notification;
+:Send customer notification;
+:Update notification status;
+stop
+@enduml

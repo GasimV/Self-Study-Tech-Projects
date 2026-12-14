@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="764" viewBox="0 0 960 764" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+<title id="title">The life cycle of a solution architecture document</title><desc id="desc">Maintenance can trigger another cycle when requirements change.</desc>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#456076"/></marker></defs>
+<rect x="1" y="1" width="958" height="762" rx="18" fill="#f7fafd" stroke="#d6e2ec"/>
+<text x="32" y="45" font-size="27" fill="#142d45" font-weight="700" text-anchor="start">The life cycle of a solution architecture document</text>
+<rect x="110" y="80" width="556" height="72" rx="12" fill="#fff0d6" stroke="none"/>
+<text x="388" y="111" font-size="19" fill="#91491e" font-weight="700" text-anchor="middle">1. Initiation</text>
+<text x="388" y="136" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Agree on the need and name an owner</text>
+<path d="M388 152v23" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="110" y="177" width="556" height="72" rx="12" fill="#dfedff" stroke="none"/>
+<text x="388" y="208" font-size="19" fill="#1e5390" font-weight="700" text-anchor="middle">2. Gathering requirements</text>
+<text x="388" y="233" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Collect scenarios and quality targets</text>
+<path d="M388 249v23" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="110" y="274" width="556" height="72" rx="12" fill="#dfedff" stroke="none"/>
+<text x="388" y="305" font-size="19" fill="#1e5390" font-weight="700" text-anchor="middle">3. Drafting</text>
+<text x="388" y="330" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Model the solution and record alternatives</text>
+<path d="M388 346v23" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="110" y="371" width="556" height="72" rx="12" fill="#ece7ff" stroke="none"/>
+<text x="388" y="402" font-size="19" fill="#59449a" font-weight="700" text-anchor="middle">4. Review and feedback</text>
+<text x="388" y="427" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Walk through the design with stakeholders</text>
+<path d="M388 443v23" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="110" y="468" width="556" height="72" rx="12" fill="#ece7ff" stroke="none"/>
+<text x="388" y="499" font-size="19" fill="#59449a" font-weight="700" text-anchor="middle">5. Finalization</text>
+<text x="388" y="524" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Agree on a baseline and record approvals</text>
+<path d="M388 540v23" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="110" y="565" width="556" height="72" rx="12" fill="#d9f5eb" stroke="none"/>
+<text x="388" y="596" font-size="19" fill="#106959" font-weight="700" text-anchor="middle">6. Implementation</text>
+<text x="388" y="621" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Compare the running solution with the design</text>
+<path d="M388 637v23" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="110" y="662" width="556" height="72" rx="12" fill="#d9f5eb" stroke="none"/>
+<text x="388" y="693" font-size="19" fill="#106959" font-weight="700" text-anchor="middle">7. Maintenance</text>
+<text x="388" y="718" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Update evidence and revise decisions</text>
+<path d="M666 698H814V116H668" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="700" y="364" width="227" height="76" rx="12" fill="#f7fafd" stroke="none"/>
+<text x="814" y="388" font-size="18" fill="#456076" font-weight="700" text-anchor="middle">New requirements,</text>
+<text x="814" y="413" font-size="18" fill="#456076" font-weight="700" text-anchor="middle">risks or evidence</text>
+</svg>

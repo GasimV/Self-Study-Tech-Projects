@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="686" viewBox="0 0 960 686" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+<title id="title">Integration architecture   /   Order 481</title><desc id="desc">Arrows show selected data transfers. Labels identify what crosses a system boundary.</desc>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#456076"/></marker></defs>
+<rect x="1" y="1" width="958" height="684" rx="18" fill="#f7fafd" stroke="#d6e2ec"/>
+<text x="32" y="45" font-size="27" fill="#142d45" font-weight="700" text-anchor="start">Integration architecture   /   Order 481</text>
+<rect x="34" y="95" width="225" height="66" rx="12" fill="#dfedff" stroke="none"/>
+<text x="146.5" y="123" font-size="19" fill="#1e5390" font-weight="700" text-anchor="middle">Customer</text>
+<text x="146.5" y="148" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Order request</text>
+<rect x="367" y="95" width="226" height="66" rx="12" fill="#ece7ff" stroke="none"/>
+<text x="480" y="123" font-size="19" fill="#59449a" font-weight="700" text-anchor="middle">Store locator</text>
+<text x="480" y="148" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Pickup locations</text>
+<rect x="700" y="95" width="225" height="66" rx="12" fill="#fff0d6" stroke="none"/>
+<text x="812.5" y="123" font-size="19" fill="#91491e" font-weight="700" text-anchor="middle">Payment provider</text>
+<text x="812.5" y="148" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Charge outcome</text>
+<rect x="315" y="230" width="330" height="76" rx="12" fill="#142d45" stroke="none"/>
+<text x="480" y="263" font-size="19" fill="white" font-weight="700" text-anchor="middle">E-commerce website</text>
+<text x="480" y="288" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Customer and support views</text>
+<path d="M147 161V268H313" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M480 161V228" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M812 161V268H647" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="37" y="393" width="229" height="70" rx="12" fill="#ece7ff" stroke="none"/>
+<text x="151.5" y="423" font-size="19" fill="#59449a" font-weight="700" text-anchor="middle">Vendor platform</text>
+<text x="151.5" y="448" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Product catalog updates</text>
+<rect x="351" y="393" width="259" height="70" rx="12" fill="#dfedff" stroke="none"/>
+<text x="480.5" y="423" font-size="19" fill="#1e5390" font-weight="700" text-anchor="middle">Application server</text>
+<text x="480.5" y="448" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Order coordination</text>
+<rect x="698" y="393" width="229" height="70" rx="12" fill="#d9f5eb" stroke="none"/>
+<text x="812.5" y="423" font-size="19" fill="#106959" font-weight="700" text-anchor="middle">Analytics service</text>
+<text x="812.5" y="448" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Aggregates sales</text>
+<path d="M480 306V391" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M266 428H349" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M813 393V344H610V308" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<text x="727" y="334" font-size="16" fill="#456076" font-weight="400" text-anchor="middle">Sales insights</text>
+<rect x="37" y="571" width="229" height="67" rx="12" fill="#ece7ff" stroke="none"/>
+<text x="151.5" y="599.5" font-size="19" fill="#59449a" font-weight="700" text-anchor="middle">Product catalog</text>
+<text x="151.5" y="624.5" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Supplier records</text>
+<rect x="351" y="571" width="259" height="67" rx="12" fill="#fff0d6" stroke="none"/>
+<text x="480.5" y="599.5" font-size="19" fill="#91491e" font-weight="700" text-anchor="middle">ERP system</text>
+<text x="480.5" y="624.5" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Order and finance records</text>
+<rect x="698" y="571" width="229" height="67" rx="12" fill="#d9f5eb" stroke="none"/>
+<text x="812.5" y="599.5" font-size="19" fill="#106959" font-weight="700" text-anchor="middle">Sales data</text>
+<text x="812.5" y="624.5" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Confirmed orders</text>
+<path d="M151 571V465" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M480 463V569" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M610 604H696" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M813 571V465" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="290" y="491" width="148" height="48" rx="12" fill="#dfedff" stroke="none"/>
+<text x="364" y="521" font-size="17" fill="#1e5390" font-weight="700" text-anchor="middle">Sales rep</text>
+<path d="M364 539V569" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="26" y="302" width="206" height="52" rx="12" fill="#d9f5eb" stroke="none"/>
+<text x="129" y="334" font-size="19" fill="#106959" font-weight="700" text-anchor="middle">Report</text>
+<path d="M315 290H283V328H234" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+</svg>

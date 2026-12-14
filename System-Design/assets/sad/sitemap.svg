@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="499" viewBox="0 0 960 499" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+<title id="title">Store navigation   /   Finding a phone</title><desc id="desc">Products leads to Electronics and Phones. My Account leads to Profile, Orders and Payments.</desc>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#456076"/></marker></defs>
+<rect x="1" y="1" width="958" height="497" rx="18" fill="#f7fafd" stroke="#d6e2ec"/>
+<text x="32" y="45" font-size="27" fill="#142d45" font-weight="700" text-anchor="start">Store navigation   /   Finding a phone</text>
+<rect x="390" y="72" width="180" height="48" rx="12" fill="#142d45" stroke="none"/>
+<text x="480" y="102" font-size="19" fill="white" font-weight="700" text-anchor="middle">Root</text>
+<path d="M480 120V144M86 144H810" fill="none" stroke="#456076" stroke-width="2"/>
+<path d="M86 144V174" fill="none" stroke="#456076" stroke-width="2"/>
+<rect x="26" y="174" width="120" height="54" rx="12" fill="#dfedff" stroke="none"/>
+<text x="86" y="207" font-size="19" fill="#1e5390" font-weight="700" text-anchor="middle">Home</text>
+<path d="M310 144V174" fill="none" stroke="#456076" stroke-width="2"/>
+<rect x="232.5" y="174" width="155" height="54" rx="12" fill="#d9f5eb" stroke="none"/>
+<text x="310" y="207" font-size="19" fill="#106959" font-weight="700" text-anchor="middle">Products</text>
+<path d="M476 144V174" fill="none" stroke="#456076" stroke-width="2"/>
+<rect x="411" y="174" width="130" height="54" rx="12" fill="#dfedff" stroke="none"/>
+<text x="476" y="207" font-size="19" fill="#1e5390" font-weight="700" text-anchor="middle">About Us</text>
+<path d="M633 144V174" fill="none" stroke="#456076" stroke-width="2"/>
+<rect x="562" y="174" width="142" height="54" rx="12" fill="#dfedff" stroke="none"/>
+<text x="633" y="207" font-size="19" fill="#1e5390" font-weight="700" text-anchor="middle">Contact Us</text>
+<path d="M810 144V174" fill="none" stroke="#456076" stroke-width="2"/>
+<rect x="717" y="174" width="186" height="54" rx="12" fill="#dfedff" stroke="none"/>
+<text x="810" y="207" font-size="19" fill="#1e5390" font-weight="700" text-anchor="middle">My Account</text>
+<path d="M310 228V263M78 263H471M810 228V263M625 263H879" fill="none" stroke="#456076" stroke-width="2"/>
+<path d="M78 263V298" fill="none" stroke="#456076" stroke-width="2"/>
+<rect x="17" y="298" width="122" height="52" rx="12" fill="#dfedff" stroke="none"/>
+<text x="78" y="330" font-size="17" fill="#1e5390" font-weight="700" text-anchor="middle">Grocery</text>
+<path d="M209 263V298" fill="none" stroke="#456076" stroke-width="2"/>
+<rect x="148" y="298" width="122" height="52" rx="12" fill="#dfedff" stroke="none"/>
+<text x="209" y="330" font-size="17" fill="#1e5390" font-weight="700" text-anchor="middle">Toys</text>
+<path d="M340 263V298" fill="none" stroke="#456076" stroke-width="2"/>
+<rect x="279" y="298" width="122" height="52" rx="12" fill="#dfedff" stroke="none"/>
+<text x="340" y="330" font-size="17" fill="#1e5390" font-weight="700" text-anchor="middle">Clothing</text>
+<path d="M471 263V298" fill="none" stroke="#456076" stroke-width="2"/>
+<rect x="410" y="298" width="122" height="52" rx="12" fill="#d9f5eb" stroke="none"/>
+<text x="471" y="330" font-size="17" fill="#106959" font-weight="700" text-anchor="middle">Electronics</text>
+<path d="M625 263V298" fill="none" stroke="#456076" stroke-width="2"/>
+<rect x="564" y="298" width="122" height="52" rx="12" fill="#dfedff" stroke="none"/>
+<text x="625" y="330" font-size="17" fill="#1e5390" font-weight="700" text-anchor="middle">Profile</text>
+<path d="M752 263V298" fill="none" stroke="#456076" stroke-width="2"/>
+<rect x="691" y="298" width="122" height="52" rx="12" fill="#dfedff" stroke="none"/>
+<text x="752" y="330" font-size="17" fill="#1e5390" font-weight="700" text-anchor="middle">Orders</text>
+<path d="M879 263V298" fill="none" stroke="#456076" stroke-width="2"/>
+<rect x="818" y="298" width="122" height="52" rx="12" fill="#dfedff" stroke="none"/>
+<text x="879" y="330" font-size="17" fill="#1e5390" font-weight="700" text-anchor="middle">Payments</text>
+<path d="M471 350V379M394 379H548M394 379V408M548 379V408" fill="none" stroke="#456076" stroke-width="2"/>
+<rect x="330" y="408" width="128" height="55" rx="12" fill="#106959" stroke="none"/>
+<text x="394" y="441.5" font-size="19" fill="white" font-weight="700" text-anchor="middle">Phones</text>
+<rect x="484" y="408" width="128" height="55" rx="12" fill="#dfedff" stroke="none"/>
+<text x="548" y="441.5" font-size="19" fill="#1e5390" font-weight="700" text-anchor="middle">TVs</text>
+</svg>

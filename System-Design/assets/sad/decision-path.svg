@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="418" viewBox="0 0 960 418" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+<title id="title">From a business need to a working solution</title><desc id="desc">The order rule leads to a shared inventory owner, a documented decision and a test. Evidence informs further decisions.</desc>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#456076"/></marker></defs>
+<rect x="1" y="1" width="958" height="416" rx="18" fill="#f7fafd" stroke="#d6e2ec"/>
+<text x="32" y="45" font-size="27" fill="#142d45" font-weight="700" text-anchor="start">From a business need to a working solution</text>
+<rect x="28" y="90" width="284" height="95" rx="12" fill="#fff0d6" stroke="none"/>
+<text x="170" y="132.5" font-size="19" fill="#91491e" font-weight="700" text-anchor="middle">Business need</text>
+<text x="170" y="157.5" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Sell the last phone once</text>
+<rect x="338" y="90" width="284" height="95" rx="12" fill="#dfedff" stroke="none"/>
+<text x="480" y="132.5" font-size="19" fill="#1e5390" font-weight="700" text-anchor="middle">Solution architecture</text>
+<text x="480" y="157.5" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Connect all sales channels</text>
+<rect x="648" y="90" width="284" height="95" rx="12" fill="#dfedff" stroke="none"/>
+<text x="790" y="132.5" font-size="19" fill="#1e5390" font-weight="700" text-anchor="middle">System design</text>
+<text x="790" y="157.5" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Reserve stock atomically</text>
+<rect x="28" y="266" width="284" height="95" rx="12" fill="#d9f5eb" stroke="none"/>
+<text x="170" y="308.5" font-size="19" fill="#106959" font-weight="700" text-anchor="middle">Review evidence</text>
+<text x="170" y="333.5" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Refine the rule or design</text>
+<rect x="338" y="266" width="284" height="95" rx="12" fill="#d9f5eb" stroke="none"/>
+<text x="480" y="308.5" font-size="19" fill="#106959" font-weight="700" text-anchor="middle">Engineering</text>
+<text x="480" y="333.5" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Run two competing orders</text>
+<rect x="648" y="266" width="284" height="95" rx="12" fill="#ece7ff" stroke="none"/>
+<text x="790" y="308.5" font-size="19" fill="#59449a" font-weight="700" text-anchor="middle">SAD and decision record</text>
+<text x="790" y="333.5" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Record the rule and test</text>
+<path d="M312 138H336" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M622 138H646" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M790 185V264" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M648 314H624" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M338 314H314" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<path d="M170 266V187" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<text x="480" y="232" font-size="18" fill="#456076" font-weight="700" text-anchor="middle">Review with stakeholders</text>
+</svg>

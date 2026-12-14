@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="586" viewBox="0 0 960 586" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+<title id="title">E-commerce   /   From purchase to shipment</title><desc id="desc">Customer channels feed supply chain operations. Returns are handled separately after delivery.</desc>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#456076"/></marker></defs>
+<rect x="1" y="1" width="958" height="584" rx="18" fill="#f7fafd" stroke="#d6e2ec"/>
+<text x="32" y="45" font-size="27" fill="#142d45" font-weight="700" text-anchor="start">E-commerce   /   From purchase to shipment</text>
+<text x="35" y="98" font-size="19" fill="#456076" font-weight="700" text-anchor="start">Customer order</text>
+<rect x="35" y="117" width="430" height="65" rx="12" fill="#dfedff" stroke="none"/>
+<text x="250" y="155.5" font-size="19" fill="#1e5390" font-weight="700" text-anchor="middle">Website and marketplace</text>
+<rect x="495" y="117" width="430" height="65" rx="12" fill="#dfedff" stroke="none"/>
+<text x="710" y="155.5" font-size="19" fill="#1e5390" font-weight="700" text-anchor="middle">Customer service</text>
+<path d="M250 182V208H710V182" fill="none" stroke="#456076" stroke-width="2"/>
+<path d="M480 208V232" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="35" y="235" width="890" height="121" rx="12" fill="#d9f5eb" stroke="none"/>
+<text x="480" y="267" font-size="21" fill="#106959" font-weight="700" text-anchor="middle">Supply chain and order management</text>
+<rect x="52" y="284" width="268" height="52" rx="12" fill="white" stroke="none"/>
+<text x="186" y="316" font-size="19" fill="#106959" font-weight="700" text-anchor="middle">Sales order</text>
+<rect x="346" y="284" width="268" height="52" rx="12" fill="white" stroke="none"/>
+<text x="480" y="316" font-size="19" fill="#106959" font-weight="700" text-anchor="middle">Inventory data</text>
+<rect x="640" y="284" width="268" height="52" rx="12" fill="white" stroke="none"/>
+<text x="774" y="316" font-size="19" fill="#106959" font-weight="700" text-anchor="middle">Ship notification</text>
+<path d="M480 356V382" fill="none" stroke="#456076" stroke-width="2" marker-end="url(#arr)"/>
+<rect x="35" y="387" width="289" height="49" rx="12" fill="#ece7ff" stroke="none"/>
+<text x="179.5" y="417.5" font-size="18" fill="#59449a" font-weight="700" text-anchor="middle">Payment</text>
+<rect x="335" y="387" width="289" height="49" rx="12" fill="#ece7ff" stroke="none"/>
+<text x="479.5" y="417.5" font-size="18" fill="#59449a" font-weight="700" text-anchor="middle">Order fulfillment</text>
+<rect x="635" y="387" width="289" height="49" rx="12" fill="#ece7ff" stroke="none"/>
+<text x="779.5" y="417.5" font-size="18" fill="#59449a" font-weight="700" text-anchor="middle">Shipment</text>
+<rect x="35" y="446" width="289" height="49" rx="12" fill="#ece7ff" stroke="none"/>
+<text x="179.5" y="476.5" font-size="18" fill="#59449a" font-weight="700" text-anchor="middle">Tax</text>
+<rect x="335" y="446" width="289" height="49" rx="12" fill="#ece7ff" stroke="none"/>
+<text x="479.5" y="476.5" font-size="18" fill="#59449a" font-weight="700" text-anchor="middle">Promotion</text>
+<rect x="635" y="446" width="289" height="49" rx="12" fill="#ece7ff" stroke="none"/>
+<text x="779.5" y="476.5" font-size="18" fill="#59449a" font-weight="700" text-anchor="middle">Transport</text>
+<rect x="35" y="505" width="289" height="49" rx="12" fill="#ece7ff" stroke="none"/>
+<text x="179.5" y="535.5" font-size="18" fill="#59449a" font-weight="700" text-anchor="middle">Notification</text>
+<rect x="335" y="505" width="289" height="49" rx="12" fill="#ece7ff" stroke="none"/>
+<text x="479.5" y="535.5" font-size="18" fill="#59449a" font-weight="700" text-anchor="middle">Cancellation</text>
+<rect x="635" y="505" width="289" height="49" rx="12" fill="#fff0d6" stroke="none"/>
+<text x="779.5" y="535.5" font-size="18" fill="#91491e" font-weight="700" text-anchor="middle">Returns · outside release</text>
+</svg>

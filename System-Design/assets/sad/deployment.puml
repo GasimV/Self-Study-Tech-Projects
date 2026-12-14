@@ -1,0 +1,33 @@
+@startuml
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam defaultFontSize 16
+title E-commerce platform | Relational deployment
+skinparam ranksep 34
+node "Desktop device" #E5EEFF {
+  component "Web browser" as browser
+}
+node "Mobile device" #E5EEFF {
+  component "Mobile app" as app
+}
+frame "Production network" {
+  node "Public entry tier" as entry #FFF0DA {
+    component "Load balancer" as lb
+  }
+  node "Web tier" as webnode #DFF5EC {
+    component "Web server" as web
+  }
+  node "Private application tier" as appnode #E5EEFF {
+    component "Application server" as server
+  }
+  node "Restricted data tier" as datanode #F1E7FB {
+    database "Relational database" as db
+  }
+}
+browser --> entry : HTTPS
+app --> entry : HTTPS
+entry --> webnode : HTTPS
+webnode --> appnode : HTTPS
+appnode --> datanode : JDBC driver over TLS
+@enduml

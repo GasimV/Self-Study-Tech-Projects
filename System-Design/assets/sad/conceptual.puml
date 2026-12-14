@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam defaultFontSize 16
+!include <C4/C4_Container>
+LAYOUT_LEFT_RIGHT()
+skinparam wrapWidth 150
+skinparam ranksep 38
+skinparam nodesep 26
+title Online and in-store orders | Selected containers
+AddElementTag("channel", $bgColor="#14756F")
+AddElementTag("store", $bgColor="#555489")
+Person_Ext(shop, "Storefront staff")
+System_Boundary(retail, "E-commerce platform") {
+  Container(app, "Mobile app", "Mobile client", $tags="channel")
+  Container(web, "Customer website", "Web client", $tags="channel")
+  Container(pos, "Point-of-sale app", "Store client", $tags="channel")
+  Container(gw, "API gateway", "HTTPS")
+  Container(Account, "Account Service", "Application")
+  ContainerDb(AccountDb, "Account database", "Logical store", $tags="store")
+  Container(Shipping, "Shipping Service", "Application")
+  ContainerDb(ShippingDb, "Shipping database", "Logical store", $tags="store")
+  Container(Inventory, "Inventory Service", "Application")
+  ContainerDb(InventoryDb, "Inventory database", "Logical store", $tags="store")
+}
+Rel(shop, pos, "Uses")
+Rel(app, gw, "Calls APIs")
+Rel(web, gw, "Calls APIs")
+Rel(pos, gw, "Calls APIs")
+Rel(gw, Account, "Looks up account")
+Rel(gw, Shipping, "Tracks shipment")
+Rel(gw, Inventory, "Checks stock")
+Rel(Account, AccountDb, "Manages")
+Rel(Shipping, ShippingDb, "Manages")
+Rel(Inventory, InventoryDb, "Manages")
+@enduml

@@ -9,6 +9,7 @@ This repository documents my self-study journey in system design. It contains no
 - [Understanding System Design](Understanding-System-Design.md) — start here for the design process, architecture levels, and worked examples.
 - [System Design Cheat Sheet](System-Design-Cheat-Sheet.md) — review the interview workflow and look up choices by workload or bottleneck.
 - [Architecture Roles and Technical Leadership](Architecture-Roles-and-Technical-Leadership.md) — see who shapes the design, leads technical execution, and supports delivery.
+- [Solution Architecture Document (SAD)](Solution-Architecture-Document.md) — document an end-to-end solution, justify decisions, review architecture views and support IT procurement.
 - [Networking Fundamentals for System Design](Networking-Fundamentals-for-System-Design.md)
 - [Distributed System Attributes](Distributed-System-Attributes.md)
 - [API Design, Microservices, Security, and Observability](API-Design-Microservices-Security-and-Observability.md)

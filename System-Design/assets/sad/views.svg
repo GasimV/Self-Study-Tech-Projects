@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="702" viewBox="0 0 960 702" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+<title id="title">Seven views of the same solution</title><desc id="desc">Each view answers a different stakeholder question.</desc>
+<defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#456076"/></marker></defs>
+<rect x="1" y="1" width="958" height="700" rx="18" fill="#f7fafd" stroke="#d6e2ec"/>
+<text x="32" y="45" font-size="27" fill="#142d45" font-weight="700" text-anchor="start">Seven views of the same solution</text>
+<path d="M480 373L480 121" fill="none" stroke="#ba877c" stroke-width="2"/>
+<rect x="355" y="79" width="250" height="84" rx="12" fill="#fce2dd" stroke="none"/>
+<text x="480" y="116" font-size="19" fill="#843e32" font-weight="700" text-anchor="middle">Business</text>
+<text x="480" y="141" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Who benefits?</text>
+<path d="M480 373L732 216" fill="none" stroke="#ba877c" stroke-width="2"/>
+<rect x="607" y="174" width="250" height="84" rx="12" fill="#fce2dd" stroke="none"/>
+<text x="732" y="211" font-size="19" fill="#843e32" font-weight="700" text-anchor="middle">Logical</text>
+<text x="732" y="236" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Which modules interact?</text>
+<path d="M480 373L794 429" fill="none" stroke="#ba877c" stroke-width="2"/>
+<rect x="669" y="387" width="250" height="84" rx="12" fill="#fce2dd" stroke="none"/>
+<text x="794" y="424" font-size="19" fill="#843e32" font-weight="700" text-anchor="middle">Process</text>
+<text x="794" y="449" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">What happens next?</text>
+<path d="M480 373L620 600" fill="none" stroke="#ba877c" stroke-width="2"/>
+<rect x="495" y="558" width="250" height="84" rx="12" fill="#fce2dd" stroke="none"/>
+<text x="620" y="595" font-size="19" fill="#843e32" font-weight="700" text-anchor="middle">Deployment</text>
+<text x="620" y="620" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Where does it run?</text>
+<path d="M480 373L340 600" fill="none" stroke="#ba877c" stroke-width="2"/>
+<rect x="215" y="558" width="250" height="84" rx="12" fill="#fce2dd" stroke="none"/>
+<text x="340" y="595" font-size="19" fill="#843e32" font-weight="700" text-anchor="middle">Implementation</text>
+<text x="340" y="620" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">How will we build it?</text>
+<path d="M480 373L166 429" fill="none" stroke="#ba877c" stroke-width="2"/>
+<rect x="41" y="387" width="250" height="84" rx="12" fill="#fce2dd" stroke="none"/>
+<text x="166" y="424" font-size="19" fill="#843e32" font-weight="700" text-anchor="middle">Data</text>
+<text x="166" y="449" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">What do we store?</text>
+<path d="M480 373L228 216" fill="none" stroke="#ba877c" stroke-width="2"/>
+<rect x="103" y="174" width="250" height="84" rx="12" fill="#fce2dd" stroke="none"/>
+<text x="228" y="211" font-size="19" fill="#843e32" font-weight="700" text-anchor="middle">Operational</text>
+<text x="228" y="236" font-size="16" fill="#142d45" font-weight="400" text-anchor="middle">Who keeps it running?</text>
+<rect x="350" y="310" width="260" height="126" rx="60" fill="#883e36" stroke="none"/>
+<text x="480" y="364" font-size="21" fill="white" font-weight="700" text-anchor="middle">Solution Architecture</text>
+<text x="480" y="393" font-size="21" fill="white" font-weight="700" text-anchor="middle">Document</text>
+</svg>

@@ -1,0 +1,35 @@
+@startuml
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam defaultFontSize 16
+title Order history | Logical relationships
+skinparam ranksep 44
+hide circle
+hide empty members
+entity Event #E5EEFF {
+  |= Field |= Type |= Key |
+  | Event_ID | UUID | PK |
+  | Event_Type | Text | |
+  | Event_Name | Text | |
+  | Event_Loc | Text | |
+}
+entity "Order" as Orders #DFF5EC {
+  |= Field |= Type |= Key |
+  | Order_ID | UUID | PK |
+  | Order_Number | Text | Unique |
+  | Order_Type | Text | |
+  | Order_Quantity | Integer | |
+  | Order_Date | Timestamp | |
+  | Ship_Address | Text | |
+}
+entity Order_Processing #FFF0DA {
+  |= Field |= Type |= Key |
+  | Processing_EventID | UUID | PK |
+  | Event_ID | UUID | FK |
+  | Order_ID | UUID | FK |
+  | Order_Event_date | Timestamp | |
+}
+Event ||-down-o{ Order_Processing : describes
+Orders ||-down-o{ Order_Processing : has
+@enduml
