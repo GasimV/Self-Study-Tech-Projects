@@ -20,6 +20,7 @@
   - [Ingestion Patterns](#ingestion-patterns)
   - [Snapshots, CDC, and Replay](#snapshots-cdc-and-replay)
   - [Ingestion Tools and Their Roles](#ingestion-tools-and-their-roles)
+    - [Hadoop-Era Ingestion Tools and Current Alternatives](#hadoop-era-ingestion-tools-and-current-alternatives)
 - [Storage and Serving Choices](#storage-and-serving-choices)
   - [Choose by Access Pattern](#choose-by-access-pattern)
   - [Layouts, Formats, and Partitioning](#layouts-formats-and-partitioning)
@@ -30,6 +31,7 @@
   - [Batch, Streaming, and Interactive Queries](#batch-streaming-and-interactive-queries)
   - [Time, State, and Flow Control](#time-state-and-flow-control)
   - [Processing and Consumption Tools](#processing-and-consumption-tools)
+    - [Storm, Samza and Current Stream-Processing Choices](#storm-samza-and-current-stream-processing-choices)
   - [Publishing Trustworthy Outputs](#publishing-trustworthy-outputs)
 - [Data Architecture Patterns](#data-architecture-patterns)
   - [Warehouse and Data Lake](#warehouse-and-data-lake)
@@ -272,6 +274,18 @@ CDC is not just repeated full-table copying. Log-based connectors read a databas
 
 **Transport, durable storage, and computation are different responsibilities**, even when a product combines some of them. Flink and Spark process streams; they do not replace a retained input log simply by running continuously. See [Kafka Connect](https://kafka.apache.org/41/kafka-connect/overview/), [Fluentd](https://docs.fluentd.org/), and [Flink's architecture](https://flink.apache.org/what-is-flink/flink-architecture/).
 
+#### Hadoop-Era Ingestion Tools and Current Alternatives
+
+Choose by what needs to move. Copying a directory, loading a database table and collecting new server logs are three different workloads. Project status reflects the cited Apache records as of December 2026.
+
+| Tool | Original job and project status | What to use for that job today |
+| --- | --- | --- |
+| **Hadoop DistCp** | Copies large sets of files within or between clusters. Hadoop lists the source files and divides the work among MapReduce tasks, with failure recovery and reporting. DistCp remains part of Hadoop. [Hadoop DistCp guide](https://hadoop.apache.org/docs/current/hadoop-distcp/DistCp.html) | Keep DistCp for Hadoop-to-Hadoop copies where it fits. For supported storage endpoints, evaluate [rclone](https://rclone.org/) for file or object copies or [AWS DataSync](https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html) for managed transfers to, from or between AWS storage services. |
+| **Apache Sqoop** | Bulk imports data from relational databases into Hadoop and exports it back through database connectors. Apache retired Sqoop in 2021. [Apache Attic](https://attic.apache.org/projects/sqoop.html) | For scheduled reads or writes involving a relational database, evaluate [Spark JDBC](https://spark.apache.org/docs/latest/sql-data-sources-jdbc.html). For initial loads followed by ongoing row changes, evaluate [Debezium](https://debezium.io/documentation/reference/stable/architecture.html) with a suitable destination connector, or [AWS DMS](https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html) for supported source and target pairs. |
+| **Apache Flume** | Collects and routes streams of log events. Its agents receive events, buffer them in a channel and deliver them through a sink such as HDFS. Flume joined Apache Logging Services in 2023, and a board report described it as dormant. [Flume user guide](https://flume.apache.org/FlumeUserGuide) · [Apache merger record](https://apache.org/foundation/board/minutes/Flume.html) · [Logging Services board history](https://apache.org/foundation/board/minutes/Logging_Services.html) | Evaluate [Fluent Bit](https://docs.fluentbit.io/manual) or [Fluentd](https://docs.fluentd.org/) for collecting and routing logs, or the [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) when logs share a telemetry pipeline with metrics and traces. Confirm that the selected exporter can reach the intended destination. |
+
+For the shop’s daily sales report, a scheduled read can extract yesterday’s orders. If the team also needs a dashboard updated when a refund arrives, use change data capture (CDC) to publish the committed database change. A stream processor can then recalculate the affected total. Database extraction and continuous computation can be evaluated separately. See [Processing and Consumption Tools](#processing-and-consumption-tools).
+
 ## Storage and Serving Choices
 
 ### Choose by Access Pattern
@@ -373,6 +387,15 @@ Define whether late events update earlier results, go to a correction path, or a
 | **BI / reporting** | Power BI, Tableau, or another integrated BI tool | Present governed metrics, reports, and dashboards |
 
 Spark supports batch and streaming computation; [Structured Streaming](https://spark.apache.org/docs/latest/streaming/index.html) commonly executes incrementally through micro-batches. Flink supports bounded and unbounded inputs. [Airflow](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/overview.html) coordinates workflows; it is not the durable event log or the engine performing every distributed transformation.
+
+#### Storm, Samza and Current Stream-Processing Choices
+
+| Tool | Where it fits | What to evaluate for a new pipeline |
+| --- | --- | --- |
+| **Apache Storm** | Runs a topology of computations over continuous event streams, such as counting checkout failures as they happen. Apache continues to publish releases. [Apache Storm](https://storm.apache.org/) | Keep Storm in consideration when the team already operates it. Compare [Flink](https://flink.apache.org/what-is-flink/flink-architecture/) when the workload needs event-time windows, state and recovery. |
+| **Apache Samza** | Processes continuous event streams, often in Kafka-based pipelines. Apache’s September 2026 board report lists it as dormant. [Apache Samza board history](https://apache.org/foundation/board/minutes/Samza.html) | Evaluate [Kafka Streams](https://kafka.apache.org/documentation/streams/) for transformations in a Java service with Kafka topics as inputs and outputs. Consider [Spark Structured Streaming](https://spark.apache.org/docs/latest/streaming/index.html) when the team shares Spark infrastructure and SQL transformations with batch workloads. |
+
+These processors take incoming records and compute new results. A collector such as Fluent Bit gets logs into the pipeline. A broker such as Kafka can retain events for later use. Check latency, state recovery, connector support and the work the team can operate before choosing a processor.
 
 Distributed execution introduces network transfers, skew, and resource management. Adding workers does not guarantee proportional speedup. Hadoop/HDFS remains useful background for understanding storage and compute coupling, but Hadoop is not a necessary component of every data platform.
 
@@ -584,7 +607,7 @@ Lake Formation augments IAM through its permissions model and supported integrat
 
 Older diagrams are useful for learning roles but should not be treated as a current deployment recipe:
 
-- **Apache Sqoop** is a historical Hadoop bulk-transfer example; it [retired in 2021](https://attic.apache.org/projects/sqoop.html).
+- **Apache Sqoop** retired in 2021. See [Hadoop-Era Ingestion Tools and Current Alternatives](#hadoop-era-ingestion-tools-and-current-alternatives) for newer approaches to scheduled database extraction and CDC. [Apache Attic](https://attic.apache.org/projects/sqoop.html)
 - **Amazon Kinesis Data Firehose** was [renamed Amazon Data Firehose](https://aws.amazon.com/about-aws/whats-new/2024/02/amazon-data-firehose-formerly-kinesis-data-firehose/).
 - **Kinesis Data Analytics for SQL applications** was [discontinued, with application deletion starting 27 January 2026](https://docs.aws.amazon.com/kinesisanalytics/latest/dev/). Do not reproduce it as a current streaming component; AWS documents migration to Amazon Managed Service for Apache Flink.
 
