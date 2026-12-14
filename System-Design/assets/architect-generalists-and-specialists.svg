@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="620" viewBox="0 0 960 620" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif" text-anchor="middle" fill="#172e46">
+  <title id="title">Generalist and specialist solutions architects</title>
+  <desc id="desc">A generalist coordinates decisions with technical, industry and technology specialists. Their feedback shapes one integrated solution.</desc>
+  <defs>
+    <marker id="tip" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto-start-reverse">
+      <path d="M0 0L6 3L0 6Z" fill="#536982"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="958" height="618" rx="18" fill="#f8fafc" stroke="#d6e1ec"/>
+  <g font-size="18">
+    <text x="480" y="39" font-weight="700" font-size="24">Business requirements</text>
+    <text x="480" y="68">What outcome do customers need, and what constraints apply?</text>
+    <rect x="151" y="113" width="658" height="85" rx="12" fill="#deebff" stroke="#90b5ed"/>
+    <text x="480" y="147" fill="#154986" font-size="22" font-weight="700">Generalist Solutions Architect</text>
+    <text x="480" y="176">Coordinates the whole solution and weighs trade-offs.</text>
+    <g fill="none" stroke="#536982" stroke-width="2" marker-start="url(#tip)" marker-end="url(#tip)">
+      <path d="M480 79V108"/>
+      <path d="M310 203V227H165V252"/>
+      <path d="M480 203V252"/>
+      <path d="M650 203V227H795V252"/>
+    </g>
+    <rect x="20" y="258" width="290" height="190" rx="12" fill="#dcf6e9" stroke="#83c8af"/>
+    <rect x="335" y="258" width="290" height="190" rx="12" fill="#fff1ca" stroke="#e6be67"/>
+    <rect x="650" y="258" width="290" height="190" rx="12" fill="#f0e6ff" stroke="#bda4e6"/>
+    <g font-weight="700" font-size="20">
+      <text x="165" y="294" fill="#106654">Technical specialists</text>
+      <text x="480" y="294" fill="#87480a">Industry specialists</text>
+      <text x="795" y="294" fill="#583292">Technology specialists</text>
+    </g>
+    <text x="165" y="327">Which design fits?</text>
+    <text x="480" y="327">Which rules apply?</text>
+    <text x="795" y="327">What can the product do?</text>
+    <path d="M40 345H290M355 345H605M670 345H920" stroke="#172e46" stroke-opacity=".2"/>
+    <text x="165" y="375">Software · AI · Data</text>
+    <text x="165" y="402">Security · Networking</text>
+    <text x="165" y="429">Infrastructure · Platform</text>
+    <text x="480" y="375">Banking · Healthcare</text>
+    <text x="480" y="402">Manufacturing</text>
+    <text x="480" y="429">Retail</text>
+    <text x="795" y="375">AWS · Azure · Google Cloud</text>
+    <text x="795" y="402">SAP · Oracle · Databricks</text>
+    <text x="795" y="429">Salesforce · ServiceNow</text>
+    <path d="M165 448V473H795V448M480 448V493" fill="none" stroke="#536982" stroke-width="2" marker-end="url(#tip)"/>
+    <rect x="151" y="499" width="658" height="76" rx="12" fill="#183c65"/>
+    <text x="480" y="530" fill="white" font-weight="700" font-size="21">Integrated solution architecture</text>
+    <text x="480" y="557" fill="white">Agreed interfaces, constraints and evidence for the decisions</text>
+    <text x="480" y="602" font-size="16" fill="#465d76">Two-way arrows show review and feedback. One person can contribute in several areas.</text>
+  </g>
+</svg>

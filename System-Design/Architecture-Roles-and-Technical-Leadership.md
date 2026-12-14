@@ -8,6 +8,11 @@ Start with the bank’s [AI-Powered Banking Assistant](Understanding-System-Desi
 
 - [Work, Responsibility, and Roles](#work-responsibility-and-roles)
 - [Who Owns Which Decisions?](#who-owns-which-decisions)
+- [Architectural Scope, Expertise, and Specialization](#architectural-scope-expertise-and-specialization)
+  - [Generalist vs. Specialist Solutions Architects](#generalist-vs-specialist-solutions-architects)
+  - [Architectural Roles and Their Responsibilities](#architectural-roles-and-their-responsibilities)
+  - [Industry and Technology Specializations](#industry-and-technology-specializations)
+  - [Worked Example: Generalists and Specialists in Banking](#worked-example-generalists-and-specialists-in-banking)
 - [Who Integrates the Subsystems?](#who-integrates-the-subsystems)
 - [Architect vs. Tech Lead](#architect-vs-tech-lead)
 - [Product, Technical, and People Responsibilities](#product-technical-and-people-responsibilities)
@@ -58,6 +63,108 @@ Specialists look at the same assistant through different technical concerns. The
 | **Infrastructure** | Cloud or on-premises hosting, networking, deployment placement, capacity, and recovery. | Place the backend and AI workloads on private networks and scale them independently. |
 | **Security** | Identity and access management (IAM), authorization, encryption, and trust boundaries. | Require the backend to check the signed-in customer’s access to the requested account. |
 | **Platform** | Shared build and release pipelines (CI/CD), observability, and machine learning operations (MLOps). | Provide shared deployment pipelines, telemetry, and model release checks. |
+
+## Architectural Scope, Expertise, and Specialization
+
+Can someone be a Solution Architect, a banking specialist and an AI Architect at the same time? **Yes.** One person might coordinate the bank’s whole solution, understand its fee rules and have the expertise to design the assistant’s retrieval system.
+
+| Dimension | Question | Examples |
+| --- | --- | --- |
+| Architectural scope | What does the decision affect? | The enterprise, a business solution or one system |
+| Technical specialization | Which discipline does the work require? | Software, AI, data, infrastructure, networking or security |
+| Breadth of expertise | How widely or deeply does this person advise? | Generalist across the solution, specialist in model serving |
+| Industry specialization | Which business rules and practices do they know? | Banking, retail, manufacturing or healthcare |
+| Technology specialization | Which product or ecosystem do they know in depth? | Azure, SAP or Databricks |
+| Organizational role | Who owns, implements or reviews the decision? | Architect, Tech Lead or engineer |
+
+### Generalist vs. Specialist Solutions Architects
+
+> A **Generalist Solutions Architect** connects decisions across several domains and checks that the whole solution meets the business goal. A **Specialist Solutions Architect (SSA)** brings deeper expertise in a technical discipline, industry, workload or product.
+>
+> One person can do both. The team divides the work according to complexity, risk, available expertise and resources.
+
+![A generalist coordinates the solution with technical, industry and technology specialists. Each contributes evidence and revisits decisions as the design changes.](assets/architect-generalists-and-specialists.svg)
+
+**When should the generalist involve a specialist?** Ask what uncertainty could change the design. For example, a cloud service might meet the response-time target but lack private connectivity to the bank’s existing systems. A network specialist can test that path before the team commits to a provider. The generalist then weighs the result alongside cost, security and delivery time.
+
+### Architectural Roles and Their Responsibilities
+
+Use the table to assign work. Titles vary across organizations. An enterprise, application or cloud architect may work broadly on one project and advise on a narrow problem in another.
+
+| Role | Work and decisions | Typical deliverable | Banking assistant example |
+| --- | --- | --- | --- |
+| **Enterprise Architect** | Align the technology portfolio, standards and investment roadmap with business strategy. | Enterprise roadmap and standards | Set a bank-wide policy for reusing identity services. |
+| **Business Architect** | Translate strategy into business capabilities, processes and operating responsibilities. | Capability map and customer journey | Decide where self-service ends and a support agent takes over. |
+| **Solution Architect** | Select systems to build, buy, reuse or integrate and justify the trade-offs. | Solution architecture document (SAD) | Combine a custom assistant, existing Core Banking and IAM, and purchased CRM. |
+| **System Architect / Lead Architect** | Coordinate subsystem boundaries, interfaces, performance and failure behavior. | C4 container and dynamic diagrams | Keep fee explanations available during a balance lookup timeout. |
+| **Application / Software Architect** | Design modules, APIs and integration patterns. Mentor engineers on implementation choices. | Component diagrams and API contracts | Specify how the backend signals a missing balance to the chat UI. |
+| **Cloud Architect** | Plan cloud adoption, migration, hybrid placement and managed-service costs. | Workload placement and migration plan | Compare hosting inference on premises with using a private cloud endpoint. |
+| **Infrastructure Architect** | Size compute, storage and virtualization for peaks and recovery. Include power and cooling for owned equipment. | Capacity and recovery plan | Estimate GPU capacity on payday and test loss of one host. |
+| **Network Architect** | Design site and service connectivity, routing, segmentation and failover across LANs, WANs and VPNs. | Network topology and traffic rules | Define the private path from the backend to Core Banking. |
+| **Data Architect** | Decide data ownership, models, stores, pipelines, governance and business intelligence (BI) access. | Data model and lineage map | Track which fee schedule was effective on a transaction date. |
+| **AI Architect** | Decide which tasks need AI and how to integrate, evaluate and operate them. | AI subsystem design and evaluation plan | Use an account API for the balance and a model to explain policy. |
+| **ML Architect** | Design features, training, inference, monitoring and retraining for learned models. | Training and serving pipeline | For a future spending feature, evaluate a transaction classifier before release. |
+| **GenAI Architect** | Design language model inference, embeddings, retrieval, tool use and safety checks. | RAG workflow and test cases | Require a source for a generated fee explanation and handle missing evidence. |
+| **Security Architect** | Define trust boundaries, IAM, encryption, controls and compliance evidence. | Threat model and access policy | Require an account ownership check before a balance lookup. |
+| **Platform Architect** | Provide shared capabilities that teams can use independently. | Self-service deployment and observability templates | Offer a standard service template with traces and model release checks. |
+| **DevOps Architect** | Design CI/CD, infrastructure automation, alerts, rollback and recovery exercises. | Release pipeline and recovery runbook | Stop a rollout when fee-answer quality falls and restore the approved release. |
+| **Architect Evangelist** | Advise customers and partners, demonstrate a platform and relay adoption feedback. | Reference design, workshop, article or tutorial | Demonstrate a banking integration with synthetic accounts and collect developer feedback. |
+
+**Where responsibilities overlap**
+
+- **Enterprise and business.** The Business Architect maps the capabilities needed to execute strategy. The Enterprise Architect uses that map to coordinate investments and standards across systems.
+- **Solution and system.** The Solution Architect decides how the bank’s systems fit together. The System Architect designs how the custom assistant works internally.
+- **Cloud and infrastructure.** A Cloud Architect selects hosting and migration options. An Infrastructure Architect checks whether the selected environment has enough capacity and a viable recovery plan. A Cloud Infrastructure Architect may cover both.
+- **Infrastructure and network.** One team sizes and places the servers. The other checks how traffic reaches them, including what happens when a link fails. [Networking fundamentals](Networking-Fundamentals-for-System-Design.md)
+- **AI, ML and GenAI.** AI architecture covers the whole AI capability. ML work includes training and serving predictive models. Generative AI uses learned models to produce content and adds decisions about context, generated answers and tool use. [AI systems](AI-Systems-Design.md) · [ML systems](ML-Systems-Design.md) · [LLM serving](LLM-Inference-and-Serving.md) · [Agentic systems](Agentic-Systems-Design.md)
+- **Platform and DevOps.** Platform work gives teams reusable tools. DevOps work defines how changes reach production safely. A shared pipeline can use Terraform to provision infrastructure and Ansible, Chef or Puppet to configure hosts.
+
+### Industry and Technology Specializations
+
+An **Industry Architect** understands the rules, operating practices and constraints of a sector. A technical specialist can use that knowledge to decide which design options are feasible.
+
+| Industry | Typical decisions |
+| --- | --- |
+| Banking and finance | Integrate core banking and payments, handle fraud signals and preserve evidence for risk and compliance reviews. |
+| Manufacturing | Connect industrial sensors and robotics to production planning and supply-chain systems. |
+| Retail | Keep inventory, orders and customer records consistent across point-of-sale terminals, online stores and CRM. |
+| Healthcare | Integrate electronic health records, patient management and telemedicine while enforcing privacy and access rules. |
+
+A **technology specialist** checks a particular product against those requirements. One engagement might cover several of these areas.
+
+| Specialization | Examples | Question to resolve |
+| --- | --- | --- |
+| Cloud platforms | AWS, Microsoft Azure, Google Cloud | Which services meet the placement, connectivity and cost constraints? |
+| Data and AI platforms | Databricks, Snowflake | Can existing pipelines preserve access rules and data lineage during migration? |
+| Enterprise applications | SAP, Oracle, Microsoft | Which interfaces and upgrade paths does the installed version support? |
+| SaaS platforms | Salesforce, ServiceNow | Can the support workflow fit the available APIs, quotas and permissions? |
+| Virtualization and infrastructure | VMware | How much spare capacity is available during a host failure or migration? |
+
+### Worked Example: Generalists and Specialists in Banking
+
+Alex asks, “Why was I charged this fee?” The bank changed its fee schedule yesterday. **Which version should the assistant use?** The generalist brings the people who know the fee rules together with those who can prove that the system applies them correctly.
+
+![Business requirements lead to solution and system decisions. Banking and technology specialists advise the design teams in parallel. Their agreed decisions and evidence feed the solution architecture document.](assets/banking-assistant-architecture-decisions.svg)
+
+The arrows show collaboration. The bank can assign several contributions to one person. In this example, the applicable rule depends on the posting date.
+
+| Contributor | Decision for Alex’s question | Deliverable or evidence |
+| --- | --- | --- |
+| Business Architect and banking specialist | Use the posting date and route disputed fees to support. | Customer journey and worked fee examples approved by the business |
+| Solution Architect | Reuse Core Banking for the posted charge, IAM for identity and CRM for escalation. | Solution overview and integration inventory |
+| System and Software Architects | Return the verified posting date or an explicit unavailable status. | C4 interaction diagram and API response contract |
+| Data Architect | Keep superseded policies with their effective dates and approval history. | [Ingestion and data lineage design](Data-Engineering-for-Solution-Architecture.md) |
+| AI and GenAI Architects | Retrieve the applicable approved version and cite it. If the posting date is unknown, explain only the general policy. | Retrieval workflow and evidence checks |
+| ML Architect | If a classifier routes fee questions, measure how often it misroutes disputes. | Labeled test cases and a monitoring threshold |
+| Security Architect | Verify access to the specific account before retrieving its charge. | [Authorization policy](Identity-and-Access-Management.md) and cross-account denial test |
+| Cloud, infrastructure and network specialists | Verify that the selected hosting environment can reach the bank’s private APIs within the latency budget. | Deployment view, network path and peak-load results |
+| Platform and DevOps Architects | Test the policy change before release and recover if retrieval returns the wrong version. | Automated release checks and rollback instructions |
+
+**Acceptance test.** Ask about two otherwise identical charges posted on opposite sides of the policy change. Each answer must cite the correct version. Repeat with an unavailable posting date and check that the assistant avoids attributing an unverified reason to Alex’s charge. Record the rule, decision owner and test results in the [SAD traceability matrix](Solution-Architecture-Document.md#document-control-and-traceability).
+
+> **Architectural scope defines what must be designed. Specialization defines the expertise required. Organizational roles define how the work is divided.**
+>
+> System Design provides the shared technical foundation that enables architects, Tech Leads and engineers to make compatible decisions and build a coherent solution.
 
 ## Who Integrates the Subsystems?
 
