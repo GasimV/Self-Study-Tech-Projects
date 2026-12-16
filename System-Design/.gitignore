@@ -66,6 +66,9 @@
 !assets/cdn-regional-delivery.svg
 !assets/big-data-pipeline.svg
 !assets/big-data-pipeline-tool-map.svg
+!assets/big-data-storage-selection.svg
+!assets/order-row-column-layouts.svg
+!assets/hdfs-and-object-storage.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa

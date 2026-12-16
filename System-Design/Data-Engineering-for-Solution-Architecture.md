@@ -24,10 +24,27 @@
   - [Ingesting Data into the Cloud](#ingesting-data-into-the-cloud)
     - [Worked Estimate for a 100 TB Transfer](#worked-estimate-for-a-100-tb-transfer)
 - [Storage and Serving Choices](#storage-and-serving-choices)
+  - [How to Choose a Data Store](#how-to-choose-a-data-store)
   - [Choose by Access Pattern](#choose-by-access-pattern)
-  - [Layouts, Formats, and Partitioning](#layouts-formats-and-partitioning)
   - [Hot, Warm, and Cold Data](#hot-warm-and-cold-data)
+  - [Storage Technology Selection Map](#storage-technology-selection-map)
+  - [Structured Data Stores](#structured-data-stores)
+    - [Layouts, Formats, and Partitioning](#layouts-formats-and-partitioning)
+    - [Row-Oriented vs. Columnar Storage](#row-oriented-vs-columnar-storage)
+    - [Relational Databases and ACID](#relational-databases-and-acid)
+    - [OLTP vs. OLAP](#oltp-vs-olap)
+    - [Data Warehousing and MPP](#data-warehousing-and-mpp)
+  - [NoSQL Databases](#nosql-databases)
+    - [SQL vs. NoSQL](#sql-vs-nosql)
+    - [Types of NoSQL Databases](#types-of-nosql-databases)
+  - [Search Data Stores](#search-data-stores)
+  - [Unstructured Data Stores](#unstructured-data-stores)
+    - [Hadoop and HDFS](#hadoop-and-hdfs)
+    - [Object Storage](#object-storage)
+  - [Vector Databases](#vector-databases)
   - [Specialized Ledgers and Blockchains](#specialized-ledgers-and-blockchains)
+  - [Streaming Data Stores](#streaming-data-stores)
+  - [Worked Example: Choosing Storage for an Online Shop](#worked-example-choosing-storage-for-an-online-shop)
 - [Processing, Analytics, and Visualization](#processing-analytics-and-visualization)
   - [ETL and ELT](#etl-and-elt)
   - [Batch, Streaming, and Interactive Queries](#batch-streaming-and-interactive-queries)
@@ -311,6 +328,23 @@ For a **seven-day** migration window, compare a faster connection with a physica
 
 ## Storage and Serving Choices
 
+> **Storage** keeps data for as long as the business needs it. **Serving** makes that data available in a form and at a speed that consumers can use. One store can do both. Add a specialized store when a particular workload justifies the cost of another copy.
+
+### How to Choose a Data Store
+
+The shop needs to confirm a refund immediately, include it in tomorrow’s sales report and keep evidence for a later audit. Each use has a different deadline, query and cost.
+
+| Design consideration | Ask before selecting a tool | What the answer changes |
+| --- | --- | --- |
+| **Structure** | Are these typed order rows, variable JSON events or binary receipts? | Decide which fields need validation, which to index and which files to keep as objects. |
+| **Freshness** | When must a new record become queryable? | A live fraud check, a follow-up email within hours and a monthly statement need different update schedules. A fast query can still return old data. |
+| **Ingestion size** | Does one write contain a few kilobytes from a REST API, a micro-batch of clicks or a partner’s entire daily export? | Choose individual writes, buffered delivery or bulk loading. Check peak throughput and retry costs. |
+| **Volume and growth** | How many GB arrive daily? Will retained history reach TB, PB or EB? Do most queries need 30 days or all years? | Size the active dataset separately from retained history. Test both everyday queries and exceptional backfills. |
+| **Cost and resilience** | What must survive a failure? How quickly must it be accessible again? | Budget for replicas, backups, recovery, request fees, retrieval, transfer and compute as well as storage per GB. |
+| **Query pattern** | Are users drilling into fixed dashboard metrics, aggregating sales by region or searching logs for text? | Compare precomputed summaries, a columnar warehouse and an inverted index using representative queries. |
+
+**Balance performance, resilience and cost.** For example, keep recent sales summaries ready for interactive queries and retain compressed detail for rebuilding them. Estimate how many bytes each query scans and how long a restore takes. If an audit requires immediate access, a slow archive can fail that requirement even at a low storage price.
+
 ### Choose by Access Pattern
 
 | Role | What it supports | Sales example |
@@ -329,7 +363,29 @@ For database families, transactions, and selection criteria, see [Databases and 
 
 Object storage can contain structured tables as files as well as images or documents. Its object abstraction does not describe the provider's physical disk layout or make every object operation a multi-record database transaction. See the [Amazon S3 overview](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html).
 
-### Layouts, Formats, and Partitioning
+### Hot, Warm, and Cold Data
+
+| Data temperature | Typical access need | Example placement and trade-off |
+| --- | --- | --- |
+| **Hot** | Frequent reads or writes, short response deadlines | Serve active carts from a keyed database and cache popular results in Redis. Budget enough memory for the working set. |
+| **Warm** | Regular analysis with less urgent access | Keep recent orders in a warehouse or Parquet files in object storage. Index selected logs in OpenSearch for investigations. |
+| **Cold** | Rare retrieval, often with a longer acceptable delay | Archive eligible historical exports in a tier such as S3 Glacier Deep Archive. Include retrieval charges, minimum storage duration and restore time. |
+
+Temperature describes **usage**. An old tax table can be hot if every checkout reads it. A new backup may already be cold. Object storage also serves active analytics. [S3 storage classes](https://aws.amazon.com/s3/storage-classes/)
+
+### Storage Technology Selection Map
+
+![Illustrative storage choices from hot to cold. In-memory, NoSQL, search, warehouse, object and archival storage overlap. A separate row describes data structure.](assets/big-data-storage-selection.svg)
+
+[Open full-size storage map](assets/big-data-storage-selection.svg)
+
+Read each band as a range of possible uses. Moving right usually means fewer requests, more tolerance for delay and a lower target cost per stored GB. The amount retained can grow as history accumulates. Actual volume, response time and prices depend on the workload and tier. Check data structure separately. The same structured orders can appear in a live database, an analytical table and an archive.
+
+### Structured Data Stores
+
+When the shop records an order, it knows the meaning and type of each field. A transaction service often needs one complete record. A report might need only two fields from millions of records. That difference affects how the data should be laid out.
+
+#### Layouts, Formats, and Partitioning
 
 | Concept | Meaning and trade-off |
 | --- | --- |
@@ -344,21 +400,200 @@ Formats are not complete database engines. A collection of Parquet files does no
 
 For a daily report, partitioning curated orders by date may reduce scanning. Overly granular partitions or many tiny files can increase metadata and scheduling costs; skew can leave some workers overloaded. Choose based on queries and measurements rather than assuming more partitions always help. See [Parquet](https://parquet.apache.org/docs/overview/) and [ORC](https://orc.apache.org/docs/).
 
-### Hot, Warm, and Cold Data
+#### Row-Oriented vs. Columnar Storage
 
-| Data temperature | Typical access need | Illustrative placement |
+Suppose a 50-column table holds one row per paid order in a single currency. Finance wants January’s gross sales before refunds.
+
+```sql
+SELECT SUM(amount) AS january_sales
+FROM paid_orders
+WHERE order_date >= DATE '2026-01-01'
+  AND order_date <  DATE '2026-02-01';
+```
+
+![The same three paid orders stored by row and by column. The date filter selects two January amounts, 40 and 60, for a total of 100.](assets/order-row-column-layouts.svg)
+
+[Open full-size layout comparison](assets/order-row-column-layouts.svg)
+
+- **Row layout.** A lookup by order ID can retrieve related fields together. A scan may bring many unused fields into memory. An index covering the date and amount can let the engine avoid much of that work.
+- **Column layout.** The engine can skip 48 unused columns through **column pruning**. It needs dates to filter rows and amounts to sum. Similar values often compress well, reducing disk reads and improving CPU cache use.
+- **Both layouts.** Date partitioning can eliminate entire months before scanning. In this sample, January contributes **40 + 60 = 100**. The February payment stays out. Inspect the query plan and bytes read to measure the actual saving.
+
+#### Relational Databases and ACID
+
+PostgreSQL, MySQL, MariaDB, Oracle Database and Microsoft SQL Server are common choices for related records and transactions. Suppose the shop records an approved refund and updates the order’s refunded amount in one local transaction.
+
+| Property | What it means for the refund |
+| --- | --- |
+| **Atomicity** | Both database changes commit together or both roll back. |
+| **Consistency** | The transaction preserves defined rules, such as a nonnegative amount. Constraints and application logic must express those rules. |
+| **Isolation** | Concurrent requests see one another’s changes according to the isolation level. Use a conditional update or suitable locking to prevent two refunds exceeding the amount paid. |
+| **Durability** | After a durable commit, the database can recover the recorded change from failures covered by its configuration. |
+
+An external payment provider has its own transaction boundary. Use a stable refund reference and reconcile uncertain outcomes. [Transactions and ACID](Databases-and-Storage.md#transactions-and-acid) · [Distributed transactions](Databases-and-Storage.md#distributed-transactions)
+
+#### OLTP vs. OLAP
+
+| Question | Online transaction processing (OLTP) | Online analytical processing (OLAP) |
 | --- | --- | --- |
-| **Hot** | Frequent reads/writes or tight response targets | Recent operational records, a serving index, or selected cached results |
-| **Warm** | Regular analysis with less urgent access | Recent history in analytical tables or queryable object storage |
-| **Cold** | Infrequent retrieval with longer acceptable access times | Older retained files in an appropriate archival tier |
+| What does the user need? | Record one payment or check an account. | Compare monthly totals across regions or products. |
+| What does the engine do? | Many short, concurrent reads and writes over small sets of rows. | Scan, join and aggregate many records, often reading a few columns. |
+| What should we measure? | Commit latency, conflicts and transactions per second. | Query duration, bytes scanned, concurrency and freshness. |
 
-Temperature describes **usage**, not one fixed database family. Recent data can be rarely queried; old reference data can be accessed constantly. Object storage can serve active analytics, and an in-memory cache need not contain every hot record. Retrieval charges, restore delays, minimum retention, and query costs depend on the selected service and tier.
+A bank posts transfers in its operational database. Analysts join account, loan, branch and digital interaction history in a warehouse to compare online and in-branch activity. Offloading large reports can protect transaction latency, but analysts need to know when the copy was last refreshed.
+
+#### Data Warehousing and MPP
+
+A **data warehouse** brings current and historical records together for analysis. Amazon Redshift, Snowflake and Google BigQuery illustrate columnar analytics. Other warehouse platforms include Netezza, Teradata and Greenplum. Storage layout and parallel execution are separate design choices.
+
+**Massively parallel processing (MPP)** divides work among workers. Each can sum a subset of January sales before a coordinator combines the subtotals. Uneven distribution or moving large datasets between workers for a join can dominate runtime. In Redshift, compression encodings reduce stored bytes, distribution affects where rows meet and **zone maps** record block ranges so queries can skip blocks whose dates fall outside January. [Redshift performance](https://docs.aws.amazon.com/redshift/latest/dg/c_challenges_achieving_high_performance_queries.html) · [Greenplum](Databases-and-Storage.md#greenplum-relational-analytics-with-mpp)
+
+Warehouse engines can support semi-structured records and streaming ingestion. A lake can complement them when ML jobs need access to original images, audio or files. [Warehouse and Data Lake](#warehouse-and-data-lake)
+
+### NoSQL Databases
+
+**NoSQL** covers several data models. Begin with a specific query such as “load the session by ID” or “find all readings for one device in the past hour.”
+
+#### SQL vs. NoSQL
+
+| Decision | Relational systems | NoSQL systems |
+| --- | --- | --- |
+| Data model | Tables, constraints and joins connect records. | Keys, documents, wide rows or graphs organize related data. Schema enforcement varies. |
+| Transactions | Multi-row ACID transactions are common. | Check the engine’s guarantees for one item, one partition and multiple partitions. Some support multi-item ACID transactions. |
+| Performance | Indexes, layout, plans and contention affect cost. | Key distribution, item size, indexes and network round trips affect cost. |
+| Scaling | Larger nodes, replicas, sharding or distributed SQL can help. | Many products distribute partitions across nodes. Hot keys can still overload individual nodes. |
+
+#### Types of NoSQL Databases
+
+| Family or capability | Examples | Typical question |
+| --- | --- | --- |
+| Key-value | DynamoDB, Redis | What is in this session? |
+| Wide-column | Cassandra, HBase | What did sensor 42 report between noon and 13:00? |
+| Document | MongoDB, Couchbase, MarkLogic, Amazon DocumentDB, DynamoDB | Which attributes describe this product? |
+| Graph | Neo4j, Amazon Neptune, JanusGraph, OrientDB, GraphDB | Which products did a customer’s contacts purchase? |
+| In-memory access | Redis, Memcached, SAP HANA | Which data should stay in memory for fast access? |
+| Search | Elasticsearch, OpenSearch | Which checkout messages mention a timeout? |
+
+The last two rows illustrate capabilities that overlap database families. SAP HANA is an in-memory relational platform. Memcached is a cache. Cassandra and HBase organize data around keys and column families. For an analytical column scan, evaluate the physical layout independently. Apache TinkerPop provides graph interfaces and traversal tools, while Spark GraphX supports graph computation. [Relational and NoSQL trade-offs](Databases-and-Storage.md#relational-and-nosql-trade-offs) · [Graph databases](Databases-and-Storage.md#graph-databases)
+
+### Search Data Stores
+
+An **inverted index** maps terms to the records containing them. For a query about “checkout timeout,” a search engine can split text into tokens, look up matching records and filter them by region or time. Index the fields people actually search. Additional indexes consume storage and write capacity.
+
+Use Elasticsearch with Kibana or OpenSearch with OpenSearch Dashboards to explore logs and clickstreams. Amazon OpenSearch Service manages infrastructure tasks while the team still chooses mappings, capacity and retention. For product search, recheck price and stock in the authoritative catalog at checkout because indexing can lag.
+
+**Amazon Kendra** is an enterprise search example for natural-language queries. AWS closed it to new customers on July 30, 2026. [AWS availability notice](https://docs.aws.amazon.com/solutions/latest/qnabot-on-aws/integrating-amazon-kendra.html)
+
+### Unstructured Data Stores
+
+Product photos, recordings and PDF receipts often need two access paths. Store the original bytes durably and keep searchable descriptions, ownership and file references in a catalog.
+
+#### Hadoop and HDFS
+
+The **Hadoop Distributed File System (HDFS)** divides files into blocks. A NameNode tracks file metadata and block locations. DataNodes store blocks, commonly with replicas on different machines. Losing one worker can leave readable copies on other workers. Plan for metadata recovery and protection against accidental deletion as well.
+
+![A colocated Hadoop cluster grows by adding workers with disks. Independent compute pools can scale separately while keeping the same objects in storage.](assets/hdfs-and-object-storage.svg)
+
+[Open full-size scaling comparison](assets/hdfs-and-object-storage.svg)
+
+In a traditional colocated cluster, jobs run close to their data. Adding a machine for more disk space also adds CPU capacity. Hadoop can use other layouts too. Teams can query data through Hive, process it with Spark or encounter Apache Pig scripts in older pipelines. [HDFS architecture](https://hadoop.apache.org/docs/current/hadoop-project-dist/hadoop-hdfs/HdfsDesign.html)
+
+#### Object Storage
+
+An object has a **key** (its name), bytes and metadata. For example, a publisher can use a PUT request to write `products/42/front.jpg` to an S3 bucket. A GET request retrieves that object. Azure Blob Storage groups blobs in containers and Google Cloud Storage uses buckets. Check the API’s update and locking behavior before using a filesystem adapter.
+
+With a cloud data lake, different compute pools can read the same retained objects. Run a large job overnight and release its workers afterward. Budget for network transfers, requests and repeated scans as well as storage. [Object storage and Amazon S3](Databases-and-Storage.md#object-storage-and-amazon-s3)
+
+### Vector Databases
+
+An **embedding** represents text, an image or another input as a list of numbers. A nearest-neighbor search compares a query vector with stored vectors using a chosen similarity measure. For example, embed a product photo, retrieve visually similar items and filter out products the shopper cannot buy. A separate clustering job can group customers with similar purchase patterns.
+
+| Requirement | Candidate | What to check |
+| --- | --- | --- |
+| Join embeddings with existing PostgreSQL records | [pgvector](https://github.com/pgvector/pgvector) | Compare exact and approximate search with real filters and transactional load. |
+| Operate a dedicated vector service with metadata filters | [Qdrant](https://qdrant.tech/documentation/) | Test filter selectivity, memory use and update latency. |
+| Distribute a large vector collection across workers | [Milvus](https://milvus.io/docs) | Measure indexing time, query concurrency and cluster operating effort. |
+| Delegate infrastructure operations to a managed service | [Pinecone](https://docs.pinecone.io/) | Check region, costs, data handling and recovery options. |
+
+Approximate indexes can reduce search latency while missing some relevant neighbors. Compare recall against exact results. Budget for index memory, rebuilding embeddings after a model change and propagating deletions. In retrieval-augmented generation (RAG), retrieve permitted source passages before generating an answer. [Hybrid retrieval and reranking](AI-Systems-Design.md#hybrid-retrieval-and-reranking) · [LLM inference and serving](LLM-Inference-and-Serving.md)
 
 ### Specialized Ledgers and Blockchains
 
 A ledger can preserve a verifiable history of changes. A blockchain can coordinate a shared ledger among participants under a specified trust and consensus model. These are specialized requirements, not prerequisites for analytics.
 
 Tamper evidence does not prove that an input was factually correct, keep every record confidential, or remove the need for access control. Retaining sensitive records indefinitely can also conflict with deletion obligations. Compare the [BFT and AI reliability distinction](Distributed-Systems-Theorems-and-Data-Structures.md#bft-and-aillm-based-systems): agreement and justified information are separate concerns.
+
+In a blockchain, each block references the previous block’s cryptographic hash. Changing a historical record changes the hash and breaks subsequent links. Participants use agreed validation and consensus rules to decide which history to accept.
+
+| Trust arrangement | Illustrative use | Design question |
+| --- | --- | --- |
+| **Public** | Publish a proof of a land-registry change on Ethereum. | Who attests to the original ownership record, and which information may be public? |
+| **Private** | A healthcare organization restricts participation in a record-access audit. | Would a signed audit log meet the same requirement more simply? |
+| **Consortium** | Several carriers jointly validate cargo handoffs. | Who admits members, resolves disputes and approves rule changes? |
+
+Hyperledger Fabric supports permissioned networks. Corda is a distributed ledger platform where relevant parties share transaction data. Compare who sees each update, validation costs and operational governance. Keep sensitive patient or property records in appropriate access-controlled systems and plan for correction and deletion.
+
+**AWS lifecycle.** Amazon QLDB was a centralized verifiable ledger. Its support ended July 31, 2025. Amazon Managed Blockchain closed to new customers on October 29, 2026, and AWS lists September 29, 2027 as the end of support for existing customers. [AWS service lifecycle reference](https://docs.aws.amazon.com/pdfs/general/latest/gr/aws-general.pdf#page=3580) · [Managed Blockchain notice](https://docs.aws.amazon.com/managed-blockchain/latest/APIReference/Welcome.html)
+
+### Streaming Data Stores
+
+An **unbounded stream** keeps receiving events without a predetermined end. The shop might retain enough checkout activity to replay a failed calculation, then archive selected records for longer analysis. Estimate storage from the incoming byte rate and retention time. At a steady 2 MB/s, one day contains **172.8 GB** before compression, replication and overhead.
+
+| Technology | Role | What the architect decides |
+| --- | --- | --- |
+| Apache Kafka | Retain records in partitioned topic logs. Consumers track offsets and can reread retained records. | Choose partition keys for the required ordering, retention policy and replication. |
+| Amazon Managed Streaming for Apache Kafka (MSK) | Operate managed Kafka clusters. Kafka 4 uses KRaft for metadata management. | Check version compatibility, capacity and client behavior. [MSK versions](https://docs.aws.amazon.com/msk/latest/developerguide/supported-kafka-versions.html) |
+| Amazon Kinesis Data Streams | Retain a managed stream for independent consumers. | Plan partition keys, shard capacity or on-demand mode, and the replay window. |
+| Amazon Data Firehose | Buffer and deliver records to destinations such as S3, Redshift, OpenSearch or Splunk. | Check destination-specific size and time buffering, retries and failed deliveries. |
+| Apache Flink | Process bounded and unbounded inputs, maintaining state for operations such as windowed totals. | Choose event-time rules, checkpointing and recovery behavior. |
+| Amazon Managed Service for Apache Flink | Run Flink applications on managed infrastructure. | Monitor state size, parallelism, lag and recovery time. |
+| Spark Structured Streaming | Transform incoming data incrementally, commonly in micro-batches. | Choose triggers and confirm the destination can handle retries. |
+| Apache Samza | Distributed stream processing example in existing Kafka pipelines. | Review maintenance status and [current processing choices](#storm-samza-and-current-stream-processing-choices). |
+
+> **Which part can replay yesterday’s events?** Kafka or Kinesis Data Streams can supply records still within retention. A processor checkpoint tracks the work already completed. A delivery buffer groups outgoing writes. Plan the replay source independently of both.
+
+Ordering applies within a Kafka partition or Kinesis shard. Use a consistent key for related events and a sequence or version when business updates may arrive late. Older Spark Streaming examples use **DStreams**, sequences of resilient distributed datasets (RDDs). Apache classifies this API as legacy. [Spark Streaming guide](https://spark.apache.org/docs/latest/streaming-programming-guide) · [Kafka and Kinesis selection](Distributed-Messaging-and-Event-Driven-Architecture.md#kafka-kinesis-and-platform-selection) · [AWS streaming pipeline](Distributed-Messaging-and-Event-Driven-Architecture.md#amazon-kinesis-and-the-aws-streaming-pipeline)
+
+### Worked Example: Choosing Storage for an Online Shop
+
+Start with the [daily sales report](#start-with-requirements). A relational database and a scheduled SQL query may suffice. The following expanded design assumes the shop also needs independent product search, recommendations, live click analysis and long-term file retention.
+
+| Requirement | Illustrative choice | Ownership and recovery |
+| --- | --- | --- |
+| Orders and refunds | PostgreSQL | Checkout commits the transaction and a pending event together. Reconcile provider references on retries. |
+| Product catalog | MongoDB | Catalog owns product attributes. DynamoDB is another candidate for predictable key-based reads. |
+| Shopping sessions | Redis | Set expiry and define how customers recover an expired session. Keep durable purchases in the order store. |
+| Keyword search | OpenSearch | Rebuild the index from the catalog and track indexing lag. |
+| Product images | Amazon S3 | Catalog records the approved object version. |
+| Clickstream and business events | Kafka | Use separate topics and retention policies. Consumers deduplicate event IDs on replay. |
+| Regional sales reporting | Redshift warehouse | Reconcile daily totals against orders and refunds before publishing. |
+| Similar products | Qdrant | Re-embed changed products and record the embedding model version. |
+| Long-term exports | S3 archival storage class | Apply lifecycle rules to eligible files and test restore time. |
+
+```mermaid
+flowchart TB
+    App["Shop application"] --> Checkout["Checkout"]
+    App --> Catalog["Catalog"]
+    App --> Sessions[("Redis sessions")]
+    Checkout --> Orders[("PostgreSQL orders and refunds")]
+    Catalog --> Products[("MongoDB product records")]
+    Catalog --> Images[("S3 product images")]
+    Orders -->|"Outbox relay"| Log[("Kafka topics")]
+    Products -->|"Catalog changes"| Log
+    App -->|"Click events"| Log
+    Log -->|"Catalog events"| Indexer["Index and embed products"]
+    Indexer --> Search[("OpenSearch")]
+    Indexer --> Vectors[("Qdrant")]
+    Log -->|"Order, refund and click events"| ETL["Validate and transform"]
+    ETL --> Warehouse[("Redshift")]
+    Warehouse --> BI["Regional sales dashboard"]
+    ETL --> Exports[("S3 exports")]
+    Exports -->|"Lifecycle policy"| Archive[("Archive tier")]
+```
+
+The arrows follow writes and data movement. On a read, the app queries OpenSearch for words or Qdrant for similar products. Checkout verifies current price and stock with Catalog before accepting a purchase. A delayed search update may affect discovery while the order record stays correct.
+
+**Cost of adding a store.** Assign an owner to each copy, set an acceptable delay and decide how to rebuild it if the stream has already expired. Monitor lag, reconcile counts, propagate corrections and deletions, and budget for extra storage and on-call work. [Distributed Cache](Distributed-Cache.md) · [Recovery and backfills](#recovery-backfills-and-exactly-once-claims)
 
 ## Processing, Analytics, and Visualization
 
