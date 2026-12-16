@@ -21,6 +21,8 @@
   - [Snapshots, CDC, and Replay](#snapshots-cdc-and-replay)
   - [Ingestion Tools and Their Roles](#ingestion-tools-and-their-roles)
     - [Hadoop-Era Ingestion Tools and Current Alternatives](#hadoop-era-ingestion-tools-and-current-alternatives)
+  - [Ingesting Data into the Cloud](#ingesting-data-into-the-cloud)
+    - [Worked Estimate for a 100 TB Transfer](#worked-estimate-for-a-100-tb-transfer)
 - [Storage and Serving Choices](#storage-and-serving-choices)
   - [Choose by Access Pattern](#choose-by-access-pattern)
   - [Layouts, Formats, and Partitioning](#layouts-formats-and-partitioning)
@@ -285,6 +287,27 @@ Choose by what needs to move. Copying a directory, loading a database table and 
 | **Apache Flume** | Collects and routes streams of log events. Its agents receive events, buffer them in a channel and deliver them through a sink such as HDFS. Flume joined Apache Logging Services in 2023, and a board report described it as dormant. [Flume user guide](https://flume.apache.org/FlumeUserGuide) · [Apache merger record](https://apache.org/foundation/board/minutes/Flume.html) · [Logging Services board history](https://apache.org/foundation/board/minutes/Logging_Services.html) | Evaluate [Fluent Bit](https://docs.fluentbit.io/manual) or [Fluentd](https://docs.fluentd.org/) for collecting and routing logs, or the [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) when logs share a telemetry pipeline with metrics and traces. Confirm that the selected exporter can reach the intended destination. |
 
 For the shop’s daily sales report, a scheduled read can extract yesterday’s orders. If the team also needs a dashboard updated when a refund arrives, use change data capture (CDC) to publish the committed database change. A stream processor can then recalculate the affected total. Database extraction and continuous computation can be evaluated separately. See [Processing and Consumption Tools](#processing-and-consumption-tools).
+
+### Ingesting Data into the Cloud
+
+Choose based on what needs to move and when it must arrive. A dedicated network connection, a managed file copy, a database migration and a live event feed solve different parts of the problem. A single pipeline can use several of them.
+
+| Workload | Services and their roles | What to check |
+| --- | --- | --- |
+| **Connect a data center to the cloud** | **AWS Direct Connect** provides a dedicated network path. **AWS DataSync** can move files over it when the agents, endpoints and routing are configured for that path. [AWS routing examples](https://docs.aws.amazon.com/datasync/latest/userguide/direct-connect-architecture.html) | Measure sustained throughput from source storage to the destination. Include circuit provisioning time, redundancy and bandwidth shared with other workloads. |
+| **Copy files or objects online** | **AWS DataSync** moves data between supported storage systems. **Google Cloud Storage Transfer Service** can ingest from Amazon S3, on-premises storage and publicly accessible HTTP(S) URLs into Cloud Storage. [AWS DataSync](https://docs.aws.amazon.com/datasync/latest/userguide/what-is-datasync.html) · [Google Storage Transfer Service](https://docs.cloud.google.com/storage-transfer/docs/overview) | Check source and destination support, object counts, transfer fees, incremental copy behavior and integrity verification. |
+| **Ship data on physical media** | **Azure Import/Export** accepts shipped disks for imports into Blob Storage or Azure Files. Disk exports use Blob Storage. For AWS transfer options and device availability, see [Historical Names and Retired Examples](#historical-names-and-retired-examples). [Azure Import/Export](https://learn.microsoft.com/en-us/azure/import-export/storage-import-export-service) | Compare the full turnaround time, including writing and encrypting the disks, shipping or transport, cloud loading and validation. |
+| **Move a live database** | On supported source and target pairs, **AWS Database Migration Service (DMS)** can perform an initial load and keep the target up to date through change data capture (CDC). Migrations can be between the same engine or different engines. [AWS DMS](https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html) · [AWS DMS CDC](https://docs.aws.amazon.com/dms/latest/userguide/CHAP_Task.CDC.html) | Check schema compatibility and source log retention. Measure replication lag and reconcile the target before cutover. |
+| **Ingest and process continuous events** | **Google Cloud Pub/Sub** and **Azure Event Hubs** accept event streams from applications, websites or devices. A separate processing stage can group or enrich events. For example, **Dataflow** can transform Pub/Sub events and write results to BigQuery. [Pub/Sub](https://docs.cloud.google.com/pubsub/docs/overview) · [Event Hubs](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-about) · [Dataflow](https://docs.cloud.google.com/dataflow/docs/overview) | Size for peak event rate and payload size. Track end-to-end lag and decide how to replay or deduplicate events. |
+| **Orchestrate scheduled ingestion** | **Azure Data Factory** coordinates copying and transforming data across cloud and on-premises sources. A pipeline in an older design might submit a job to **HDInsight** or run a custom activity on **Azure Batch**, then load the results into a warehouse. [Data Factory activities](https://learn.microsoft.com/en-us/azure/data-factory/concepts-pipelines-activities) · [Compute environments](https://learn.microsoft.com/en-us/azure/data-factory/compute-linked-services) | Choose where the copy and transformation run. Check network reachability, scheduling, validation and retry behavior. |
+
+**Live database example.** Load the shop’s existing orders while the application stays online, then apply changes such as refunds that occur during the load. Before switching the application, stop writes at the source, let replication catch up and verify the target. Agree on what to do if validation fails.
+
+#### Worked Estimate for a 100 TB Transfer
+
+At a sustained **1 Gbps** of data throughput, **100 TB** takes about **9.3 days**. Using decimal units, `100 × 10¹² bytes × 8 bits/byte ÷ 10⁹ bits/s = 800,000 seconds`. This is the transfer time alone. A one-gigabit link may deliver lower usable throughput because of protocol overhead, competing traffic, retries and source disk limits.
+
+For a **seven-day** migration window, compare a faster connection with a physical transfer. Include time to provision the connection or prepare and transport the media, then load and verify the data. If the source changes during the move, plan a final incremental transfer or CDC catch-up before cutover.
 
 ## Storage and Serving Choices
 
@@ -608,6 +631,9 @@ Lake Formation augments IAM through its permissions model and supported integrat
 Older diagrams are useful for learning roles but should not be treated as a current deployment recipe:
 
 - **Apache Sqoop** retired in 2021. See [Hadoop-Era Ingestion Tools and Current Alternatives](#hadoop-era-ingestion-tools-and-current-alternatives) for newer approaches to scheduled database extraction and CDC. [Apache Attic](https://attic.apache.org/projects/sqoop.html)
+- **AWS Snowmobile** was a physical transfer service designed for very large migrations. AWS retired it in March 2024. [AWS data migration guide](https://docs.aws.amazon.com/whitepapers/latest/amazon-emr-migration-guide/data-migration.html)
+- **AWS Snowball Edge** stopped accepting new customers on November 7, 2025. Existing customers can continue using it. AWS points new customers to **DataSync** for online transfers, **AWS Data Transfer Terminal** for secure transfers at a physical facility, and partner options. [Snowball Edge availability](https://docs.aws.amazon.com/snowball/latest/developer-guide/snowball-edge-availability-change.html) · [AWS document history](https://docs.aws.amazon.com/snowball/latest/developer-guide/doc-history.html)
+- **Azure SQL Data Warehouse (SQL DW)** is the older name for the **dedicated SQL pool (formerly SQL DW)**. Microsoft distinguishes these standalone pools from dedicated pools provisioned in a Synapse Analytics workspace. [Microsoft naming guide](https://learn.microsoft.com/en-us/azure/synapse-analytics/sql/overview-difference-between-formerly-sql-dw-workspace)
 - **Amazon Kinesis Data Firehose** was [renamed Amazon Data Firehose](https://aws.amazon.com/about-aws/whats-new/2024/02/amazon-data-firehose-formerly-kinesis-data-firehose/).
 - **Kinesis Data Analytics for SQL applications** was [discontinued, with application deletion starting 27 January 2026](https://docs.aws.amazon.com/kinesisanalytics/latest/dev/). Do not reproduce it as a current streaming component; AWS documents migration to Amazon Managed Service for Apache Flink.
 
