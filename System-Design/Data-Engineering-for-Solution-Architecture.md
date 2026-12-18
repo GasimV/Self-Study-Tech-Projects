@@ -669,7 +669,7 @@ ML consumers also need reproducible source versions and appropriate train/test s
 
 ### Warehouse and Data Lake
 
-A **data warehouse** organizes analytical data for queries, reporting, and historical analysis. A **data mart** serves a particular subject or consumer group. Modern warehouse products can support semi-structured data and several ingestion modes; they are not limited to nightly loading of fixed relational rows.
+A **data warehouse** (DWH) organizes analytical data for queries, reporting, and historical analysis. A **data mart** serves a particular subject or consumer group. Modern warehouse products can support semi-structured data and several ingestion modes; they are not limited to nightly loading of fixed relational rows.
 
 A **data lake** retains datasets, often in object storage, for multiple processing and consumption needs. It can include both original inputs and validated, transformed datasets. Schema-on-read means a reader interprets the stored data using a schema; it does not mean field meaning and compatibility can be ignored.
 
