@@ -4697,7 +4697,7 @@ Object storage holds **structured, semi-structured, and unstructured content**. 
 
 Storing a video or audio file does not itself transcode it, prepare adaptive streaming formats, or provide a complete playback service. Object storage can serve the bytes; processing, players, and delivery infrastructure supply the other functions.
 
-Similarly, storing backup files does not prove that restoration works. Retaining datasets does not automatically establish a catalog, data quality, ownership, or a governed data lake. Continue with [warehouse and data-lake architectures](Data-Engineering-for-Solution-Architecture.md#warehouse-and-data-lake) rather than treating a bucket as the whole data platform.
+Similarly, storing backup files does not prove that restoration works. Retaining datasets does not automatically establish a catalog, data quality, ownership, or a governed data lake. See [Data Warehouse, Data Mart, and Data Lake](Data-Engineering-for-Solution-Architecture.md#data-warehouse-data-mart-and-data-lake) for the wider data platform architecture.
 
 ### Object Storage vs. File Storage, Block Storage, and Databases
 

@@ -53,7 +53,7 @@
     - [Storm, Samza and Current Stream-Processing Choices](#storm-samza-and-current-stream-processing-choices)
   - [Publishing Trustworthy Outputs](#publishing-trustworthy-outputs)
 - [Data Architecture Patterns](#data-architecture-patterns)
-  - [Warehouse and Data Lake](#warehouse-and-data-lake)
+  - [Data Warehouse, Data Mart, and Data Lake](#data-warehouse-data-mart-and-data-lake)
   - [Lakehouse](#lakehouse)
   - [Data Mesh](#data-mesh)
   - [Streaming Architecture](#streaming-architecture)
@@ -448,7 +448,7 @@ A **data warehouse** brings current and historical records together for analysis
 
 **Massively parallel processing (MPP)** divides work among workers. Each can sum a subset of January sales before a coordinator combines the subtotals. Uneven distribution or moving large datasets between workers for a join can dominate runtime. In Redshift, compression encodings reduce stored bytes, distribution affects where rows meet and **zone maps** record block ranges so queries can skip blocks whose dates fall outside January. [Redshift performance](https://docs.aws.amazon.com/redshift/latest/dg/c_challenges_achieving_high_performance_queries.html) · [Greenplum](Databases-and-Storage.md#greenplum-relational-analytics-with-mpp)
 
-Warehouse engines can support semi-structured records and streaming ingestion. A lake can complement them when ML jobs need access to original images, audio or files. [Warehouse and Data Lake](#warehouse-and-data-lake)
+Warehouse engines can support semi-structured records and streaming ingestion. A lake can complement them when ML jobs need access to original images, audio or files. [Data Warehouse, Data Mart, and Data Lake](#data-warehouse-data-mart-and-data-lake)
 
 ### NoSQL Databases
 
@@ -667,9 +667,13 @@ ML consumers also need reproducible source versions and appropriate train/test s
 
 ## Data Architecture Patterns
 
-### Warehouse and Data Lake
+<a name="warehouse-and-data-lake"></a>
 
-A **data warehouse** (DWH) organizes analytical data for queries, reporting, and historical analysis. A **data mart** serves a particular subject or consumer group. Modern warehouse products can support semi-structured data and several ingestion modes; they are not limited to nightly loading of fixed relational rows.
+### Data Warehouse, Data Mart, and Data Lake
+
+A **data warehouse** (DWH) organizes analytical data for queries, reporting, and historical analysis. For example, the shop's warehouse can combine orders, refunds, inventory and customer data across multiple business departments. Modern warehouse products can support semi-structured data and several ingestion modes.
+
+A **data mart** is a focused analytical dataset for a particular business domain, department or group of users. For example, the shop's Sales data mart contains the sales, refunds and regional summaries that the sales team needs, while a Finance data mart contains the information needed for financial reporting. A data mart often draws from a shared data warehouse, but it can also be built from curated lake datasets or other sources. It can consist of dedicated tables, views or a separate database. This makes it easier for each team to access the data relevant to its work while using agreed business definitions.
 
 A **data lake** retains datasets, often in object storage, for multiple processing and consumption needs. It can include both original inputs and validated, transformed datasets. Schema-on-read means a reader interprets the stored data using a schema; it does not mean field meaning and compatibility can be ignored.
 
