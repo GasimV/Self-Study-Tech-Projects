@@ -41,6 +41,9 @@
   - [Unstructured Data Stores](#unstructured-data-stores)
     - [Hadoop and HDFS](#hadoop-and-hdfs)
     - [Object Storage](#object-storage)
+      - [What Is Object Storage?](#what-is-object-storage)
+      - [How Object Storage Works](#how-object-storage-works)
+      - [Object Storage Technology Choices](#object-storage-technology-choices)
   - [Vector Databases](#vector-databases)
   - [Specialized Ledgers and Blockchains](#specialized-ledgers-and-blockchains)
   - [Streaming Data Stores](#streaming-data-stores)
@@ -500,9 +503,62 @@ In a traditional colocated cluster, jobs run close to their data. Adding a machi
 
 #### Object Storage
 
-An object has a **key** (its name), bytes and metadata. For example, a publisher can use a PUT request to write `products/42/front.jpg` to an S3 bucket. A GET request retrieves that object. Azure Blob Storage groups blobs in containers and Google Cloud Storage uses buckets. Check the API’s update and locking behavior before using a filesystem adapter.
+##### What Is Object Storage?
+
+**Object storage** is a way of storing and retrieving data as individually identifiable units called **objects**, organized into logical containers called **buckets**. Each object combines its content (the data itself), a unique key within the bucket, and metadata describing the content, such as its size, content type and creation or modification information.
+
+For example, an online shop can store product photographs, PDF invoices, application logs, CSV exports and Parquet datasets as objects. Applications access them through a storage service over a network, typically using HTTP/HTTPS APIs or a programming language SDK.
+
+- **Bucket** — a logical container for objects, such as `shop-media`.
+- **Object key** — the name used to locate an object, such as `products/42/front.jpg`.
+- **Data** — the actual bytes of the JPEG image.
+- **Metadata** — descriptive information, for example `Content-Type: image/jpeg` and the object size.
+
+**Flat namespace.** A traditional object store identifies objects directly by their keys within a bucket. In an S3 general purpose bucket, `products/42/` is a key prefix that can be displayed as folders. This simple addressing model makes it easy to organize large collections without managing a filesystem directory tree. Some services, including Azure Data Lake Storage and Google Cloud Storage, also offer hierarchical namespace options. [S3 object keys](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-keys.html) · [Azure hierarchical namespace](https://learn.microsoft.com/en-us/azure/storage/blobs/data-lake-storage-introduction) · [Google Cloud hierarchical namespace](https://docs.cloud.google.com/storage/docs/hns-overview)
+
+**Scale.** Distributed object stores can expand capacity by adding storage nodes. Amazon S3 general purpose buckets have no fixed maximum object count or total bucket size. Individual object size, API throughput, other service quotas and cost still matter when sizing the architecture. [S3 bucket limits](https://docs.aws.amazon.com/AmazonS3/latest/userguide/BucketRestrictions.html)
+
+##### How Object Storage Works
+
+![An application uses HTTPS PUT and GET to access a bucket. The bucket contains objects addressed by keys. A product photograph object includes its key, image bytes and metadata.](assets/object-storage-bucket-and-objects.svg)
+
+[Open full-size object storage diagram](assets/object-storage-bucket-and-objects.svg)
+
+1. **Create a bucket.** The shop configures `shop-media` and grants the application the permissions it needs.
+2. **Write an object.** The publisher uploads `products/42/front.jpg` using an HTTP `PUT` request or an equivalent SDK operation. The storage service saves the bytes and metadata under that key and confirms the write.
+3. **Locate and retrieve the object.** An application sends a `GET` request using the bucket and key. The store finds the corresponding object and returns its content. `HEAD` can retrieve metadata without downloading the body, while a list operation can discover keys matching a prefix.
+4. **Manage the object lifecycle.** Applications can replace or delete objects using the relevant API operations. Versioning, retention, replication and access tiers depend on the selected service and its configuration.
+
+The application works with whole named objects through the API. Internally, the storage system may divide the bytes into chunks, distribute them across disks and use replication or erasure coding for durability. Large objects can support multipart uploads and range reads. The physical layout is managed by the storage system. [S3 object model](https://docs.aws.amazon.com/AmazonS3/latest/userguide/UsingObjects.html) · [Swift distributed storage](https://docs.openstack.org/swift/latest/admin/objectstorage-intro.html)
+
+**Object, file and block storage** expose different access models.
+
+| Storage model | Unit and access | Typical use case |
+| --- | --- | --- |
+| **Block storage** | Read and write blocks on a volume, typically through an operating system or database engine. | Virtual machine disks, transactional database volumes |
+| **File storage** | Open and modify files in directories through filesystem operations, including supported file locking. | Shared team folders, applications requiring filesystem semantics |
+| **Object storage** | Retrieve or write a named object through an API, with its associated metadata. | Data lakes, media libraries, backups and analytical datasets |
+
+Object stores are usually accessed through APIs. Mount adapters can expose a bucket as a filesystem, but network request latency and the cost of many small operations can affect performance. Ordinary object APIs also have different write and locking semantics from those expected by filesystem applications. For example, Mountpoint for Amazon S3 supports large read-heavy datasets but lacks general file locking and in-place file modification. Check these capabilities before mounting a bucket for an existing application. [Mountpoint documentation](https://docs.aws.amazon.com/AmazonS3/latest/userguide/mountpoint.html)
 
 With a cloud data lake, different compute pools can read the same retained objects. Run a large job overnight and release its workers afterward. Budget for network transfers, requests and repeated scans as well as storage. [Object storage and Amazon S3](Databases-and-Storage.md#object-storage-and-amazon-s3)
+
+> **Mental model.** A bucket groups objects. An object key identifies the data. The object storage service manages its underlying storage and provides APIs for applications and processing engines to access it. This makes object storage a natural foundation for scalable data lakes.
+
+##### Object Storage Technology Choices
+
+| Technology | Deployment and licensing | Requirement or typical use case |
+| --- | --- | --- |
+| [Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html) | AWS-managed cloud service | AWS data lake, media storage, backups and analytical datasets |
+| [Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-introduction) | Microsoft-managed cloud service | Azure data lake and integration with Azure analytics services |
+| [Google Cloud Storage](https://docs.cloud.google.com/storage/docs/introduction) | Google-managed cloud service | GCP data pipelines, analytical datasets and ML training data |
+| [Ceph Object Gateway (RGW)](https://docs.ceph.com/en/latest/radosgw/) | Open source, self-hosted | On-premises distributed storage supporting S3 and Swift interfaces, especially where Ceph also provides block and file storage |
+| [OpenStack Swift](https://docs.openstack.org/swift/latest/) | Open source (Apache 2.0), self-hosted | Private cloud object service, large media collections and backups |
+| [SeaweedFS](https://github.com/seaweedfs/seaweedfs) | Open source (Apache 2.0), self-hosted | Scalable storage of many small files or objects with an S3 interface |
+| [Garage](https://github.com/deuxfleurs-org/garage) | Open source (AGPL v3), self-hosted | Smaller distributed object storage deployments, including nodes in different sites |
+| [MinIO Community](https://github.com/minio/minio) | Open source (AGPL v3), archived | Existing S3-compatible installations and historical study. The upstream repository was archived on April 25, 2026. Evaluate maintained options for new deployments. |
+
+**S3 compatibility** allows an application to use familiar S3-style API operations against supported self-hosted services. It enables an on-premises data lake to use many of the same client libraries and processing tools as an AWS-based lake. Verify the exact operations required by your applications, including multipart uploads, access policies, consistency and versioning. For self-hosted options, budget for disks, cluster management, monitoring, recovery and upgrades. MinIO AIStor is a separate vendor offering with its own licensing and support terms. See the [broader object storage technology comparison](Databases-and-Storage.md#object-storage-and-amazon-s3).
 
 ### Vector Databases
 

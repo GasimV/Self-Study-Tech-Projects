@@ -69,6 +69,7 @@
 !assets/big-data-storage-selection.svg
 !assets/order-row-column-layouts.svg
 !assets/hdfs-and-object-storage.svg
+!assets/object-storage-bucket-and-objects.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa
