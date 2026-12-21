@@ -480,7 +480,7 @@ The last two rows illustrate capabilities that overlap database families. SAP HA
 
 An **inverted index** maps terms to the records containing them. For a query about “checkout timeout,” a search engine can split text into tokens, look up matching records and filter them by region or time. Index the fields people actually search. Additional indexes consume storage and write capacity.
 
-Use Elasticsearch with Kibana or OpenSearch with OpenSearch Dashboards to explore logs and clickstreams. Amazon OpenSearch Service manages infrastructure tasks while the team still chooses mappings, capacity and retention. For product search, recheck price and stock in the authoritative catalog at checkout because indexing can lag.
+Use **Elasticsearch with Kibana** or **OpenSearch with OpenSearch Dashboards** to explore logs and clickstreams. **Amazon OpenSearch Service** manages infrastructure tasks while the team still chooses mappings, capacity and retention. For product search, recheck price and stock in the authoritative catalog at checkout because indexing can lag.
 
 **Amazon Kendra** is an enterprise search example for natural-language queries. AWS closed it to new customers on July 30, 2026. [AWS availability notice](https://docs.aws.amazon.com/solutions/latest/qnabot-on-aws/integrating-amazon-kendra.html)
 
