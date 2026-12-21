@@ -70,6 +70,9 @@
 !assets/order-row-column-layouts.svg
 !assets/hdfs-and-object-storage.svg
 !assets/object-storage-bucket-and-objects.svg
+!assets/blockchain-land-registry-transaction.svg
+!assets/blockchain-hash-link-tampering.svg
+!assets/blockchain-network-types.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="452" viewBox="0 0 960 452" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+  <title id="title">Public, private and consortium blockchain networks</title>
+  <desc id="desc">Three architectural sketches compare public blockchain participation, private blockchain nodes governed by one organization, and a consortium where three organizations jointly govern their shared network.</desc>
+  <rect width="960" height="452" rx="16" fill="#f6f9fd"/>
+  <text x="26" y="40" font-size="26" font-weight="700" fill="#192f49">Types of blockchain networks</text>
+  <text x="26" y="67" font-size="17" fill="#445e77">The main design choices are membership, governance and access to data.</text>
+
+  <!-- Public network -->
+  <rect x="22" y="88" width="298" height="302" rx="11" fill="#fff" stroke="#b4c8dd"/>
+  <rect x="22" y="88" width="298" height="66" rx="11" fill="#e4efff"/>
+  <g text-anchor="middle" fill="#192f49">
+    <text x="171" y="115" font-size="20" font-weight="700">Public</text>
+    <text x="171" y="138" font-size="15">Typically permissionless</text>
+  </g>
+  <g fill="none" stroke="#7791aa" stroke-width="2">
+    <path d="M171 200L87 253L171 306L255 253Z"/>
+    <path d="M87 253H255M171 200V306"/>
+  </g>
+  <g fill="#e4efff" stroke="#6491c1" stroke-width="1.5">
+    <circle cx="171" cy="200" r="24"/>
+    <circle cx="87" cy="253" r="24"/>
+    <circle cx="255" cy="253" r="24"/>
+    <circle cx="171" cy="306" r="24"/>
+  </g>
+  <g fill="#1a5192" text-anchor="middle" font-size="13" font-weight="700">
+    <text x="171" y="204">Node</text>
+    <text x="87" y="257">Node</text>
+    <text x="255" y="257">Node</text>
+    <text x="171" y="310">Node</text>
+  </g>
+  <text x="171" y="350" text-anchor="middle" font-size="15" font-weight="700" fill="#192f49">Open participation</text>
+  <text x="171" y="373" text-anchor="middle" font-size="14" fill="#445e77">Example: public Ethereum DApps</text>
+
+  <!-- Single-organization network -->
+  <rect x="331" y="88" width="298" height="302" rx="11" fill="#fff" stroke="#cbbbe2"/>
+  <rect x="331" y="88" width="298" height="66" rx="11" fill="#eee8fa"/>
+  <g text-anchor="middle" fill="#192f49">
+    <text x="480" y="115" font-size="20" font-weight="700">Private</text>
+    <text x="480" y="138" font-size="15">Permissioned</text>
+  </g>
+  <rect x="351" y="167" width="258" height="164" rx="10" fill="#f6f1fc" stroke="#aa91cf" stroke-dasharray="6 4"/>
+  <text x="480" y="190" text-anchor="middle" font-size="15" font-weight="700" fill="#5f4788">One organization</text>
+  <g fill="none" stroke="#9884b7" stroke-width="2">
+    <path d="M480 225L412 288H548Z"/>
+  </g>
+  <g fill="#eee8fa" stroke="#aa91cf" stroke-width="1.5">
+    <circle cx="480" cy="225" r="24"/>
+    <circle cx="412" cy="288" r="24"/>
+    <circle cx="548" cy="288" r="24"/>
+  </g>
+  <g fill="#5f4788" text-anchor="middle" font-size="13" font-weight="700">
+    <text x="480" y="229">Node</text>
+    <text x="412" y="292">Node</text>
+    <text x="548" y="292">Node</text>
+  </g>
+  <text x="480" y="350" text-anchor="middle" font-size="15" font-weight="700" fill="#192f49">Single governing organization</text>
+  <text x="480" y="373" text-anchor="middle" font-size="14" fill="#445e77">Example: internal research audit</text>
+
+  <!-- Multi-organization network -->
+  <rect x="640" y="88" width="298" height="302" rx="11" fill="#fff" stroke="#abd0bf"/>
+  <rect x="640" y="88" width="298" height="66" rx="11" fill="#d9f5ea"/>
+  <g text-anchor="middle" fill="#192f49">
+    <text x="789" y="115" font-size="20" font-weight="700">Consortium</text>
+    <text x="789" y="138" font-size="15">Permissioned</text>
+  </g>
+  <path d="M789 230L711 285H867Z" fill="none" stroke="#6d9f8c" stroke-width="2"/>
+  <g text-anchor="middle">
+    <rect x="739" y="169" width="100" height="61" rx="8" fill="#e4efff" stroke="#9ab8df"/>
+    <text x="789" y="190" font-size="14" font-weight="700" fill="#1a5192">Carrier A</text>
+    <rect x="755" y="199" width="68" height="21" rx="5" fill="#fff"/>
+    <text x="789" y="214" font-size="12" fill="#445e77">Node</text>
+    <rect x="658" y="259" width="106" height="61" rx="8" fill="#fff3cd" stroke="#d6b865"/>
+    <text x="711" y="280" font-size="14" font-weight="700" fill="#854d0e">Carrier B</text>
+    <rect x="677" y="289" width="68" height="21" rx="5" fill="#fff"/>
+    <text x="711" y="304" font-size="12" fill="#445e77">Node</text>
+    <rect x="814" y="259" width="106" height="61" rx="8" fill="#eee8fa" stroke="#c4aedf"/>
+    <text x="867" y="280" font-size="14" font-weight="700" fill="#5f4788">Carrier C</text>
+    <rect x="833" y="289" width="68" height="21" rx="5" fill="#fff"/>
+    <text x="867" y="304" font-size="12" fill="#445e77">Node</text>
+  </g>
+  <text x="789" y="350" text-anchor="middle" font-size="15" font-weight="700" fill="#192f49">Joint governance</text>
+  <text x="789" y="373" text-anchor="middle" font-size="14" fill="#445e77">Example: shared cargo tracking</text>
+
+  <rect x="22" y="403" width="916" height="33" rx="8" fill="#e9edf3"/>
+  <text x="480" y="424" text-anchor="middle" font-size="15" fill="#192f49">Illustrative network membership. Validation rights and data visibility follow the selected protocol.</text>
+</svg>

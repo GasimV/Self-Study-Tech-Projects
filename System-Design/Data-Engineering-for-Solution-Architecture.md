@@ -45,7 +45,13 @@
       - [How Object Storage Works](#how-object-storage-works)
       - [Object Storage Technology Choices](#object-storage-technology-choices)
   - [Vector Databases](#vector-databases)
-  - [Specialized Ledgers and Blockchains](#specialized-ledgers-and-blockchains)
+  - [Blockchain and Ledger Data Stores](#blockchain-and-ledger-data-stores)
+    - [What Is a Blockchain?](#what-is-a-blockchain)
+    - [How Blockchain Works](#how-blockchain-works)
+    - [Types of Blockchain Networks](#types-of-blockchain-networks)
+    - [Advantages and Architectural Considerations](#advantages-and-architectural-considerations)
+    - [Blockchain Technology Choices](#blockchain-technology-choices)
+    - [When to Choose Blockchain](#when-to-choose-blockchain)
   - [Streaming Data Stores](#streaming-data-stores)
   - [Worked Example: Choosing Storage for an Online Shop](#worked-example-choosing-storage-for-an-online-shop)
 - [Processing, Analytics, and Visualization](#processing-analytics-and-visualization)
@@ -573,23 +579,113 @@ An **embedding** represents text, an image or another input as a list of numbers
 
 Approximate indexes can reduce search latency while missing some relevant neighbors. Compare recall against exact results. Budget for index memory, rebuilding embeddings after a model change and propagating deletions. In retrieval-augmented generation (RAG), retrieve permitted source passages before generating an answer. [Hybrid retrieval and reranking](AI-Systems-Design.md#hybrid-retrieval-and-reranking) · [LLM inference and serving](LLM-Inference-and-Serving.md)
 
-### Specialized Ledgers and Blockchains
+<a name="specialized-ledgers-and-blockchains"></a>
 
-A ledger can preserve a verifiable history of changes. A blockchain can coordinate a shared ledger among participants under a specified trust and consensus model. These are specialized requirements, not prerequisites for analytics.
+### Blockchain and Ledger Data Stores
 
-Tamper evidence does not prove that an input was factually correct, keep every record confidential, or remove the need for access control. Retaining sensitive records indefinitely can also conflict with deletion obligations. Compare the [BFT and AI reliability distinction](Distributed-Systems-Theorems-and-Data-Structures.md#bft-and-aillm-based-systems): agreement and justified information are separate concerns.
+#### What Is a Blockchain?
 
-In a blockchain, each block references the previous block’s cryptographic hash. Changing a historical record changes the hash and breaks subsequent links. Participants use agreed validation and consensus rules to decide which history to accept.
+A **ledger** is a record of transactions or changes over time, such as the transfers of ownership of a property. A **distributed ledger** is shared and maintained by multiple participants using agreed rules for validating and synchronizing its records. A **blockchain** is a type of distributed ledger that groups transactions into blocks and cryptographically links the blocks into a history.
 
-| Trust arrangement | Illustrative use | Design question |
+Blockchain technology is widely associated with cryptocurrencies, but its data management capabilities can also support applications in land registration, logistics, healthcare and interorganizational transactions. For example, several authorized organizations can maintain a shared land-registry history and independently verify that an accepted ownership transfer is represented in the ledger.
+
+| Concept | What it means | Land-registry example |
 | --- | --- | --- |
-| **Public** | Publish a proof of a land-registry change on Ethereum. | Who attests to the original ownership record, and which information may be public? |
-| **Private** | A healthcare organization restricts participation in a record-access audit. | Would a signed audit log meet the same requirement more simply? |
-| **Consortium** | Several carriers jointly validate cargo handoffs. | Who admits members, resolves disputes and approves rule changes? |
+| **Transaction** | A submitted action or record of a change | Transfer ownership of property P42 from Alice to Bob |
+| **Block** | A group of transactions and related information | Record the transfer of P42 and other approved changes |
+| **Cryptographic hash** | A fingerprint calculated from data that changes when the data changes | Each block commits to its contents and the previous block |
+| **Node** | A computer or running process that participates in the network | A registry operator maintains and verifies its ledger history |
+| **Validator** | A participant authorized by the network's rules to take part in block validation or agreement | An eligible registry participant checks a proposed block |
+| **Consensus** | The protocol through which participants agree on the accepted ledger history or state | Agree which pending ownership transfers enter the ledger and in what order |
+| **Smart contract** | Program code that executes defined rules as part of transaction processing | Check signatures, current owner and required approvals before permitting a transfer |
 
-Hyperledger Fabric supports permissioned networks. Corda is a distributed ledger platform where relevant parties share transaction data. Compare who sees each update, validation costs and operational governance. Keep sensitive patient or property records in appropriate access-controlled systems and plan for correction and deletion.
+**Decentralized verification** allows participating organizations to check recorded changes according to the network's protocol. **Tamper resistance** comes from the combination of cryptographic links, signatures, replication and consensus. The degree of decentralization, finality and resistance to dishonest participants depends on the particular protocol and its trust assumptions. A traditional single-operator ledger can also preserve a cryptographically verifiable history. [Ethereum concepts](https://ethereum.org/developers/docs/intro-to-ethereum/) · [Smart contracts](https://ethereum.org/developers/docs/smart-contracts/) · [Consensus and majority quorums](Distributed-Systems-Theorems-and-Data-Structures.md#consensus-and-majority-quorums)
 
-**AWS lifecycle.** Amazon QLDB was a centralized verifiable ledger. Its support ended July 31, 2025. Amazon Managed Blockchain closed to new customers on October 29, 2026, and AWS lists September 29, 2027 as the end of support for existing customers. [AWS service lifecycle reference](https://docs.aws.amazon.com/pdfs/general/latest/gr/aws-general.pdf#page=3580) · [Managed Blockchain notice](https://docs.aws.amazon.com/managed-blockchain/latest/APIReference/Welcome.html)
+#### How Blockchain Works
+
+Imagine a land-registry application where authorized institutions jointly maintain a history of ownership transfers. Property P42 is initially registered to Alice. The institutions have agreed which identities can submit and approve a change and which rules determine acceptance.
+
+![A land-registry transaction is submitted, checked by participants, included in a candidate block, agreed through the network protocol and committed to the participating ledger nodes.](assets/blockchain-land-registry-transaction.svg)
+
+[Open full-size transaction lifecycle](assets/blockchain-land-registry-transaction.svg)
+
+1. **Submit the transaction.** The application submits a signed request to record the approved transfer of P42 from Alice to Bob, including a reference to supporting documentation.
+2. **Validate the request.** The appropriate participants check signatures, eligibility, the current ownership state and the agreed business rules. A smart contract can automate checks that are expressible in code.
+3. **Propose a block.** Eligible network participants arrange transactions into a candidate block. Its header links to the hash of the preceding block and commits to the candidate's contents.
+4. **Reach agreement.** Through the consensus protocol, participants determine the accepted blocks and their order. Public Ethereum uses proof of stake (PoS). Permissioned networks can use protocols based on selected validators, such as QBFT in Besu. The exact sequence of validation, ordering and execution varies by platform. [Ethereum consensus](https://ethereum.org/developers/docs/consensus-mechanisms/) · [Besu QBFT](https://docs.besu-eth.org/private-networks/how-to/configure/consensus/qbft)
+5. **Commit and verify.** The participating nodes record the accepted history under the protocol's finality rules. The updated ownership state shows Bob as the registered owner, while the prior state remains part of the history. A later correction can be recorded as a new authorized transaction.
+
+The diagram illustrates a general blockchain flow. For example, Fabric uses endorsement, ordering, then final validation and commit at peers. [Fabric transaction architecture](https://hyperledger-fabric.readthedocs.io/en/latest/whatis.html)
+
+**How the cryptographic chain detects changes**
+
+![Three valid blocks link through their previous hashes. Changing the second block changes its hash while the third block still points to its original hash, exposing an inconsistent chain.](assets/blockchain-hash-link-tampering.svg)
+
+[Open full-size hash-link illustration](assets/blockchain-hash-link-tampering.svg)
+
+If someone edits the contents of Block 2, its calculated hash changes. Block 3 still contains the original hash of Block 2, so verification detects the broken link. Recomputing the later hashes alone would still leave the modified history subject to the network's consensus rules and comparisons against the accepted history maintained by other nodes. This is the basis of blockchain's tamper-evident, append-oriented history. [Ethereum blocks](https://ethereum.org/developers/docs/blocks/)
+
+> **Mental model.** Blockchain is a shared, cryptographically linked transaction history whose accepted state is governed by the network's validation and consensus rules.
+
+#### Types of Blockchain Networks
+
+Blockchain networks differ in who can join, submit transactions, participate in validation, view data and govern the system.
+
+![Comparison of public, private and consortium blockchains. Public networks have open participation subject to protocol rules. Private networks have one governing organization. Consortium networks are jointly governed by several organizations.](assets/blockchain-network-types.svg)
+
+[Open full-size network comparison](assets/blockchain-network-types.svg)
+
+| Trust arrangement | Governance and participation | Typical use case | Architectural design question |
+| --- | --- | --- | --- |
+| **Public (typically permissionless)** | Anyone can generally read or submit transactions subject to protocol rules and fees. Validator participation has protocol-specific conditions. | Ethereum decentralized applications (DApps), decentralized finance (DeFi), public proofs of land-registry changes | Which information may be public, who attests to the underlying facts, and what cost and confirmation delay can users tolerate? |
+| **Private (permissioned)** | A single organization governs membership, validation rights and access policies. | A pharmaceutical company's drug-development records, internal healthcare record-access audit | Does the organization need distributed ledger verification, and would a centralized signed audit log satisfy the same integrity requirement? |
+| **Consortium (permissioned)** | Several independent organizations jointly establish membership and governance rules. | Shipping companies tracking cargo handoffs, interbank workflows and shared supply-chain records | Who admits members, operates validators, resolves disagreements, and approves protocol changes? |
+
+A **DApp** is an application using decentralized network components, such as Ethereum smart contracts, to provide functionality. For example, a DeFi application might use a smart contract to implement financial transactions under protocol rules. Public and permissioned blockchain deployments can have different data visibility requirements. A consortium may restrict participation to verified organizations and share certain transaction details only with the parties entitled to view them. [Ethereum DApps](https://ethereum.org/developers/docs/dapps/) · [Fabric permissioned networks](https://hyperledger-fabric.readthedocs.io/en/latest/whatis.html)
+
+#### Advantages and Architectural Considerations
+
+| Benefit or consideration | Architectural implication |
+| --- | --- |
+| **Independent verification and transparency** | Participants can verify permitted transaction history, helping detect unilateral modifications and reconcile records. Decide which data each party is allowed to see. |
+| **Immutability and data integrity** | An accepted historical change is difficult to rewrite under the protocol's assumptions. Preserve the original event and append an authorized correction where appropriate. |
+| **Security and privacy** | Cryptographic hashes and signatures help verify integrity and origin. Apply identity management, permissions, encryption and key management to protect confidential information. |
+| **Scalability and performance** | Replication, execution and agreement impose processing and network costs. Estimate transaction rate, block/finality latency, backlog and data growth. |
+| **Availability and fault tolerance** | Participants can maintain ledger data across machines and sites. Evaluate quorum requirements, network partitions, recovery and dishonest-node assumptions. |
+| **Governance and operations** | Establish ownership of nodes, participant admission and removal, smart contract upgrades, dispute resolution and monitoring. |
+| **Cost and storage growth** | Retaining and replicating transaction history requires capacity. Public transactions may have fees. Plan history retention, snapshots and access to historical data based on platform capabilities. |
+
+**Healthcare example.** Keep medical records in an access-controlled healthcare data store. A restricted ledger may retain a minimal audit event or cryptographic proof of a record version. Authorized clinicians can verify the record history, while the healthcare application handles identity, access decisions, corrections and retention. A hash alone does not encrypt a record or establish confidentiality. Consider whether even a persistent hash or reference could expose identifying information or conflict with deletion obligations.
+
+Similarly, a land registry depends on authoritative verification of legal ownership before a transfer is recorded. Consensus on a ledger entry establishes agreement according to the protocol. The accuracy of the real-world information still depends on trustworthy data sources, identity and business verification. See [Byzantine Fault Tolerance and Quorums](Distributed-Systems-Theorems-and-Data-Structures.md#byzantine-fault-tolerance-and-quorums) and the [distinction between BFT agreement and AI reliability](Distributed-Systems-Theorems-and-Data-Structures.md#bft-and-aillm-based-systems).
+
+#### Blockchain Technology Choices
+
+| Technology | Type, licensing and deployment | Requirement or typical use case |
+| --- | --- | --- |
+| [Ethereum](https://ethereum.org/developers/docs/) | Public proof-of-stake blockchain supported by open-source client implementations. Teams can run nodes or use external node providers. | DApps, smart contracts and public, independently verifiable transactions |
+| [Hyperledger Fabric](https://hyperledger-fabric.readthedocs.io/en/latest/whatis.html) | Open-source (Apache 2.0) permissioned DLT framework. Deploy peers and ordering services on-premises or in the cloud. | Multiple known organizations jointly managing records, with channel and private-data capabilities to control visibility |
+| [Hyperledger Besu (Besu)](https://docs.besu-eth.org/private-networks) | Open-source (Apache 2.0) Java-based Ethereum execution client. Supports public Ethereum deployments and permissioned networks. | Enterprises needing Ethereum Virtual Machine (EVM) compatibility and configurable validator membership |
+| [R3 Corda](https://docs.r3.com/en/platform/corda.html) | Distributed ledger platform with open-source and commercial editions depending on version. Deploy according to the edition and network needs. | Confidential multiparty agreements where relevant participants verify shared transactions and notaries provide uniqueness consensus |
+| [Amazon Quantum Ledger Database (QLDB)](https://aws.amazon.com/about-aws/whats-new/2018/11/introducing-amazon-qldb/) | Former AWS-managed centralized ledger database. End of support July 31, 2025. | Historical example of verifiable transaction history governed by one trusted authority |
+| [Amazon Managed Blockchain (AMB)](https://docs.aws.amazon.com/managed-blockchain/latest/hyperledger-fabric-dev/managed-blockchain-end-of-support.html) | AWS-managed blockchain infrastructure and data-access services. Closed to new customers October 29, 2026, with support ending September 29, 2027. | Existing managed blockchain deployments requiring migration to supported services or self-managed nodes |
+
+**Hyperledger** refers to a family of distributed ledger projects, including Fabric. Besu is an Ethereum client that can be used as part of a blockchain network. Corda supports private, point-to-point sharing of transactions among relevant parties and uses a notary service to establish uniqueness. Its ledger design differs from a globally replicated chain of blocks. [Fabric project and license](https://github.com/hyperledger/fabric) · [Besu project and license](https://github.com/besu-eth/besu) · [Corda application networks](https://docs.r3.com/en/platform/corda/5.1/key-concepts/fundamentals/application-networks.html)
+
+**AWS lifecycle.** QLDB support ended on July 31, 2025. Amazon Managed Blockchain closed to new customers on October 29, 2026, with end of support scheduled for September 29, 2027. AWS identifies self-managed blockchain nodes on EC2 or EKS and third-party providers among the migration paths, depending on the AMB workload. For new designs, evaluate actively maintained platforms and the operational responsibilities of self-hosting. [AWS service lifecycle reference](https://docs.aws.amazon.com/pdfs/general/latest/gr/aws-general.pdf#page=3580) · [Managed Blockchain migration guidance](https://docs.aws.amazon.com/managed-blockchain/latest/hyperledger-fabric-dev/managed-blockchain-end-of-support.html)
+
+#### When to Choose Blockchain
+
+Start with the business requirement and the trust relationships between participants. Then compare storage and governance arrangements.
+
+| Requirement | Architecture to evaluate | Typical use case | Key trade-off |
+| --- | --- | --- | --- |
+| One trusted operator, efficient querying, transactions, updates and deletions | **Traditional database** (e.g., PostgreSQL) | E-commerce orders, patient records, accounting records | Central operational authority controls the database. Protect it with access control, backups and audit mechanisms. |
+| One trusted operator, auditable change history and independent verification of recorded changes | **Centralized verifiable ledger or cryptographically protected append-only audit log** | Internal document history, regulatory audit records | Design trusted checkpoints, signing-key protection and external verification to detect history rewriting or truncation. |
+| Several known organizations need independently verifiable shared transaction history | **Permissioned consortium blockchain or DLT** (e.g., Fabric, Besu, Corda) | Cross-company shipping or banking workflows | Agreement, network administration and shared governance add operational effort and can affect transaction latency. |
+| Open participation and publicly verifiable state under network rules | **Public blockchain** (e.g., Ethereum) | DApps and public proofs | Public visibility, transaction fees and finality constraints affect the design. |
+
+Blockchain and other ledger technologies serve specialized transaction integrity and trust requirements. For reporting and analytics, an architecture can extract authorized ledger events into a warehouse or lake through data ingestion pipelines. Choose the appropriate analytical store and enforce the same visibility and retention requirements on derived copies.
 
 ### Streaming Data Stores
 
