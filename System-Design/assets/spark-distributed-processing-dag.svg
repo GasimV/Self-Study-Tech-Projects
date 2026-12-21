@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="586" viewBox="0 0 960 586" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+  <title id="title">Apache Spark distributed execution and DAG example</title>
+  <desc id="desc">The Spark driver plans an order aggregation DAG and requests resources from the cluster manager. Executors process partitions in parallel in a read-and-filter stage, shuffle records by region, and aggregate and write the results in a subsequent stage.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L7 3.5L0 7Z" fill="#416b91"/></marker>
+  </defs>
+  <rect width="960" height="586" rx="16" fill="#f6f9fd"/>
+  <text x="26" y="40" font-size="26" font-weight="700" fill="#192f49">How Spark runs a distributed processing job</text>
+  <text x="26" y="67" font-size="17" fill="#445e77">Example: read orders, filter valid records and calculate sales per region.</text>
+
+  <!-- Driver and logical operations -->
+  <rect x="24" y="89" width="650" height="150" rx="11" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="43" y="115" font-size="19" font-weight="700" fill="#1a5192">Spark driver</text>
+  <text x="43" y="138" font-size="15" fill="#445e77">Plans the DAG (directed acyclic graph) and schedules tasks.</text>
+  <g text-anchor="middle" font-size="14" fill="#192f49">
+    <rect x="42" y="155" width="112" height="47" rx="6" fill="#fff" stroke="#b4c8dd"/>
+    <rect x="168" y="155" width="112" height="47" rx="6" fill="#fff" stroke="#b4c8dd"/>
+    <rect x="294" y="155" width="112" height="47" rx="6" fill="#fff3cd" stroke="#d6b865"/>
+    <rect x="420" y="155" width="112" height="47" rx="6" fill="#fff" stroke="#b4c8dd"/>
+    <rect x="546" y="155" width="112" height="47" rx="6" fill="#d9f5ea" stroke="#8ab9a6"/>
+    <text x="98" y="183">Read orders</text><text x="224" y="183">Filter valid</text>
+    <text x="350" y="174">Group by</text><text x="350" y="190">region</text>
+    <text x="476" y="183">Sum sales</text><text x="602" y="183">Write result</text>
+  </g>
+  <g stroke="#416b91" stroke-width="1.7" fill="none" marker-end="url(#arrow)">
+    <path d="M154 179H167"/><path d="M280 179H293"/><path d="M406 179H419"/><path d="M532 179H545"/>
+  </g>
+  <text x="349" y="222" font-size="13" text-anchor="middle" fill="#445e77">Transformation dependencies determine execution order.</text>
+  <rect x="718" y="89" width="218" height="98" rx="10" fill="#eee8fa" stroke="#c4aedf"/>
+  <text x="827" y="115" text-anchor="middle" font-size="18" font-weight="700" fill="#5f4788">Cluster manager</text>
+  <text x="827" y="139" text-anchor="middle" font-size="15" fill="#445e77">YARN / Kubernetes</text>
+  <text x="827" y="161" text-anchor="middle" font-size="14" fill="#445e77">Allocates CPU and RAM</text>
+  <path d="M674 123H718" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Cluster control and stage execution -->
+  <path d="M349 239V265M827 187V265" stroke="#7791aa" stroke-width="2" stroke-dasharray="5 4" fill="none" marker-end="url(#arrow)"/>
+  <rect x="24" y="266" width="912" height="266" rx="11" fill="#fff" stroke="#c1d0df"/>
+  <text x="42" y="291" font-size="18" font-weight="700" fill="#192f49">Worker nodes and executors</text>
+  <text x="918" y="291" text-anchor="end" font-size="13" fill="#445e77">Simplified task allocation</text>
+
+  <g text-anchor="middle" font-size="15" fill="#192f49">
+    <text x="302" y="318" font-weight="700">Stage 1: read and filter</text>
+    <text x="643" y="318" font-weight="700">Stage 2: aggregate and write</text>
+    <rect x="40" y="339" width="112" height="151" rx="8" fill="#edf7f2" stroke="#abd0bf"/>
+    <text x="96" y="365" font-weight="700" fill="#066453">Input</text>
+    <text x="96" y="384" font-size="13" fill="#445e77">Data lake</text>
+    <rect x="53" y="397" width="86" height="29" rx="5" fill="#fff"/><text x="96" y="416" font-size="13">Orders A</text>
+    <rect x="53" y="439" width="86" height="29" rx="5" fill="#fff"/><text x="96" y="458" font-size="13">Orders B</text>
+    <rect x="182" y="339" width="240" height="66" rx="8" fill="#e4efff" stroke="#9ab8df"/>
+    <text x="302" y="362" font-weight="700">Executor 1 · Task A</text><text x="302" y="383" font-size="14" fill="#445e77">Read / filter partition A</text>
+    <rect x="182" y="424" width="240" height="66" rx="8" fill="#e4efff" stroke="#9ab8df"/>
+    <text x="302" y="447" font-weight="700">Executor 2 · Task B</text><text x="302" y="468" font-size="14" fill="#445e77">Read / filter partition B</text>
+    <rect x="455" y="339" width="61" height="151" rx="8" fill="#fff3cd" stroke="#d6b865"/>
+    <text x="485" y="402" font-size="13" font-weight="700" fill="#854d0e">Shuffle</text><text x="485" y="421" font-size="12" fill="#854d0e">by key</text>
+    <rect x="543" y="339" width="200" height="66" rx="8" fill="#deebff" stroke="#9ab8df"/>
+    <text x="643" y="362" font-weight="700">Task C</text><text x="643" y="383" font-size="14" fill="#445e77">Sum North sales</text>
+    <rect x="543" y="424" width="200" height="66" rx="8" fill="#deebff" stroke="#9ab8df"/>
+    <text x="643" y="447" font-weight="700">Task D</text><text x="643" y="468" font-size="14" fill="#445e77">Sum South sales</text>
+    <rect x="775" y="339" width="145" height="151" rx="8" fill="#edf7f2" stroke="#abd0bf"/>
+    <text x="847" y="366" font-weight="700" fill="#066453">Output</text><text x="847" y="386" font-size="13" fill="#445e77">Sales by region</text>
+    <rect x="789" y="400" width="117" height="30" rx="5" fill="#fff"/><text x="847" y="420" font-size="13">North total</text>
+    <rect x="789" y="442" width="117" height="30" rx="5" fill="#fff"/><text x="847" y="462" font-size="13">South total</text>
+  </g>
+  <g stroke="#416b91" stroke-width="1.8" fill="none" marker-end="url(#arrow)">
+    <path d="M152 372H182"/><path d="M152 457H182"/>
+    <path d="M422 372H455"/><path d="M422 457H455"/>
+    <path d="M516 372H543"/><path d="M516 457H543"/>
+    <path d="M743 372H775"/><path d="M743 457H775"/>
+  </g>
+  <text x="480" y="516" font-size="14" text-anchor="middle" fill="#445e77">A shuffle redistributes matching region keys between stages; executors may be reused.</text>
+  <rect x="24" y="543" width="912" height="28" rx="8" fill="#e9edf3"/>
+  <text x="480" y="562" font-size="14" text-anchor="middle" fill="#192f49">The driver coordinates the job; executors process partitions in parallel.</text>
+</svg>

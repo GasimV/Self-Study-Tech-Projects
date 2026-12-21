@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="452" viewBox="0 0 960 452" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+  <title id="title">AWS data lake ETL pipeline and independent SQL analytics</title>
+  <desc id="desc">Data sources land raw data in S3. EMR processes it and publishes curated Parquet datasets to S3. Redshift loads processed data through COPY and feeds AWS Quick Sight. Athena queries both raw and processed S3 data independently and also feeds Quick Sight.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L7 3.5L0 7Z" fill="#416b91"/></marker>
+  </defs>
+  <rect width="960" height="452" rx="16" fill="#f6f9fd"/>
+  <text x="26" y="40" font-size="26" font-weight="700" fill="#192f49">AWS data lake ETL and analytics pipeline</text>
+  <text x="26" y="67" font-size="17" fill="#445e77">Retain raw files, transform them, load the warehouse and query the lake directly.</text>
+
+  <rect x="16" y="92" width="928" height="308" rx="12" fill="#fff" stroke="#c1d0df"/>
+  <!-- Primary ETL path -->
+  <g stroke="#416b91" stroke-width="1.8" fill="none" marker-end="url(#arrow)">
+    <path d="M163 182H178"/><path d="M319 182H334"/><path d="M475 182H490"/>
+    <path d="M631 182H646"/><path d="M787 182H802"/>
+  </g>
+  <g text-anchor="middle" fill="#192f49">
+    <rect x="24" y="127" width="139" height="111" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+    <text x="93.5" y="153" font-size="17" font-weight="700">Data sources</text>
+    <text x="93.5" y="181" font-size="14" fill="#445e77">Application logs</text>
+    <text x="93.5" y="201" font-size="14" fill="#445e77">Orders and events</text>
+
+    <rect x="180" y="127" width="139" height="111" rx="9" fill="#d9f5ea" stroke="#8ab9a6"/>
+    <text x="249.5" y="153" font-size="17" font-weight="700" fill="#066453">Amazon S3</text>
+    <text x="249.5" y="180" font-size="16" font-weight="700">Raw data</text>
+    <text x="249.5" y="201" font-size="14" fill="#445e77">Original files</text>
+
+    <rect x="336" y="127" width="139" height="111" rx="9" fill="#fff3cd" stroke="#d6b865"/>
+    <text x="405.5" y="153" font-size="17" font-weight="700" fill="#854d0e">Amazon EMR</text>
+    <text x="405.5" y="180" font-size="16" font-weight="700">Transform</text>
+    <text x="405.5" y="201" font-size="14" fill="#445e77">Spark / Hive</text>
+    <text x="405.5" y="220" font-size="13" fill="#445e77">Clean and enrich</text>
+
+    <rect x="492" y="127" width="139" height="111" rx="9" fill="#d9f5ea" stroke="#8ab9a6"/>
+    <text x="561.5" y="153" font-size="17" font-weight="700" fill="#066453">Amazon S3</text>
+    <text x="561.5" y="180" font-size="15" font-weight="700">Processed data</text>
+    <text x="561.5" y="201" font-size="14" fill="#445e77">Curated Parquet</text>
+
+    <rect x="648" y="127" width="139" height="111" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+    <text x="717.5" y="153" font-size="17" font-weight="700" fill="#1a5192">Redshift</text>
+    <text x="717.5" y="180" font-size="16" font-weight="700">Warehouse</text>
+    <text x="717.5" y="201" font-size="14" fill="#445e77">Load via COPY</text>
+
+    <rect x="804" y="127" width="132" height="111" rx="9" fill="#eee8fa" stroke="#c4aedf"/>
+    <text x="870" y="145" font-size="14" font-weight="700" fill="#5f4788">AWS</text>
+    <text x="870" y="164" font-size="17" font-weight="700" fill="#5f4788">Quick Sight</text>
+    <text x="870" y="190" font-size="16" font-weight="700">BI dashboard</text>
+    <text x="870" y="211" font-size="14" fill="#445e77">Direct / SPICE</text>
+  </g>
+  <text x="480" y="113" text-anchor="middle" font-size="14" fill="#445e77" font-weight="700">Main ETL and warehouse reporting path</text>
+
+  <!-- Independent ad hoc query path -->
+  <g stroke="#416b91" stroke-width="2" stroke-dasharray="5 4" fill="none" marker-end="url(#arrow)">
+    <path d="M249.5 238V271H345V292"/>
+    <path d="M561.5 238V271H469V292"/>
+    <path d="M551 344H870V239"/>
+  </g>
+  <rect x="262" y="292" width="289" height="88" rx="9" fill="#fff3cd" stroke="#d6b865"/>
+  <text x="406.5" y="317" text-anchor="middle" font-size="18" font-weight="700" fill="#854d0e">Amazon Athena</text>
+  <text x="406.5" y="341" text-anchor="middle" font-size="15" fill="#192f49">Interactive SQL over S3 files</text>
+  <text x="406.5" y="363" text-anchor="middle" font-size="13" fill="#445e77">Raw or processed tables</text>
+  <text x="278" y="263" font-size="13" fill="#37628d">Read raw</text>
+  <text x="481" y="263" font-size="13" fill="#37628d">Read curated</text>
+  <text x="705" y="334" font-size="14" fill="#37628d" text-anchor="middle" font-weight="700">SQL results for visualization</text>
+  <text x="70" y="338" fill="#445e77" font-size="13">Ad hoc query path</text>
+  <path d="M71 352H205" stroke="#416b91" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+
+  <rect x="24" y="412" width="912" height="25" rx="7" fill="#e9edf3"/>
+  <text x="480" y="429" text-anchor="middle" font-size="14" fill="#192f49">Glue Data Catalog provides metadata; access and audit controls apply to every dataset and query path.</text>
+</svg>

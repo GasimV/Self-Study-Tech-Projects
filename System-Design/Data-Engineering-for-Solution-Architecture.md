@@ -28,6 +28,7 @@
   - [Choose by Access Pattern](#choose-by-access-pattern)
   - [Hot, Warm, and Cold Data](#hot-warm-and-cold-data)
   - [Storage Technology Selection Map](#storage-technology-selection-map)
+  - [Data Storage in the Cloud](#data-storage-in-the-cloud)
   - [Structured Data Stores](#structured-data-stores)
     - [Layouts, Formats, and Partitioning](#layouts-formats-and-partitioning)
     - [Row-Oriented vs. Columnar Storage](#row-oriented-vs-columnar-storage)
@@ -65,7 +66,11 @@
   - [Batch, Streaming, and Interactive Queries](#batch-streaming-and-interactive-queries)
   - [Time, State, and Flow Control](#time-state-and-flow-control)
   - [Processing and Consumption Tools](#processing-and-consumption-tools)
+    - [Distributed Processing with Hadoop and Spark](#distributed-processing-with-hadoop-and-spark)
+    - [Data Processing and Analysis Technology Choices](#data-processing-and-analysis-technology-choices)
     - [Storm, Samza and Current Stream-Processing Choices](#storm-samza-and-current-stream-processing-choices)
+  - [Data Processing in the Cloud](#data-processing-in-the-cloud)
+  - [Visualizing Data](#visualizing-data)
   - [Publishing Trustworthy Outputs](#publishing-trustworthy-outputs)
 - [Data Architecture Patterns](#data-architecture-patterns)
   - [Data Warehouse, Data Mart, and Data Lake](#data-warehouse-data-mart-and-data-lake)
@@ -78,6 +83,7 @@
   - [Google Cloud Examples](#google-cloud-examples)
   - [Azure Examples](#azure-examples)
   - [AWS Reference Walkthrough](#aws-reference-walkthrough)
+    - [AWS Data Lake ETL and Analytics Pipeline](#aws-data-lake-etl-and-analytics-pipeline)
   - [Historical Names and Retired Examples](#historical-names-and-retired-examples)
 - [Reliability, Governance, and Operations](#reliability-governance-and-operations)
   - [Data Contracts, Quality, and Lineage](#data-contracts-quality-and-lineage)
@@ -395,6 +401,28 @@ Temperature describes **usage**. An old tax table can be hot if every checkout r
 [Open full-size storage map](assets/big-data-storage-selection.svg)
 
 Read each band as a range of possible uses. Moving right usually means fewer requests, more tolerance for delay and a lower target cost per stored GB. The amount retained can grow as history accumulates. Actual volume, response time and prices depend on the workload and tier. Check data structure separately. The same structured orders can appear in a live database, an analytical table and an archive.
+
+### Data Storage in the Cloud
+
+**Cloud data storage** allows applications and data pipelines to retain and retrieve data using infrastructure supplied by a cloud provider. Storage can often scale independently of compute, and managed services can take over much of the infrastructure maintenance. An architect still chooses the storage model, capacity, access methods, availability, recovery and security controls. Cost depends on usage, provisioned resources, network transfers and the service's pricing model.
+
+AWS, Google Cloud Platform (GCP) and Microsoft Azure supply different storage and database services for these requirements.
+
+| Storage type | AWS | Google Cloud | Microsoft Azure | Requirement or typical use case |
+| --- | --- | --- | --- | --- |
+| **Object storage** | [Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html) | [Cloud Storage](https://docs.cloud.google.com/storage/docs/introduction) | [Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-introduction) | Data lakes, website and mobile media, IoT data, logs, backups and large analytical files accessed through APIs |
+| **Block storage** | [Amazon Elastic Block Store (EBS)](https://docs.aws.amazon.com/ebs/latest/userguide/what-is-ebs.html) | [Google Persistent Disk / Hyperdisk](https://docs.cloud.google.com/compute/docs/disks/persistent-disks) | [Azure Disk Storage](https://learn.microsoft.com/en-us/azure/virtual-machines/managed-disks-overview) | Persistent VM volumes, database disks, ERP systems and workloads requiring predictable IOPS and latency |
+| **File storage** | [Amazon EFS](https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html), [Amazon FSx](https://aws.amazon.com/fsx/) | [Filestore](https://docs.cloud.google.com/filestore/docs/overview) | [Azure Files](https://learn.microsoft.com/en-us/azure/storage/files/storage-files-introduction) | Shared filesystem access from applications or migration of existing on-premises file shares. Check NFS/SMB requirements. |
+| **Managed relational database** | [Amazon RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) | [Cloud SQL](https://docs.cloud.google.com/sql/docs/introduction) | [Azure SQL Database](https://learn.microsoft.com/en-us/azure/azure-sql/database/sql-database-paas-overview) | Transactional applications, relational schemas, SQL, database backup and recovery |
+| **Archival object storage** | [S3 Glacier storage classes](https://aws.amazon.com/s3/storage-classes/glacier/) | [Cloud Storage Archive class](https://docs.cloud.google.com/storage/docs/storage-classes) | [Azure Blob Archive tier](https://learn.microsoft.com/en-us/azure/storage/blobs/access-tiers-overview) | Rarely accessed records, compliance retention and long-term backups. Compare restore time, minimum storage durations and retrieval fees. |
+| **Wide-column NoSQL** | [Amazon Keyspaces (for Apache Cassandra)](https://docs.aws.amazon.com/keyspaces/latest/devguide/what-is-keyspaces.html) | [Google Bigtable](https://docs.cloud.google.com/bigtable/docs/overview) | [Azure Cosmos DB for Apache Cassandra](https://learn.microsoft.com/en-us/azure/cosmos-db/cassandra/introduction) | Large keyed workloads, telemetry and time-series access patterns. Compare partition design, consistency and API capabilities. |
+| **Analytical data warehouse** | [Amazon Redshift](https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html) | [BigQuery](https://docs.cloud.google.com/bigquery/docs/introduction) | [Azure Synapse Analytics](https://learn.microsoft.com/en-us/azure/synapse-analytics/overview-what-is) | SQL analysis, historical reporting, aggregations and large analytical joins |
+
+**How to select these services.** EBS, Persistent Disk, Hyperdisk and Azure managed disks expose persistent storage volumes for compute instances. Choose SSD or HDD options and appropriate throughput based on the supported workload. For shared folders, Azure Files supports SMB and selected NFS configurations. EFS and Filestore provide NFS access, while FSx offers several filesystem options. For relational databases, RDS and Cloud SQL offer managed database engines, and Azure SQL Database offers the managed SQL Server database engine. Other Azure services cover PostgreSQL and MySQL where those engines are required.
+
+For an online shop, place product photographs and data-lake exports in object storage, use a managed relational database for orders and refunds, and retain historical reporting datasets in a warehouse. Move eligible old backups to an archival class after checking the recovery deadline. Bigtable, Keyspaces and Cosmos DB's Cassandra API are candidates when the system needs large-scale keyed workloads. Their APIs and operational behavior differ from each other.
+
+> **Mental model.** Choose the kind of storage and access pattern first, then select the matching cloud service and measure its behavior against the system's requirements.
 
 ### Structured Data Stores
 
@@ -837,6 +865,8 @@ The arrows follow writes and data movement. On a read, the app queries OpenSearc
 
 ## Processing, Analytics, and Visualization
 
+**Data analytics** uses collected and prepared data to answer business questions. Data engineering ingests, cleans, integrates and transforms the data, analytical engines calculate results, and visualization tools present those results to users. For example, the shop might combine orders, returns and inventory to calculate profitability by region or investigate rising checkout failures. The processing architecture should satisfy the required time to insight, from an end-of-month billing report to live operational analytics and ad hoc queries.
+
 ### ETL and ELT
 
 | Approach | Sequence | Example |
@@ -886,6 +916,44 @@ Define whether late events update earlier results, go to a correction path, or a
 
 Spark supports batch and streaming computation; [Structured Streaming](https://spark.apache.org/docs/latest/streaming/index.html) commonly executes incrementally through micro-batches. Flink supports bounded and unbounded inputs. [Airflow](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/overview.html) coordinates workflows; it is not the durable event log or the engine performing every distributed transformation.
 
+#### Distributed Processing with Hadoop and Spark
+
+**Apache Hadoop** provides distributed storage and processing components. In a conventional Hadoop cluster, **HDFS** retains files in distributed blocks and **YARN** manages the compute resources on cluster nodes. **MapReduce** breaks a large computation into parallel tasks. For example, when counting orders per region, map tasks read input partitions and emit `(region, count)` pairs. The framework groups these intermediate records by key through a shuffle, and reduce tasks calculate the totals. Failed tasks can be retried on available workers, while cluster components track resource and task progress. Hadoop can use inexpensive commodity servers, with data-local execution when supported by the storage layout. [Hadoop MapReduce tutorial](https://hadoop.apache.org/docs/current/hadoop-mapreduce-client/hadoop-mapreduce-client-core/MapReduceTutorial.html) · [Hadoop and HDFS](#hadoop-and-hdfs)
+
+**Apache Spark** is a distributed processing engine for batch transformations, interactive analysis, SQL, streaming data and other large-scale computation. It can reuse cached intermediate data in memory and also reads and writes durable storage. Executors can spill data to disk when memory is insufficient. Spark can run in standalone clusters, on YARN or on Kubernetes, and managed cloud services can provision these resources.
+
+![A Spark driver constructs a directed acyclic graph of transformations, groups work into stages and schedules parallel tasks on executors. Workers read partitioned input and exchange grouped data at a shuffle boundary, then write output to shared storage.](assets/spark-distributed-processing-dag.svg)
+
+[Open full-size Spark architecture](assets/spark-distributed-processing-dag.svg)
+
+1. **Driver.** The application's main process defines the computation. As transformations are specified, Spark constructs a dependency graph of operations. An action such as writing the results triggers a job.
+2. **DAG (Directed Acyclic Graph).** Nodes represent operations or dependencies in the computation, and directed edges describe the flow of data or prerequisites. The graph has no directed cycles. For example, read orders → filter valid orders → group by region → calculate totals. Spark organizes the execution into stages, commonly separated by a shuffle.
+3. **Cluster manager and executors.** The cluster manager allocates resources to the Spark application. The driver schedules tasks on executors, processes that carry out partitions of the computation in parallel on worker nodes. Each stage can have many tasks.
+4. **Shuffle and output.** Grouping or joining by a key may require redistribution of records between executors. Spark can cache reused datasets, exploit partitioning and optimize queries to reduce unnecessary work. Persist the final results into a data lake, warehouse or another supported store.
+
+Spark tracks dependencies so lost intermediate partitions can often be recomputed. Parallelism can improve throughput, but partition skew, network shuffles, memory pressure and storage bandwidth can limit performance. [Spark cluster overview](https://spark.apache.org/docs/latest/cluster-overview.html) · [Spark RDD programming guide](https://spark.apache.org/docs/latest/rdd-programming-guide.html)
+
+#### Data Processing and Analysis Technology Choices
+
+| Technology | What it does | Licensing and deployment | Typical use case or design consideration |
+| --- | --- | --- | --- |
+| [Apache Hadoop / MapReduce](https://hadoop.apache.org/) | Parallel processing of files and large bounded datasets across distributed workers | Open source (Apache 2.0), self-managed or managed clusters | Large batch jobs, existing HDFS/YARN estates, recovery through task retries |
+| [Apache Spark](https://spark.apache.org/) | Distributed SQL, batch, streaming and in-memory computation with optional caching | Open source (Apache 2.0), self-managed or managed | Large ETL jobs, analytical joins, shared batch and streaming workloads, ML data preparation |
+| [Apache Hive](https://hive.apache.org/) | SQL and metadata layer for warehouse-style querying of distributed data. HiveQL (HQL) lets analysts express filters, projections, joins and aggregates using SQL-style syntax. | Open source (Apache 2.0), self-hosted or managed | SQL analysis over Hadoop or lake datasets. Define table schemas, formats and partition metadata. |
+| [Apache Pig](https://pig.apache.org/) | Dataflow scripting with Pig Latin. Scripts express loading, filtering, grouping, nested-data operations, joins and output steps that the runtime turns into execution jobs. | Open source (Apache 2.0), self-hosted or selected managed Hadoop releases | Transform raw and semi-structured logs or combine inputs before publishing structured tables. Consider Spark for new pipelines. |
+| [Presto](https://prestodb.io/) / [Trino](https://trino.io/) | Distributed SQL query engines with coordinators, workers and connectors. Execute joins, aggregates and ad hoc queries across supported sources. | Open source (Apache 2.0), self-hosted or managed | Interactive SQL analytics and federated queries over lake, warehouse or operational sources. Size memory for joins and aggregation, and configure spill and retry behavior. |
+| [Apache HBase](https://hbase.apache.org/) | Distributed wide-column NoSQL store, conventionally backed by HDFS. Supports keyed reads, large sparse tables, compression and block caching. | Open source (Apache 2.0), self-hosted or supported managed clusters | High-volume row-key and range-based access. See [Apache HBase](Databases-and-Storage.md#apache-hbase). |
+| [Hue (Hadoop User Experience)](https://gethue.com/) | Browser-based SQL assistant for querying supported engines, browsing data, inspecting query status/logs and managing accessible metadata | Open source (Apache 2.0), self-hosted or bundled in supported platforms | Give analysts a common web interface for Hadoop/Hive or other SQL engines instead of installing command-line clients on every workstation. |
+| [Apache Zeppelin](https://zeppelin.apache.org/) | Browser notebooks with interpreters for processing backends such as Spark, Python, Scala, Hive and JDBC, plus charts over supported results | Open source (Apache 2.0), self-hosted or managed | Exploratory SQL and Spark analysis with code and visualization in a single document |
+| [Jupyter Notebook / JupyterHub](https://jupyterhub.readthedocs.io/en/stable/) | Interactive notebooks with executable code, text and charts. JupyterHub authenticates users and starts and manages separate notebook environments. | Open source (BSD 3-Clause), self-hosted on servers or Kubernetes, or supplied by a managed platform | Multi-user exploratory analysis, data engineering experimentation and data science/ML development |
+| [Ganglia](https://docs.aws.amazon.com/emr/latest/ReleaseGuide/emr-ganglia.html) | Distributed cluster monitoring, including host resource usage and historical charts (legacy EMR integration) | Open source, existing self-managed or older EMR clusters | Monitor Hadoop cluster health and individual workers. Older EMR primary-node dashboards can be reached through a secured SSH tunnel. |
+
+Hue provides pluggable authentication backends, including local accounts, LDAP, PAM, Kerberos SPNEGO, SAML 2.0 and OAuth-based integration. Older material also mentions OpenID. Confirm the backend and identity-provider support for the installed version, prefer supported SSO configurations, and enforce data access policies at the underlying query engine. Hue's metadata browser can help inspect Hive tables and their schemas. [Hue authentication configuration](https://docs.gethue.com/administrator/configuration/server/)
+
+Hive provides table definitions and schema-on-read over stored data, while Pig scripts express procedural dataflows. Presto and Trino are related but separate projects. They emphasize distributed interactive SQL and can spill intermediate data to disk in supported configurations, which may slow a query. If memory limits cannot be satisfied, a query may fail or require a retry depending on the engine and execution configuration. [Presto spill to disk](https://prestodb.io/docs/current/admin/spill.html)
+
+**Maintenance and version considerations.** Apache Pig released version 0.18.0 in September 2025, so it should be evaluated on compatibility and ecosystem fit instead of being described as formally retired. Amazon EMR removed Ganglia beginning with release 7.0.0 and added the CloudWatch agent. For newer monitored clusters, evaluate CloudWatch or Prometheus/Grafana according to the environment. Check each platform's supported components before deploying. [Pig releases](https://pig.apache.org/releases.html) · [EMR 7.0.0 release notes](https://docs.aws.amazon.com/emr/latest/ReleaseGuide/emr-700-release.html)
+
 #### Storm, Samza and Current Stream-Processing Choices
 
 | Tool | Where it fits | What to evaluate for a new pipeline |
@@ -896,6 +964,41 @@ Spark supports batch and streaming computation; [Structured Streaming](https://s
 These processors take incoming records and compute new results. A collector such as Fluent Bit gets logs into the pipeline. A broker such as Kafka can retain events for later use. Check latency, state recovery, connector support and the work the team can operate before choosing a processor.
 
 Distributed execution introduces network transfers, skew, and resource management. Adding workers does not guarantee proportional speedup. Hadoop/HDFS remains useful background for understanding storage and compute coupling, but Hadoop is not a necessary component of every data platform.
+
+### Data Processing in the Cloud
+
+Cloud processing services provide managed compute, SQL query execution, ETL and analytics environments. They can reduce provisioning and infrastructure maintenance and help teams scale compute independently of storage. Choose a service according to processing models, supported tools, latency, orchestration, deployment constraints and operating cost.
+
+| Provider and technology | What it does | Requirement or typical use case |
+| --- | --- | --- |
+| AWS — [Amazon EMR (Elastic MapReduce)](https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html) | Managed big-data processing using supported engines, including Hadoop, Spark, Hive, Presto/Trino and selected HBase workloads. Supports multiple deployment options. | Distributed ETL, existing open-source big-data tools and scaling processing resources separately from S3 storage |
+| AWS — [AWS Glue](https://docs.aws.amazon.com/glue/latest/dg/what-is-glue.html) | Managed data integration, ETL jobs, Data Catalog and orchestration capabilities | Discover schemas, transform data and coordinate recurring integration jobs with minimal server management |
+| AWS — [Amazon Athena](https://docs.aws.amazon.com/athena/latest/ug/what-is.html) | Serverless interactive SQL access to supported data sources, including datasets in S3 | Ad hoc querying and BI exploration without copying every dataset into a warehouse. Optimize file format, partitioning and scan volume. |
+| GCP — [BigQuery](https://docs.cloud.google.com/bigquery/docs/introduction) | Managed analytical warehouse and distributed SQL engine supporting batch and streaming ingestion | Large SQL analytics, governed reporting, and data transformation inside the warehouse |
+| GCP — [Dataflow](https://docs.cloud.google.com/dataflow/docs/overview) | Managed processing based on the Apache Beam model for bounded and unbounded inputs | Unified batch and streaming ETL, e.g., transforming Pub/Sub events for BigQuery |
+| GCP — [Dataprep by Trifacta](https://help.alteryx.com/dataprep/en/getting-started-with-dataprep-by-trifacta.html) | Visual data exploration, cleaning and transformation integrated with GCP, operated by partner Alteryx | Existing low-code data-preparation workflows. Check Marketplace edition and support. For new BigQuery workflows, evaluate BigQuery's native data preparation capabilities. |
+| Azure — [HDInsight](https://learn.microsoft.com/en-us/azure/hdinsight/hdinsight-overview) | Managed clusters for supported versions of open-source frameworks such as Hadoop, Spark, HBase and Kafka | Existing Hadoop-style managed workloads. Check cluster types, component versions and retirement dates. |
+| Azure — [Azure Databricks](https://learn.microsoft.com/en-us/azure/databricks/introduction/) | Managed analytics platform using Apache Spark and lakehouse capabilities | Collaborative notebooks, distributed ETL, streaming pipelines, analytics and ML engineering |
+| Azure — [Azure Synapse Analytics](https://learn.microsoft.com/en-us/azure/synapse-analytics/overview-what-is) | Integrated analytics, SQL pools, Spark pools and data integration | SQL warehouse and lake queries, enterprise BI and managed analytical pipelines |
+
+The services in this table are vendor-managed or commercial cloud offerings, which may incorporate open-source engines. BigQuery also provides [native data preparation](https://docs.cloud.google.com/bigquery/docs/data-prep-introduction) with visual transformation assistance and scheduling through Dataform. Dataprep by Trifacta is a partner product with its own editions and licensing. HDInsight support is version- and component-specific, so consult the [Azure retirement notices](https://learn.microsoft.com/en-us/azure/hdinsight/hdinsight-component-retirements-and-action-required) before selecting a cluster.
+
+### Visualizing Data
+
+**Data visualization** transforms prepared analytical results into charts, tables, dashboards and reports so people can recognize patterns, compare metrics and make decisions. **Business intelligence (BI)** combines these capabilities with analytical queries, business metrics, and reporting workflows. In the online shop example, a sales dashboard can show revenue per customer, regional inventory, profitability and the sources of advertising referrals. Operational dashboards can surface unusual account activity or rising failure rates.
+
+| Technology | Capabilities | Licensing and deployment | Requirement or typical use case |
+| --- | --- | --- | --- |
+| [AWS Quick Sight (formerly Amazon QuickSight)](https://docs.aws.amazon.com/quick/latest/userguide/) | Managed BI with interactive charts, calculated fields, dataset preparation, embedded dashboards and SPICE caching | Proprietary AWS-managed cloud service | AWS-based analytics with Athena, Redshift and other supported data sources, low infrastructure operations |
+| [Kibana](https://www.elastic.co/kibana) | Elasticsearch-backed search, log exploration, time-series dashboards and geospatial visualization | Core free-source features offer AGPLv3 licensing, while Elastic's default distribution is under Elastic License 2.0. Self-managed or Elastic Cloud. | Observability, log and event analytics, search and investigations over indexed data |
+| [Tableau](https://www.tableau.com/products) | Drag-and-drop visual exploration, advanced charting, interactive dashboards and data connections | Proprietary, Tableau Cloud or self-managed Tableau Server | Analyst-led exploration, combining multiple sources and rich business dashboards |
+| [Spotfire](https://www.spotfire.com/products/spotfire-analytics) | Interactive in-memory and connected analytical workflows, time-series and geospatial analysis | Proprietary, vendor-supported server/cloud deployment options | Complex industrial, scientific or operational data investigations and continuous discovery |
+| [Jaspersoft](https://community.jaspersoft.com/download-jaspersoft/community-edition/) | Report designer, Java report generation, highly formatted reports and embedded analytics | Community JasperReports Library and Studio offerings, commercial JasperReports Server and advanced features | Invoices, financial statements, scheduled reports and embedding formatted reports in applications |
+| [Microsoft Power BI](https://learn.microsoft.com/en-us/power-bi/fundamentals/power-bi-overview) | Interactive reports, semantic models, data preparation, DAX calculations and visualization | Proprietary, Desktop and cloud service, with Power BI Report Server for supported on-premises deployments | Self-service BI, enterprise reporting and Microsoft ecosystem integration |
+
+**AWS Quick Sight and SPICE.** AWS's BI component, previously called Amazon QuickSight, is now called AWS Quick Sight within the AWS Quick platform. **SPICE** (Super-fast, Parallel, In-memory Calculation Engine) imports supported datasets into an in-memory analytical engine to accelerate dashboard interactions and reduce repeated source queries. Alternatively, supported sources can be queried directly. Plan dataset refresh frequency, permission propagation and the cost of imported capacity. Quick Sight includes visualizations such as line charts, pie charts, treemaps, heat maps and histograms, calculated fields, data-preparation operations and supported ML-assisted forecasting capabilities. [AWS Quick history](https://docs.aws.amazon.com/quick/latest/userguide/doc-history.html) · [SPICE capacity](https://docs.aws.amazon.com/quick/latest/userguide/managing-spice-capacity.html)
+
+**BI architecture considerations.** Select the tool by users' skills, data sources, visualization needs, deployment constraints (cloud or on-premises), permissions, data freshness, connectivity, licensing and cost of delivery. Measure how long it takes to build and maintain dashboards as well as query response times and concurrency. In-memory caches and direct querying have different freshness and resource trade-offs. Check [Elastic's licensing FAQ](https://www.elastic.co/pricing/faq/licensing) for Kibana editions, and [Jaspersoft's current Community Edition](https://community.jaspersoft.com/download-jaspersoft/community-edition/) for its library and Studio offerings. The vendor no longer offers the JasperReports Server Community Edition.
 
 ### Publishing Trustworthy Outputs
 
@@ -1104,6 +1207,33 @@ flowchart TB
 **Redshift Spectrum queries external files without requiring a copy into Redshift tables.** That capability alone does not guarantee atomic updates to arbitrary lake files or every lakehouse property. See [Spectrum's documented role](https://docs.aws.amazon.com/redshift/latest/dg/c-using-spectrum.html).
 
 Lake Formation augments IAM through its permissions model and supported integrations; access must also be controlled on any alternative route to the underlying data. Audit logs and operational metrics must be configured and reviewed. A catalog entry is not evidence that every consumer is authorized or every dataset is correct.
+
+#### AWS Data Lake ETL and Analytics Pipeline
+
+The following worked architecture illustrates a specific batch ETL and reporting path using the services discussed in the textbook. The pipeline retains raw input and transformed output separately so that authorized analysts can query either stage without modifying the processing workflow.
+
+![Application sources deliver raw files to Amazon S3. Amazon EMR transforms them and writes processed datasets to S3. Redshift loads selected processed data and serves BI queries. Athena independently queries both raw and processed S3 datasets, with Athena and Redshift feeding AWS Quick Sight.](assets/aws-data-lake-etl-analytics.svg)
+
+[Open full-size AWS data lake ETL and analytics architecture](assets/aws-data-lake-etl-analytics.svg)
+
+1. **Collect and retain raw data.** The online shop's applications and web servers generate logs, orders and clickstream events. Ingestion services transfer the data to a raw S3 location for validation, reprocessing and authorized ad hoc analysis.
+2. **Process and transform using Amazon EMR.** A job reads the raw files, cleans invalid records, converts data types, joins relevant data and calculates aggregates using a supported engine such as Spark, Hive or Hadoop MapReduce. The processed datasets are published to a separate S3 location, for example as partitioned Parquet files. This separates compute from persistent storage.
+3. **Load selected data into Amazon Redshift.** A warehouse loading job uses the Redshift `COPY` command to load appropriate processed files from S3 into warehouse tables for analytical queries and reports.
+4. **Query both stages using Amazon Athena.** Athena can query raw or curated S3 datasets through their corresponding table definitions, supported formats and permissions. Raw data helps investigate an ingestion issue, while curated data provides prepared business metrics. AWS Glue Data Catalog can supply the location and schema metadata for these tables.
+5. **Visualize in AWS Quick Sight.** Connect BI datasets to Athena or Redshift. An analyst can create a regional sales dashboard from warehouse totals and use Athena to explore clickstream data in S3. Choose SPICE dataset refresh or supported direct-query modes according to the freshness, performance and cost requirements.
+
+**Illustrative Redshift load.** Assume a precreated staging table matching the curated Parquet schema, a same-region S3 dataset, and a Redshift IAM role with the necessary read permissions. The placeholder bucket and role identify the application-owned resources.
+
+```sql
+COPY staging_daily_sales
+FROM 's3://shop-data-example/curated/daily_sales/run_2026_12_21/'
+IAM_ROLE 'arn:aws:iam::123456789012:role/RedshiftLoadRole'
+FORMAT AS PARQUET;
+```
+
+`COPY` can read multiple files in parallel. Validate the staged results, use a manifest or uniquely identified input batches where appropriate, and make the subsequent warehouse publication retry-safe to avoid counting data twice. A different architecture can query S3 through Redshift Spectrum or Athena without loading all datasets into warehouse-managed tables. [Redshift COPY examples](https://docs.aws.amazon.com/redshift/latest/dg/r_COPY_command_examples.html) · [Athena overview](https://docs.aws.amazon.com/athena/latest/ug/what-is.html) · [AWS Quick data source access](https://docs.aws.amazon.com/quick/latest/userguide/configuring-access-to-data-sources.html)
+
+> **Mental model.** S3 retains data. EMR supplies transformation compute. Athena runs SQL over lake data. Redshift supplies warehouse analytics. Quick Sight turns query results into usable visualizations.
 
 ### Historical Names and Retired Examples
 

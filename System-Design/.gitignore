@@ -76,6 +76,8 @@
 !assets/bounded-and-unbounded-data-streams.svg
 !assets/streaming-data-storage-and-processing.svg
 !assets/aws-streaming-kinesis-firehose-flink.svg
+!assets/spark-distributed-processing-dag.svg
+!assets/aws-data-lake-etl-analytics.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa
