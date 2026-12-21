@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="422" viewBox="0 0 960 422" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+  <title id="title">Bounded and unbounded data streams</title>
+  <desc id="desc">A bounded stream of yesterday's orders has a known beginning and end. An unbounded stream of live checkout events starts but continues to receive new events without a predetermined end.</desc>
+  <defs>
+    <marker id="time-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0L7 3.5L0 7Z" fill="#416b91"/>
+    </marker>
+  </defs>
+  <rect width="960" height="422" rx="16" fill="#f6f9fd"/>
+  <text x="26" y="40" font-size="26" font-weight="700" fill="#192f49">Bounded vs. unbounded streams</text>
+  <text x="26" y="67" font-size="17" fill="#445e77">Each circle represents an event arriving or being read over time.</text>
+
+  <rect x="24" y="86" width="912" height="145" rx="11" fill="#edf7f2" stroke="#abd0bf"/>
+  <text x="42" y="113" font-size="19" font-weight="700" fill="#066453">Bounded stream</text>
+  <text x="42" y="136" font-size="15" fill="#445e77">Yesterday’s complete orders — finite input</text>
+  <path d="M266 179H841" stroke="#7791aa" stroke-width="2"/>
+  <path d="M266 153V192M841 153V192" stroke="#066453" stroke-width="2"/>
+  <g fill="#d9f5ea" stroke="#65a78e" stroke-width="1.5">
+    <circle cx="324" cy="179" r="17"/><circle cx="412" cy="179" r="17"/>
+    <circle cx="500" cy="179" r="17"/><circle cx="588" cy="179" r="17"/>
+    <circle cx="676" cy="179" r="17"/><circle cx="764" cy="179" r="17"/>
+  </g>
+  <g fill="#066453" font-size="13" font-weight="700" text-anchor="middle">
+    <text x="324" y="184">E1</text><text x="412" y="184">E2</text>
+    <text x="500" y="184">E3</text><text x="588" y="184">E4</text>
+    <text x="676" y="184">E5</text><text x="764" y="184">E6</text>
+    <text x="266" y="211" font-size="14">Start</text><text x="841" y="211" font-size="14">End</text>
+  </g>
+
+  <rect x="24" y="245" width="912" height="145" rx="11" fill="#eaf2ff" stroke="#b4c8dd"/>
+  <text x="42" y="272" font-size="19" font-weight="700" fill="#1a5192">Unbounded stream</text>
+  <text x="42" y="295" font-size="15" fill="#445e77">Live checkout events — continuing input</text>
+  <path d="M266 338H818" stroke="#7791aa" stroke-width="2"/>
+  <path d="M818 338H908" stroke="#416b91" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#time-arrow)"/>
+  <path d="M266 312V351" stroke="#1a5192" stroke-width="2"/>
+  <g fill="#deebff" stroke="#6491c1" stroke-width="1.5">
+    <circle cx="324" cy="338" r="17"/><circle cx="412" cy="338" r="17"/>
+    <circle cx="500" cy="338" r="17"/><circle cx="588" cy="338" r="17"/>
+    <circle cx="676" cy="338" r="17"/><circle cx="764" cy="338" r="17"/>
+  </g>
+  <g fill="#1a5192" font-size="13" font-weight="700" text-anchor="middle">
+    <text x="324" y="343">E1</text><text x="412" y="343">E2</text>
+    <text x="500" y="343">E3</text><text x="588" y="343">E4</text>
+    <text x="676" y="343">E5</text><text x="764" y="343">E6</text>
+    <text x="266" y="370" font-size="14">Start</text>
+    <text x="855" y="370" font-size="14">More events</text>
+  </g>
+  <text x="480" y="409" font-size="14" text-anchor="middle" fill="#445e77">Time flows from left to right. Retention determines how much of either stream is available to replay.</text>
+</svg>

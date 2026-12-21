@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="566" viewBox="0 0 960 566" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+  <title id="title">AWS streaming architecture with Kinesis, Firehose and Managed Flink</title>
+  <desc id="desc">Shop events arrive in Amazon Kinesis Data Streams, with records retained in shards. Managed Service for Apache Flink reads and transforms events, updating a dashboard serving store or publishing derived events to another stream. Amazon Data Firehose independently buffers raw events and delivers them to Amazon S3.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0L7 3.5L0 7Z" fill="#416b91"/>
+    </marker>
+  </defs>
+  <rect width="960" height="566" rx="16" fill="#f6f9fd"/>
+  <text x="26" y="40" font-size="26" font-weight="700" fill="#192f49">AWS streaming architecture</text>
+  <text x="26" y="67" font-size="17" fill="#445e77">Example: live checkout analytics and raw-event archival</text>
+
+  <g fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M480 130V150"/>
+    <path d="M480 254V271H247V291"/>
+    <path d="M480 254V271H713V291"/>
+    <path d="M247 378V399H138V419"/>
+    <path d="M247 378V399H356V419"/>
+    <path d="M713 378V419"/>
+  </g>
+  <rect x="226" y="86" width="508" height="44" rx="8" fill="#fff" stroke="#c1d0df"/>
+  <text x="480" y="106" text-anchor="middle" font-size="16" font-weight="700" fill="#192f49">Shop applications and services</text>
+  <text x="480" y="122" text-anchor="middle" font-size="13" fill="#445e77">Clicks · checkout events · payments</text>
+
+  <rect x="214" y="150" width="532" height="104" rx="10" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="480" y="177" text-anchor="middle" font-size="20" font-weight="700" fill="#1a5192">Amazon Kinesis Data Streams</text>
+  <text x="480" y="198" text-anchor="middle" font-size="15" fill="#445e77">Ingest and retain raw records for independent reads</text>
+  <g fill="#fff" stroke="#b4c8dd">
+    <rect x="230" y="208" width="156" height="30" rx="6"/>
+    <rect x="402" y="208" width="156" height="30" rx="6"/>
+    <rect x="574" y="208" width="156" height="30" rx="6"/>
+  </g>
+  <g font-size="14" fill="#1a5192" font-weight="700" text-anchor="middle">
+    <text x="308" y="228">Shard 1</text><text x="480" y="228">Shard 2</text><text x="652" y="228">Shard 3</text>
+  </g>
+  <text x="337" y="266" font-size="13" fill="#37628d" text-anchor="middle">Read independently</text>
+  <text x="623" y="266" font-size="13" fill="#37628d" text-anchor="middle">Read independently</text>
+
+  <!-- Stateful processing lane -->
+  <rect x="24" y="291" width="446" height="87" rx="9" fill="#fff3cd" stroke="#d6b865"/>
+  <text x="247" y="316" text-anchor="middle" font-size="17" font-weight="700" fill="#854d0e">Amazon Managed Service for Apache Flink</text>
+  <text x="247" y="340" text-anchor="middle" font-size="15" fill="#445e77">Validate, enrich and aggregate in real time</text>
+  <text x="247" y="361" text-anchor="middle" font-size="14" fill="#445e77">Formerly Kinesis Data Analytics for Apache Flink</text>
+
+  <rect x="24" y="419" width="218" height="75" rx="8" fill="#d9f5ea" stroke="#8ab9a6"/>
+  <text x="133" y="445" text-anchor="middle" font-size="16" font-weight="700" fill="#066453">Serving database</text>
+  <text x="133" y="466" text-anchor="middle" font-size="14" fill="#445e77">Live metrics</text>
+  <text x="133" y="483" text-anchor="middle" font-size="14" fill="#445e77">for dashboards</text>
+  <rect x="252" y="419" width="218" height="75" rx="8" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="361" y="445" text-anchor="middle" font-size="16" font-weight="700" fill="#1a5192">Derived event stream</text>
+  <text x="361" y="466" text-anchor="middle" font-size="14" fill="#445e77">Further consumers</text>
+  <text x="361" y="483" text-anchor="middle" font-size="14" fill="#445e77">and processors</text>
+
+  <!-- Buffered delivery lane -->
+  <rect x="490" y="291" width="446" height="87" rx="9" fill="#eee8fa" stroke="#c4aedf"/>
+  <text x="713" y="316" text-anchor="middle" font-size="19" font-weight="700" fill="#5f4788">Amazon Data Firehose</text>
+  <text x="713" y="340" text-anchor="middle" font-size="15" fill="#445e77">Buffer raw records by size or time</text>
+  <text x="713" y="361" text-anchor="middle" font-size="14" fill="#445e77">Formerly Kinesis Data Firehose</text>
+  <text x="727" y="405" font-size="13" fill="#37628d">Deliver</text>
+  <rect x="490" y="419" width="446" height="75" rx="8" fill="#d9f5ea" stroke="#8ab9a6"/>
+  <text x="713" y="445" text-anchor="middle" font-size="17" font-weight="700" fill="#066453">Amazon S3 data lake</text>
+  <text x="713" y="467" text-anchor="middle" font-size="14" fill="#445e77">Raw history for batch analytics and reprocessing</text>
+  <text x="713" y="484" text-anchor="middle" font-size="13" fill="#445e77">Example delivery destination</text>
+
+  <rect x="24" y="508" width="912" height="41" rx="8" fill="#e9edf3"/>
+  <text x="480" y="525" text-anchor="middle" font-size="15" font-weight="700" fill="#192f49">Kinesis retains · Flink processes · Firehose delivers</text>
+  <text x="480" y="542" text-anchor="middle" font-size="13" fill="#445e77">Each reader can consume the same events for a different downstream purpose.</text>
+</svg>

@@ -73,6 +73,9 @@
 !assets/blockchain-land-registry-transaction.svg
 !assets/blockchain-hash-link-tampering.svg
 !assets/blockchain-network-types.svg
+!assets/bounded-and-unbounded-data-streams.svg
+!assets/streaming-data-storage-and-processing.svg
+!assets/aws-streaming-kinesis-firehose-flink.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa

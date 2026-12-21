@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="510" viewBox="0 0 960 510" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+  <title id="title">How streaming data is collected, stored, processed and delivered</title>
+  <desc id="desc">Shop producers send keyed events to a partitioned retained log with offsets. Independent consumers read the log. A stateful processor updates a dashboard store, and a delivery consumer archives raw events in object storage. The retained log allows replay while processing checkpoints support recovery.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0L7 3.5L0 7Z" fill="#416b91"/>
+    </marker>
+  </defs>
+  <rect width="960" height="510" rx="16" fill="#f6f9fd"/>
+  <text x="26" y="40" font-size="26" font-weight="700" fill="#192f49">How a streaming data pipeline works</text>
+  <text x="26" y="67" font-size="17" fill="#445e77">One retained event history can feed independent processing and delivery applications.</text>
+
+  <!-- Producers -->
+  <rect x="24" y="105" width="188" height="324" rx="10" fill="#fff" stroke="#c1d0df"/>
+  <text x="118" y="132" text-anchor="middle" font-size="18" font-weight="700" fill="#192f49">Event producers</text>
+  <g text-anchor="middle" font-size="15" fill="#1a5192" font-weight="700">
+    <rect x="39" y="150" width="158" height="58" rx="7" fill="#e4efff"/>
+    <text x="118" y="174">Shop frontend</text><text x="118" y="194" font-size="13" font-weight="400" fill="#445e77">Product views</text>
+    <rect x="39" y="220" width="158" height="58" rx="7" fill="#e4efff"/>
+    <text x="118" y="244">Checkout service</text><text x="118" y="264" font-size="13" font-weight="400" fill="#445e77">Purchases</text>
+    <rect x="39" y="290" width="158" height="58" rx="7" fill="#e4efff"/>
+    <text x="118" y="314">Payment service</text><text x="118" y="334" font-size="13" font-weight="400" fill="#445e77">Payment events</text>
+  </g>
+  <text x="118" y="390" text-anchor="middle" font-size="14" fill="#445e77">Keys and timestamps</text>
+
+  <path d="M212 250H274" stroke="#416b91" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="243" y="239" text-anchor="middle" font-size="13" fill="#37628d" font-weight="700">Write</text>
+
+  <!-- Retained stream -->
+  <rect x="274" y="105" width="310" height="324" rx="10" fill="#eaf2ff" stroke="#9ab8df"/>
+  <text x="429" y="132" text-anchor="middle" font-size="18" font-weight="700" fill="#192f49">Retained event log</text>
+  <text x="429" y="152" font-size="15" text-anchor="middle" fill="#445e77">Example: Kafka topic</text>
+  <g fill="#fff" stroke="#b4c8dd">
+    <rect x="289" y="169" width="280" height="81" rx="8"/>
+    <rect x="289" y="261" width="280" height="81" rx="8"/>
+  </g>
+  <g fill="#1a5192" font-size="14" font-weight="700">
+    <text x="302" y="190">Partition 0</text><text x="302" y="282">Partition 1</text>
+  </g>
+  <g fill="#dceaff" stroke="#9ab8df">
+    <rect x="302" y="201" width="58" height="35" rx="5"/><rect x="367" y="201" width="58" height="35" rx="5"/>
+    <rect x="432" y="201" width="58" height="35" rx="5"/><rect x="497" y="201" width="58" height="35" rx="5"/>
+    <rect x="302" y="293" width="58" height="35" rx="5"/><rect x="367" y="293" width="58" height="35" rx="5"/>
+    <rect x="432" y="293" width="58" height="35" rx="5"/><rect x="497" y="293" width="58" height="35" rx="5"/>
+  </g>
+  <g font-size="13" fill="#192f49" text-anchor="middle">
+    <text x="331" y="223">Offset 0</text><text x="396" y="223">Offset 1</text><text x="461" y="223">Offset 2</text><text x="526" y="223">Offset 3</text>
+    <text x="331" y="315">Offset 0</text><text x="396" y="315">Offset 1</text><text x="461" y="315">Offset 2</text><text x="526" y="315">Offset 3</text>
+  </g>
+  <text x="429" y="371" text-anchor="middle" font-size="15" font-weight="700" fill="#1a5192">Retain records for replay</text>
+  <text x="429" y="394" text-anchor="middle" font-size="14" fill="#445e77">Each consumer tracks its own position.</text>
+
+  <!-- Independent consumers and their destinations -->
+  <g stroke="#416b91" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M584 196H644"/><path d="M584 351H644"/>
+    <path d="M790 200V219"/><path d="M790 353V372"/>
+  </g>
+  <g text-anchor="middle" fill="#37628d" font-size="13" font-weight="700">
+    <text x="614" y="185">Read</text><text x="614" y="340">Read</text>
+  </g>
+  <rect x="644" y="105" width="292" height="95" rx="9" fill="#fff3cd" stroke="#d6b865"/>
+  <text x="790" y="132" text-anchor="middle" font-size="18" font-weight="700" fill="#854d0e">Stream processor</text>
+  <text x="790" y="155" text-anchor="middle" font-size="15" fill="#445e77">Flink: five-minute checkout counts</text>
+  <text x="790" y="178" text-anchor="middle" font-size="14" fill="#445e77">State and checkpoints</text>
+  <rect x="644" y="219" width="292" height="57" rx="8" fill="#d9f5ea" stroke="#8ab9a6"/>
+  <text x="790" y="242" text-anchor="middle" font-size="16" font-weight="700" fill="#066453">Serving store → dashboard</text>
+  <text x="790" y="262" text-anchor="middle" font-size="14" fill="#445e77">Live aggregated results</text>
+
+  <rect x="644" y="290" width="292" height="63" rx="9" fill="#eee8fa" stroke="#c4aedf"/>
+  <text x="790" y="315" text-anchor="middle" font-size="17" font-weight="700" fill="#5f4788">Delivery consumer</text>
+  <text x="790" y="337" text-anchor="middle" font-size="14" fill="#445e77">Group and write raw events</text>
+  <rect x="644" y="372" width="292" height="57" rx="8" fill="#d9f5ea" stroke="#8ab9a6"/>
+  <text x="790" y="395" text-anchor="middle" font-size="16" font-weight="700" fill="#066453">Object storage / data lake</text>
+  <text x="790" y="415" text-anchor="middle" font-size="14" fill="#445e77">Historical datasets</text>
+
+  <rect x="24" y="444" width="912" height="46" rx="8" fill="#e9edf3"/>
+  <text x="480" y="463" text-anchor="middle" font-size="15" fill="#192f49" font-weight="700">Recovery and replay</text>
+  <text x="480" y="482" text-anchor="middle" font-size="14" fill="#445e77">Resume from the saved progress or reread available events from an earlier position.</text>
+</svg>
