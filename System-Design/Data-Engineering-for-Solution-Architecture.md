@@ -67,6 +67,8 @@
     - [What Is dbt?](#what-is-dbt)
     - [How dbt Works](#how-dbt-works)
     - [Worked Example: Sales Data Mart in PostgreSQL](#worked-example-sales-data-mart-in-postgresql)
+    - [dbt SQL and Python Models](#dbt-sql-and-python-models)
+      - [Worked Example: Python Feature Engineering on Databricks](#worked-example-python-feature-engineering-on-databricks)
     - [dbt Editions and Deployment Choices](#dbt-editions-and-deployment-choices)
     - [When to Choose dbt](#when-to-choose-dbt)
   - [Batch, Streaming, and Interactive Queries](#batch-streaming-and-interactive-queries)
@@ -1069,6 +1071,121 @@ Query the published mart with `SELECT * FROM analytics.daily_sales ORDER BY regi
 | 2026-12-20 | South | 1 | 150.00 |
 
 BI tools such as Superset or Metabase, as well as authorized analytical applications, can now query the documented mart. A larger project could use a separate warehouse, repeated incremental builds and additional tests for refunds, currency conversion and reconciliation with source records.
+
+#### dbt SQL and Python Models
+
+dbt supports both **SQL models** and **Python models** within a single project on compatible data platforms. SQL models are a natural fit for relational transformations such as joins, filters, aggregations and business metrics. Python models extend this approach to feature engineering, statistical computations and transformations that benefit from Python libraries and DataFrame APIs.
+
+| Design consideration | SQL model | Python model |
+| --- | --- | --- |
+| **File and logic** | A `.sql` file containing a query, usually using SQL and Jinja | A `.py` file containing a `model(dbt, session)` function that returns a single DataFrame |
+| **Upstream dependencies** | `{{ ref('model_name') }}` and `{{ source('source_name', 'table_name') }}` | `dbt.ref('model_name')` and `dbt.source('source_name', 'table_name')`, returning DataFrames |
+| **Execution** | dbt submits SQL to the connected data platform | dbt submits Python code for execution in the platform's supported Python runtime |
+| **Materialization** | View, table, incremental and other adapter-supported options | Table or incremental, subject to adapter support |
+| **Typical use case** | Business rules, joins, SQL analytics and data marts | Feature engineering, statistical algorithms, custom transformations and supported Python libraries |
+| **Tests, documentation and lineage** | Managed as dbt project resources | Uses the same dbt dependencies, YAML documentation and SQL-based data tests |
+
+The `model(dbt, session)` function receives two arguments from dbt. `dbt` provides model configuration and dependency access. `session` represents the connected platform's Python execution environment, such as a Spark session. The function returns the transformed DataFrame, and the adapter handles publishing it as a model relation. External Python packages must be available in the target runtime. Python models support table and incremental materializations. View and ephemeral materializations are available only for supported SQL models. [Official Python model guide](https://docs.getdbt.com/docs/build/python-models) · [Materializations](https://docs.getdbt.com/docs/build/materializations)
+
+**Supported execution environments.** According to the dbt v2 documentation, native Python models are supported on **Snowflake** (Snowpark), **BigQuery** (supported BigQuery DataFrames and Spark-based execution) and **Databricks** (PySpark). Check the adapter's runtime, version, library and incremental-strategy requirements. In the PostgreSQL v1 example above, dbt runs SQL models. Python transformations for that PostgreSQL pipeline can be executed by a separate Python job or Spark application, with its results loaded into tables used by dbt. [Supported data platforms](https://docs.getdbt.com/docs/supported-data-platforms?version=2.0) · [Python model configurations](https://docs.getdbt.com/reference/resource-configs/python-model-configs)
+
+##### Worked Example: Python Feature Engineering on Databricks
+
+Suppose the shop uses Databricks as its analytical platform and wants to prepare features for a downstream sales forecasting model. Use the same illustrative `stg_orders` and `daily_sales` SQL model logic as in the previous example, ported to the Databricks target with its raw source table already populated. The `daily_sales` SQL model produces one completed-sales summary per date and region. A dbt Python model can calculate a log-transformed sales feature and mean completed-order value using PySpark.
+
+```mermaid
+flowchart LR
+    RAW["Raw orders"] --> STG["stg_orders · SQL"]
+    STG --> SALES["daily_sales · SQL"]
+    SALES --> BI["BI dashboards"]
+    SALES --> FEAT["daily_sales_features · Python / PySpark"]
+    FEAT --> MODEL["sales_features_for_ml · SQL"]
+    MODEL --> ML["ML feature consumption"]
+    classDef data fill:#dbeafe,stroke:#111,color:#111
+    classDef process fill:#fff3cd,stroke:#111,color:#111
+    classDef output fill:#dcfce7,stroke:#111,color:#111
+    class RAW,STG,SALES data
+    class FEAT,MODEL process
+    class BI,ML output
+```
+
+All four dbt models participate in one dependency graph. The BI dashboard can use the shared sales mart, while an ML workflow can consume the derived feature table. The example shows how SQL-based business logic and Python feature engineering can be combined. These simple numerical transformations can also be expressed in SQL. Python is especially useful when subsequent models require richer statistical methods or supported ML libraries.
+
+**1. Create the Python model.** Save the following as `models/daily_sales_features.py` in a dbt project connected to Databricks. Configure the project to use a compatible Python-capable cluster or job compute according to the [Databricks adapter configuration](https://docs.getdbt.com/reference/resource-configs/databricks-configs?version=2).
+
+```python
+from pyspark.sql import functions as F
+
+
+def model(dbt, session):
+    dbt.config(materialized="table")
+
+    daily_sales = dbt.ref("daily_sales")
+
+    features = daily_sales.withColumn(
+        "log_gross_sales",
+        F.when(F.col("gross_sales") >= 0, F.log1p(F.col("gross_sales"))),
+    ).withColumn(
+        "mean_completed_order_value",
+        F.when(
+            F.col("completed_orders") > 0,
+            F.col("gross_sales") / F.col("completed_orders"),
+        ),
+    )
+
+    return features
+```
+
+The model references the upstream SQL model using `dbt.ref()`. `log1p(x)` calculates the natural logarithm of `1 + x`, which compresses the scale of non-negative sales values and supports zero. The mean order value divides gross sales by the completed-order count. Invalid negative gross sales or zero completed-order counts yield null for the corresponding feature in this example, allowing a later data-quality check to flag them. Returning a PySpark DataFrame allows the adapter to write the result as a table on the target platform.
+
+Using the earlier sample order records, the calculated features are approximately:
+
+| sales_date | region | completed_orders | gross_sales | log_gross_sales | mean_completed_order_value |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 2026-12-20 | North | 2 | 200.00 | 5.3033 | 100.00 |
+| 2026-12-20 | South | 1 | 150.00 | 5.0173 | 150.00 |
+
+**2. Document and test the feature model.** Add the model entry to the project's `models/models.yml` under `models:` (the following is a minimal standalone YAML example for this model):
+
+```yaml
+version: 2
+models:
+  - name: daily_sales_features
+    description: Historical completed-sales features by date and region.
+    columns:
+      - name: sales_date
+        data_tests:
+          - not_null
+      - name: region
+        data_tests:
+          - not_null
+      - name: log_gross_sales
+        data_tests:
+          - not_null
+      - name: mean_completed_order_value
+        data_tests:
+          - not_null
+```
+
+**3. Publish a downstream SQL model.** Create `models/sales_features_for_ml.sql` to demonstrate that a SQL model can also read the result of a Python model.
+
+```sql
+{{ config(materialized='view') }}
+
+SELECT
+    sales_date,
+    region,
+    completed_orders,
+    log_gross_sales,
+    mean_completed_order_value
+FROM {{ ref('daily_sales_features') }}
+```
+
+**4. Build and test both languages together.** In the configured Databricks dbt project, use `dbt build --select +sales_features_for_ml` to build the downstream SQL view and its upstream SQL and Python dependencies. To run just the Python model when upstream data is current, use `dbt run --select daily_sales_features`. The target needs the necessary database and compute privileges, and the Python model runs remotely on the configured platform.
+
+For ML forecasting, join historical feature rows to a later target window using an appropriate prediction cutoff. Features calculated from the completed day's sales can help predict future sales. Using that same day's completed totals to predict its sales before the day finishes would expose future information and cause data leakage. See [Publishing Trustworthy Outputs](#publishing-trustworthy-outputs).
+
+> **Mental model.** dbt coordinates SQL and Python transformations through the same dependency graph, documentation and testing workflow. The configured data platform executes each transformation using its supported runtime.
 
 #### dbt Editions and Deployment Choices
 
