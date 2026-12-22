@@ -72,6 +72,9 @@
       - [Worked Example: Python Feature Engineering on Databricks](#worked-example-python-feature-engineering-on-databricks)
     - [dbt Editions and Deployment Choices](#dbt-editions-and-deployment-choices)
     - [When to Choose dbt](#when-to-choose-dbt)
+    - [dbt-Managed Data Marts for Agentic NL2SQL](#dbt-managed-data-marts-for-agentic-nl2sql)
+      - [Model Metadata and Template Retrieval](#model-metadata-and-template-retrieval)
+      - [dbt Semantic Layer, MetricFlow and MCP](#dbt-semantic-layer-metricflow-and-mcp)
   - [Batch, Streaming, and Interactive Queries](#batch-streaming-and-interactive-queries)
   - [Time, State, and Flow Control](#time-state-and-flow-control)
   - [Processing and Consumption Tools](#processing-and-consumption-tools)
@@ -1264,6 +1267,77 @@ dbt v2 reached general availability in September 2026. The open-source runtime i
 These tools can work together. For example, an Airflow workflow can trigger a scheduled source extraction, wait for warehouse loading, run `dbt build`, check quality results and publish the output for BI consumption. AWS Glue or Spark can prepare complex input files upstream, and dbt can build SQL-based analytical marts afterward. Evaluate compute costs, adapter compatibility, deployment constraints and the complexity of the transformations.
 
 > **Mental model.** Ingestion collects and loads data. dbt transforms it inside the data platform using reusable, tested models. BI tools visualize the resulting analytical datasets.
+
+#### dbt-Managed Data Marts for Agentic NL2SQL
+
+**Natural language to SQL (NL2SQL)** allows users to ask analytical questions in plain language and receive answers based on database queries. A useful architecture for an enterprise AI Analyst is **retrieval-guided, template-based NL2SQL**. The system retrieves relevant published data models and approved query templates, extracts the user's requested parameters and executes a controlled query against a governed analytical dataset.
+
+Consider an on-premises banking PostgreSQL platform with domain-specific data marts for cash loans, deposits, credit cards, POS and HR. dbt models can standardize source records, document business rules, test the data and build published analytical views or tables. A separate AI application can then query the marts according to the authenticated employee's permissions.
+
+```mermaid
+flowchart TB
+    SOURCE["Core banking, deposits, HR and other source systems"] --> IN["Scheduled ingestion / CDC"]
+    IN --> RAW["Raw tables in the analytical database"]
+    RAW --> DBT["dbt build: SQL transformations and data tests"]
+    DBT --> MART[("Published PostgreSQL domain marts")]
+    DBT --> META["Model descriptions, columns, lineage, quality and freshness"]
+    META --> CATALOG["Versioned catalog of published relations and approved templates"]
+    CATALOG --> V[("Vector / hybrid metadata index")]
+    U["Bank employee question"] --> AG["LangGraph AI Analyst"]
+    V --> AG
+    AG --> Q["Approved template + typed parameters + authorization"]
+    Q --> MART
+    MART --> RESP["Grounded analytical answer"]
+    classDef data fill:#dbeafe,stroke:#111,color:#111
+    classDef process fill:#fff3cd,stroke:#111,color:#111
+    classDef output fill:#dcfce7,stroke:#111,color:#111
+    class SOURCE,RAW,MART,META,CATALOG,V data
+    class IN,DBT,AG,Q process
+    class U,RESP output
+```
+
+The data engineering pipeline runs on a schedule or in response to approved ingestion events. The AI Analyst reads the successfully published data marts during user requests. If a requested dataset is stale, the system can report its freshness or follow a separately authorized refresh workflow. This makes repeated analytical questions cheaper to answer and helps maintain consistent business definitions.
+
+##### Model Metadata and Template Retrieval
+
+dbt project artifacts contain information useful for the AI application's **data catalog**, including descriptions, source and model dependencies, compiled relations, documented columns and tests. Depending on the dbt version and configuration, the application can read `manifest.json`, `catalog.json`, semantic metadata or the v2 dbt Information Schema. The publication pipeline can export approved metadata after successful builds so a retrieval index matches the deployed data model version. [dbt artifacts](https://docs.getdbt.com/reference/artifacts/dbt-artifacts) · [Manifest](https://docs.getdbt.com/reference/artifacts/manifest-json) · [dbt Information Schema](https://docs.getdbt.com/docs/build/dbt-information-schema?version=2.0)
+
+For example, a catalog entry for a banking mart might describe:
+
+| Metadata | Illustrative value |
+| --- | --- |
+| Domain | Cash loans |
+| Model | `disbursement_daily` |
+| Published relation | `cash_loan.disbursement_daily` |
+| Business description | Daily disbursed cash-loan amounts in AZN by branch |
+| Grain | One row per business date and branch |
+| Columns | `business_date`, `branch_id`, `amount_azn` |
+| Business rule | Include posted cash-loan disbursements under the bank's approved metric definition |
+| Approved query template | `loan_disbursement_by_branch` |
+| Parameters | `start_date` inclusive, `end_date` exclusive |
+| Governance | Domain owner, access policy, model and template versions, freshness and test status |
+
+Embed the descriptions of approved models and templates and store those embeddings with stable IDs and catalog metadata. At request time, compare the user's question embedding with descriptions using cosine similarity, optionally combine the results with keyword search and rerank the candidates. Filter retrieval by the caller's permitted domains and datasets. A high similarity score indicates semantic relevance; validate columns, grain, freshness, permissions and the requested metric before choosing a template. The deployed model, not the retrieved description, supplies the actual data.
+
+The agent can retrieve descriptions for dbt SQL models and the published outputs of compatible dbt Python models. For NL2SQL, the query operates against the resulting approved relational datasets. On PostgreSQL, separate Python jobs can supply analytical input tables for dbt SQL models when native Python execution is unavailable through the adapter.
+
+> **Mental model.** dbt prepares the documented data foundation. The searchable catalog helps an AI agent identify a suitable dataset and approved query. LangGraph coordinates the user-request workflow, and the database executes the query.
+
+See [Worked Design: Retrieval-Guided NL2SQL for a Banking AI Analyst](Agentic-Systems-Design.md#worked-design-retrieval-guided-nl2sql-for-a-banking-ai-analyst) for the LangGraph sequence, parameter contract, Jinja template and SQL execution controls.
+
+##### dbt Semantic Layer, MetricFlow and MCP
+
+A **semantic layer** defines the business meaning of data, including standard metrics, dimensions used for filtering and grouping, and entities that connect datasets. For example, the cash-loan team can define `total_cash_loan_disbursement` as the sum of approved disbursement amounts, and expose `branch` and `business_date` as dimensions. A consumer can request the metric with a branch grouping and a date range without reproducing the underlying aggregation rules in every query.
+
+| Component | Responsibility and deployment consideration |
+| --- | --- |
+| **MetricFlow** | Apache 2.0 open-source component that interprets semantic model and metric definitions and constructs SQL for supported metric requests. It can be installed and used locally with compatible dbt projects. |
+| **dbt Semantic Layer** | Provides interfaces for querying governed metrics and dimensions over published models. The managed service layer, gateway and APIs are commercial dbt platform capabilities on supported plans. |
+| **dbt MCP Server** | Model Context Protocol integration for AI applications to discover dbt metadata, lineage, metrics and supported query capabilities. It offers self-hosted and dbt-hosted remote configurations. Available tools depend on authentication, configuration and platform access. |
+
+For an on-premises system, evaluate a local dbt project with exported metadata, approved SQL templates and read-only PostgreSQL query tools. Local MetricFlow is another option for standardized metric requests when the project and adapter support it. Where the commercial dbt platform is permitted, the Semantic Layer APIs can provide governed dynamic metric queries, and the MCP integration can expose selected discovery and analytical query tools to the agent. Use separate, explicitly authorized tooling for dbt administration, builds and other state-changing actions.
+
+These capabilities can complement template retrieval. A semantic layer is suited to flexible requests using governed metrics and dimensions, while controlled templates suit recurring, precisely defined reports. Evaluate free-form NL2SQL for questions requiring additional exploration with a constrained read-only query path. [Semantic Layer architecture and licensing](https://docs.getdbt.com/docs/use-dbt-semantic-layer/sl-architecture) · [Local MetricFlow](https://docs.getdbt.com/docs/build/metricflow-commands) · [dbt MCP Server](https://docs.getdbt.com/docs/dbt-ai/about-mcp)
 
 ### Batch, Streaming, and Interactive Queries
 

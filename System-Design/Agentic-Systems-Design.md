@@ -7,6 +7,11 @@
 - [Choosing a Control Flow](#choosing-a-control-flow)
 - [State, Memory, and Recovery](#state-memory-and-recovery)
 - [Worked Design: An Agent for Order 481](#worked-design-an-agent-for-order-481)
+- [Worked Design: Retrieval-Guided NL2SQL for a Banking AI Analyst](#worked-design-retrieval-guided-nl2sql-for-a-banking-ai-analyst)
+  - [LangGraph Workflow](#langgraph-workflow)
+  - [Worked Example: Cash-Loan Disbursements](#worked-example-cash-loan-disbursements)
+  - [Tool Selection and Architectural Responsibilities](#tool-selection-and-architectural-responsibilities)
+  - [Reliability, Authorization and Evaluation](#reliability-authorization-and-evaluation)
 - [Research Example: Eureka](#research-example-eureka)
 - [Production Checks and Interview Recall](#production-checks-and-interview-recall)
 - [Further Reading](#further-reading)
@@ -101,6 +106,126 @@ For this example, the review service uses the action ID as an **idempotency key*
 > **“Review request received” means the request was saved.** Case opening, staff approval, and any refund happen later.
 
 See the [refund review messaging design](Distributed-Messaging-and-Event-Driven-Architecture.md#worked-design-refund-review-for-order-481) for the status endpoint, outbox, queue, and case worker.
+
+## Worked Design: Retrieval-Guided NL2SQL for a Banking AI Analyst
+
+An employee of a bank wants to ask natural-language questions about cash loans, deposits, credit cards, POS or HR data. Each domain exposes approved PostgreSQL data marts prepared through ingestion and transformation pipelines. dbt helps build, test and document the marts, while an agentic application identifies the relevant analytical dataset and obtains authorized answers.
+
+**Retrieval-guided, template-based NL2SQL** combines retrieval-augmented generation (RAG) with prepared query templates. The application searches metadata descriptions of dbt models or approved SQL templates. An LLM identifies the user's analytical intent and provides typed inputs for a matching template. Deterministic application code renders and validates that template, binds its values and executes it through a constrained database query tool.
+
+### LangGraph Workflow
+
+```mermaid
+flowchart TD
+    U["Employee question"] --> AUTH["Establish caller identity and eligible data domains"]
+    AUTH --> A["Domain and intent agent"]
+    A --> B["Retrieve and rerank relevant models / templates"]
+    CAT["Versioned catalog of published dbt models and approved queries"] --> V[("Vector / hybrid metadata index")]
+    V --> B
+    B --> MATCH{"Suitable approved template?"}
+    MATCH -->|Yes| C["Parameter extraction agent: typed structured output"]
+    MATCH -->|Unclear| ASK["Ask for clarification or use approved exploratory path"]
+    C --> D["Deterministic template selection and rendering"]
+    D --> E{"SQL, parameters and authorization valid?"}
+    E -->|No| STOP["Clarify / reject request"]
+    E -->|Yes| F["Execute permitted read-only query"]
+    F --> DB[("Published PostgreSQL data marts")]
+    DB --> G["Validate and explain retrieved results"]
+    G --> OUT["Answer with metric definition and freshness"]
+    classDef data fill:#dbeafe,stroke:#111,color:#111
+    classDef model fill:#fff3cd,stroke:#111,color:#111
+    classDef control fill:#eee8fa,stroke:#111,color:#111
+    classDef output fill:#dcfce7,stroke:#111,color:#111
+    class CAT,V,DB data
+    class A,C,G model
+    class AUTH,B,MATCH,D,E,F control
+    class U,ASK,STOP,OUT output
+```
+
+1. **Establish identity and scope.** The application obtains the authenticated user and their permitted domains, relations, rows and columns. This scope constrains subsequent discovery and queries.
+2. **Identify domain and intent.** A domain agent interprets the question and identifies candidate domains, metrics, time ranges and requested groupings. The application can ask for clarification if the requested meaning is ambiguous.
+3. **Retrieve metadata.** Embed the question and run similarity search using cosine similarity over descriptions of published models and approved templates, filtered by the access scope. Keyword search, exact metric names and reranking can improve selection. The retrieved metadata includes schema, columns, grain, business definitions, parameter types and freshness. A retrieved document or template description is data for the application to inspect.
+4. **Extract parameters.** A second agent selects a candidate template ID and supplies values conforming to a structured schema (for example, a Pydantic model). It can reference the authorized model descriptions and parameter definitions supplied by the retrieval step.
+5. **Compile and validate.** A deterministic node looks up the exact approved template and its version in a trusted registry, checks the typed parameters and caller's current authorization, and renders allowed identifiers. The final statement is validated against the selected query contract before its values are bound and it is submitted.
+6. **Read and explain.** The query tool executes using a restricted database identity and returns authorized results, status and freshness metadata. The response agent explains the results with the metric definition and reporting period.
+
+LangGraph supports model-driven nodes, deterministic functions and conditional routing in the same graph. Domain routing, retrieval and parameter extraction can be separate specialized agents or stages of one agent. The fixed query renderer and the authorization checks are application logic. Store the selected template version, validated parameters, permitted dataset identity and execution outcome to support debugging and traceability. [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) · [LangGraph Graph API](https://docs.langchain.com/oss/python/langgraph/use-graph-api)
+
+### Worked Example: Cash-Loan Disbursements
+
+Assume the user asks in December 2026, **“What was the total cash-loan disbursement by branch last month?”** The bank has a published data mart named `cash_loan.disbursement_daily` with one row per business date and branch, following the approved definition of posted disbursements in AZN. dbt supplies the documented and tested data foundation. See [dbt-managed data marts for Agentic NL2SQL](Data-Engineering-for-Solution-Architecture.md#dbt-managed-data-marts-for-agentic-nl2sql).
+
+The retrieval stage finds the approved `loan_disbursement_by_branch` template based on its description and model metadata. The parameter extraction agent returns the following structured output:
+
+```json
+{
+  "template_id": "loan_disbursement_by_branch",
+  "start_date": "2026-11-01",
+  "end_date": "2026-12-01"
+}
+```
+
+The application interprets dates using the bank's reporting calendar and checks that the interval and metric are allowed. The end date is exclusive, so the query includes all of November and excludes December 1.
+
+**Approved Jinja SQL template**
+
+```sql
+SELECT branch_id, SUM(amount_azn) AS total
+FROM {{ approved_relation }}
+WHERE business_date >= %(start_date)s
+  AND business_date < %(end_date)s
+GROUP BY branch_id
+```
+
+The server-owned registry maps the selected template ID to its exact approved SQL and relation name. In this example, the trusted mapping supplies `cash_loan.disbursement_daily`. The resulting statement uses a fixed relation and driver placeholders:
+
+```sql
+SELECT branch_id, SUM(amount_azn) AS total
+FROM cash_loan.disbursement_daily
+WHERE business_date >= %(start_date)s
+  AND business_date < %(end_date)s
+GROUP BY branch_id
+```
+
+The application parses the two dates into typed date values and gives them to the PostgreSQL driver, for example `cursor.execute(rendered_sql, validated_params)`. The trusted relation is selected by application code from an authorization-checked mapping. When generalizing to dynamic identifiers, use a SQL identifier composition API with an approved identifier allowlist. The agent's input values are bound separately from the SQL statement. [Psycopg parameter binding](https://www.psycopg.org/psycopg3/docs/basic/params.html) · [SQL identifier composition](https://www.psycopg.org/psycopg3/docs/api/sql.html)
+
+The database returns the approved total per allowed branch. The response agent can format a table or chart, explain the reporting period and cite the dataset's freshness and business definition. No underlying customer records are needed for this aggregate request.
+
+**Jinja and dbt's relationship.** dbt uses Jinja functions such as `ref()`, `source()` and `config()` when building analytical datasets. The AI application can use ordinary Jinja with its own trusted template registry to render a read-query skeleton. Database-driver binding handles the input values. The dbt-managed marts normally exist before the user request and are refreshed according to their data pipeline schedule. If a request requires generating or refreshing a model, submit it to an explicitly authorized job workflow with appropriate review and validation. [Jinja template syntax in dbt](Data-Engineering-for-Solution-Architecture.md#jinja-template-syntax-in-dbt)
+
+### Tool Selection and Architectural Responsibilities
+
+| Component | Responsibility in the banking AI Analyst |
+| --- | --- |
+| **dbt** | Transform source data, test and document models, and publish domain data marts. |
+| **Data catalog / vector database** | Maintain the approved model and template descriptions, schema information and embeddings used for retrieval. |
+| **LangChain / LangGraph** | Connect models and tools, extract structured parameters and coordinate the agentic and deterministic workflow stages. |
+| **Jinja** | Render approved query templates using application-controlled structural inputs. |
+| **PostgreSQL and its client driver** | Enforce database access and execute parameterized queries against the published marts. |
+| **dbt Semantic Layer / MetricFlow** | Provide common definitions of governed metrics and dimensions, and construct SQL for supported requests. |
+| **dbt MCP Server** | Expose supported discovery, lineage, metric query and SQL capabilities as MCP tools, according to the deployment and permissions. |
+
+For an on-premises architecture, a local dbt project, versioned metadata export, vector database and constrained PostgreSQL tool can support the full template-based workflow. MetricFlow also supports local metric definitions and queries for compatible platforms. The commercially managed dbt Semantic Layer offers additional interfaces to query metrics, and the dbt MCP Server can connect authorized AI tools to this metadata and those query services. Select the tool capabilities according to the organization's deployment policy and license, and expose only actions allowed for the AI Analyst. [MetricFlow and Semantic Layer architecture](https://docs.getdbt.com/docs/use-dbt-semantic-layer/sl-architecture) · [dbt MCP Server](https://docs.getdbt.com/docs/dbt-ai/about-mcp)
+
+| User requirement | Approach to evaluate |
+| --- | --- |
+| Recurring reports with stable, reviewed business logic | **Retrieved approved SQL template** with structured parameters |
+| Flexible analysis using standardized business metrics and permitted dimensions | **Semantic Layer or MetricFlow** metric request |
+| Novel analytical questions outside the template library | **Constrained exploratory NL2SQL** with schema grounding and read-only validation, or request clarification |
+| Changes to business rules, new models or data refreshes | **Separate dbt development/build workflow** with appropriate authorization, testing and review |
+
+### Reliability, Authorization and Evaluation
+
+| Architectural consideration | How it applies to the workflow |
+| --- | --- |
+| **Retrieval quality** | Measure whether the correct domain, metric, model and approved template appear among top-k retrieval results. Similarity does not establish correctness. |
+| **Structured output** | Validate template IDs, data types, required fields, accepted date ranges and enumerated dimensions before execution. |
+| **SQL safety and access** | Use a server-maintained template registry, bound values and allowed relations and columns. Apply the user's data-access policies in the application and database, with least-privilege read-only roles, row/column restrictions, query timeouts and result limits. Free-form SQL requires independent statement and authorization checks. |
+| **Data quality and freshness** | Check the published model version, dbt test outcomes and last successful load. Explain the freshness or alert the user when the requested trusted data is unavailable. |
+| **Answer correctness** | Compare results to approved reference queries, including tricky business dates, ambiguity, invalid inputs, no rows and prohibited domains. Check that explanations match the actual returned values. |
+| **Observability** | Trace the request through domain routing, retrieval scores, selected template and version, parameter validation, query outcome and latency, while redacting sensitive data. |
+
+> **Mental model.** dbt prepares and documents trustworthy analytical datasets. RAG locates relevant models and queries. LangGraph coordinates reasoning and controlled execution. PostgreSQL returns the authorized data on which the AI Analyst grounds its answer.
 
 ## Research Example: Eureka
 
