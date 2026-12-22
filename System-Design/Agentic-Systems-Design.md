@@ -190,7 +190,37 @@ WHERE business_date >= %(start_date)s
 GROUP BY branch_id
 ```
 
-The application parses the two dates into typed date values and gives them to the PostgreSQL driver, for example `cursor.execute(rendered_sql, validated_params)`. The trusted relation is selected by application code from an authorization-checked mapping. When generalizing to dynamic identifiers, use a SQL identifier composition API with an approved identifier allowlist. The agent's input values are bound separately from the SQL statement. [Psycopg parameter binding](https://www.psycopg.org/psycopg3/docs/basic/params.html) · [SQL identifier composition](https://www.psycopg.org/psycopg3/docs/api/sql.html)
+**Why does the rendered SQL still contain date placeholders?** There are two distinct steps in preparing the query for execution.
+
+1. **Jinja template rendering** resolves `{{ approved_relation }}` to `cash_loan.disbursement_daily`, selected by application code from an authorization-checked mapping.
+2. **PostgreSQL parameter binding** supplies the actual dates to the database driver separately. The `%(start_date)s` and `%(end_date)s` placeholders are Psycopg's named parameter syntax and remain in the rendered SQL until the driver prepares the query for execution.
+
+After validating the agent's structured output and the query, execute the rendered statement with typed date values:
+
+```python
+from datetime import date
+
+validated_params = {
+    "start_date": date(2026, 11, 1),
+    "end_date": date(2026, 12, 1),
+}
+
+cursor.execute(rendered_sql, validated_params)
+```
+
+The query executed against PostgreSQL is logically equivalent to the following SQL with literal dates, shown here for understanding:
+
+```sql
+SELECT branch_id, SUM(amount_azn) AS total
+FROM cash_loan.disbursement_daily
+WHERE business_date >= DATE '2026-11-01'
+  AND business_date < DATE '2026-12-01'
+GROUP BY branch_id
+```
+
+> **Mental model.** Jinja resolves the trusted SQL structure. Parameter binding supplies the actual values separately, helping prevent SQL injection from those values. The application also validates structural inputs, permissions and the complete query.
+
+When generalizing to dynamic identifiers, use a SQL identifier composition API with an approved identifier allowlist. [Psycopg parameter binding](https://www.psycopg.org/psycopg3/docs/basic/params.html) · [SQL identifier composition](https://www.psycopg.org/psycopg3/docs/api/sql.html)
 
 The database returns the approved total per allowed branch. The response agent can format a table or chart, explain the reporting period and cite the dataset's freshness and business definition. No underlying customer records are needed for this aggregate request.
 
