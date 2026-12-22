@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+  <title id="title">ELT data transformation architecture with dbt</title>
+  <desc id="desc">Operational sources feed an ingestion tool that loads raw tables into a database or warehouse. A dbt runner submits model transformations to the data platform. Staging, intermediate and mart models are connected by dependencies. BI dashboards and authorized analytical and AI applications read the published data marts. Tests, documentation, lineage and scheduling support the model workflow.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L7 3.5L0 7Z" fill="#416b91"/></marker>
+  </defs>
+  <rect width="960" height="520" rx="16" fill="#f6f9fd"/>
+  <text x="26" y="40" font-size="26" font-weight="700" fill="#192f49">How dbt fits into an ELT pipeline</text>
+  <text x="26" y="67" font-size="17" fill="#445e77">Example: publish reusable sales data marts for analysts and applications.</text>
+
+  <!-- dbt runtime and configuration -->
+  <rect x="258" y="90" width="468" height="76" rx="10" fill="#fff3cd" stroke="#d6b865"/>
+  <text x="492" y="115" font-size="19" text-anchor="middle" font-weight="700" fill="#854d0e">dbt runner (CLI or managed job)</text>
+  <text x="492" y="138" font-size="15" text-anchor="middle" fill="#445e77">SQL models · Git · dependencies · tests · documentation</text>
+  <text x="492" y="155" font-size="13" text-anchor="middle" fill="#445e77">Scheduled or triggered by an orchestrator</text>
+  <rect x="24" y="186" width="183" height="88" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="115.5" y="212" font-size="18" font-weight="700" fill="#192f49" text-anchor="middle">Source systems</text>
+  <text x="115.5" y="235" font-size="14" fill="#445e77" text-anchor="middle">Orders and payments</text>
+  <text x="115.5" y="255" font-size="14" fill="#445e77" text-anchor="middle">Catalog and refunds</text>
+  <rect x="24" y="301" width="183" height="104" rx="9" fill="#eee8fa" stroke="#c4aedf"/>
+  <text x="115.5" y="327" font-size="18" font-weight="700" fill="#5f4788" text-anchor="middle">Ingestion tool</text>
+  <text x="115.5" y="350" font-size="15" fill="#445e77" text-anchor="middle">Extract and load</text>
+  <text x="115.5" y="373" font-size="14" fill="#445e77" text-anchor="middle">Airbyte / DMS</text>
+  <text x="115.5" y="390" font-size="14" fill="#445e77" text-anchor="middle">or scheduled job</text>
+  <path d="M115.5 274V301" stroke="#416b91" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <!-- Execution inside the analytical database / warehouse -->
+  <rect x="234" y="186" width="512" height="245" rx="11" fill="#edf7f2" stroke="#abd0bf"/>
+  <text x="490" y="210" font-size="18" font-weight="700" fill="#066453" text-anchor="middle">Database / analytical warehouse</text>
+  <text x="490" y="230" font-size="13" fill="#445e77" text-anchor="middle">PostgreSQL, BigQuery, Redshift or another supported platform</text>
+  <path d="M492 166V186" stroke="#416b91" stroke-width="2" stroke-dasharray="5 4" fill="none" marker-end="url(#arrow)"/>
+  <text x="504" y="179" font-size="13" fill="#37628d">Submits SQL</text>
+
+  <g text-anchor="middle" fill="#192f49">
+    <rect x="250" y="274" width="142" height="110" rx="8" fill="#fff" stroke="#8ab9a6"/>
+    <text x="321" y="300" font-size="17" font-weight="700" fill="#066453">Raw tables</text>
+    <text x="321" y="324" font-size="14">raw.orders</text>
+    <text x="321" y="345" font-size="14">raw.refunds</text>
+    <text x="321" y="367" font-size="12" fill="#445e77">Ingestion-owned</text>
+
+    <rect x="418" y="246" width="142" height="61" rx="8" fill="#fff3cd" stroke="#d6b865"/>
+    <text x="489" y="269" font-size="16" font-weight="700" fill="#854d0e">Staging models</text>
+    <text x="489" y="291" font-size="14">Clean / standardize</text>
+    <rect x="418" y="344" width="142" height="61" rx="8" fill="#fff3cd" stroke="#d6b865"/>
+    <text x="489" y="367" font-size="15" font-weight="700" fill="#854d0e">Intermediate</text>
+    <text x="489" y="389" font-size="14">Join / enrich</text>
+
+    <rect x="586" y="274" width="144" height="110" rx="8" fill="#d9f5ea" stroke="#8ab9a6"/>
+    <text x="658" y="300" font-size="17" font-weight="700" fill="#066453">Data marts</text>
+    <text x="658" y="324" font-size="14">daily_sales</text>
+    <text x="658" y="345" font-size="14">refund_summary</text>
+    <text x="658" y="367" font-size="12" fill="#445e77">Views / tables</text>
+  </g>
+  <g stroke="#416b91" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M207 353H250"/>
+    <path d="M392 329H405V277H418"/>
+    <path d="M489 307V344"/>
+    <path d="M560 375H573V329H586"/>
+  </g>
+  <text x="228" y="342" font-size="12" text-anchor="middle" fill="#37628d">Load</text>
+  <text x="501" y="329" font-size="12" fill="#854d0e">ref()</text>
+  <text x="490" y="421" font-size="12" text-anchor="middle" fill="#445e77">The platform executes the transformations in dependency order.</text>
+
+  <!-- Downstream data consumers -->
+  <rect x="774" y="234" width="162" height="79" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="855" y="259" font-size="17" font-weight="700" fill="#192f49" text-anchor="middle">BI dashboards</text>
+  <text x="855" y="281" font-size="14" fill="#445e77" text-anchor="middle">Superset / Metabase</text>
+  <text x="855" y="300" font-size="13" fill="#445e77" text-anchor="middle">Business reporting</text>
+  <rect x="774" y="347" width="162" height="79" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="855" y="372" font-size="17" font-weight="700" fill="#192f49" text-anchor="middle">Applications</text>
+  <text x="855" y="394" font-size="14" fill="#445e77" text-anchor="middle">Analytics / AI</text>
+  <text x="855" y="413" font-size="13" fill="#445e77" text-anchor="middle">Authorized queries</text>
+  <g stroke="#416b91" stroke-width="2" fill="none" marker-end="url(#arrow)">
+    <path d="M730 329H758V273H774"/>
+    <path d="M758 329V387H774"/>
+  </g>
+
+  <rect x="24" y="451" width="912" height="51" rx="9" fill="#e9edf3"/>
+  <text x="480" y="472" font-size="15" font-weight="700" text-anchor="middle" fill="#192f49">Ingestion loads data · dbt transforms data · consumers use the published datasets</text>
+  <text x="480" y="491" font-size="14" text-anchor="middle" fill="#445e77">Apply data tests, access policies, documentation and lineage throughout.</text>
+</svg>

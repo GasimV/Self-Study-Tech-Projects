@@ -63,6 +63,12 @@
   - [Worked Example: Choosing Storage for an Online Shop](#worked-example-choosing-storage-for-an-online-shop)
 - [Processing, Analytics, and Visualization](#processing-analytics-and-visualization)
   - [ETL and ELT](#etl-and-elt)
+  - [Data Transformation with dbt](#data-transformation-with-dbt)
+    - [What Is dbt?](#what-is-dbt)
+    - [How dbt Works](#how-dbt-works)
+    - [Worked Example: Sales Data Mart in PostgreSQL](#worked-example-sales-data-mart-in-postgresql)
+    - [dbt Editions and Deployment Choices](#dbt-editions-and-deployment-choices)
+    - [When to Choose dbt](#when-to-choose-dbt)
   - [Batch, Streaming, and Interactive Queries](#batch-streaming-and-interactive-queries)
   - [Time, State, and Flow Control](#time-state-and-flow-control)
   - [Processing and Consumption Tools](#processing-and-consumption-tools)
@@ -879,6 +885,216 @@ The distinction depends on **which target** is under discussion. A pipeline can 
 
 For the sales dataset, transformations might standardize timestamps, validate amounts and currencies, apply status/refund rules, join a versioned region mapping, and aggregate totals. Preserve the information needed to explain or reproduce the result under the retention policy.
 
+### Data Transformation with dbt
+
+#### What Is dbt?
+
+**dbt (data build tool)** is a data transformation framework used by data engineers and **analytics engineers** to turn raw data already loaded into an analytical data platform into reusable, documented and tested datasets. Teams express business logic through SQL models (and Python models on supported platforms). dbt coordinates the required transformations and uses the connected database, warehouse or query engine to execute them.
+
+For example, the online shop loads order and refund records into staging schemas in its data warehouse. dbt can clean the raw records, join them, apply agreed business definitions and publish a sales data mart for BI reporting. A change to the business logic can be tracked in Git, tested and deployed like other software changes. [What is dbt?](https://docs.getdbt.com/docs/introduction)
+
+#### How dbt Works
+
+![Source systems feed an ingestion tool that loads raw tables into PostgreSQL or a warehouse. dbt models transform those tables within the platform through a dependency graph of staging, intermediate and mart models. Tests and documentation accompany the pipeline, and BI and AI applications consume the published datasets.](assets/dbt-elt-transformation-architecture.svg)
+
+[Open full-size dbt ELT architecture](assets/dbt-elt-transformation-architecture.svg)
+
+1. **Extract and load.** An ingestion component such as Airbyte, DMS or a scheduled Python job transfers source records into raw tables. The ingestion process owns extraction, CDC or retry behavior.
+2. **Define transformation models.** A dbt SQL model is a query that describes a resulting analytical dataset. A staging model can standardize source fields, an intermediate model can join related records, and a mart model can publish business metrics.
+3. **Build the dependency graph.** `source()` refers to declared source tables and `ref()` refers to another dbt resource, establishing dependencies. dbt uses these relationships to build a **directed acyclic graph (DAG)** that determines execution order and where independent work can be parallelized.
+4. **Materialize results.** A model's materialization determines how its result is represented. It may be a view, a physical table, an incremental table or another supported form. dbt generates and submits the relevant SQL using the target platform's adapter.
+5. **Test, document and publish.** Data tests check assumptions such as non-null IDs, uniqueness and relationships. Documentation and lineage describe model meaning, dependencies and downstream usage. A scheduler or CI/CD pipeline can run builds, tests and publication on a defined schedule.
+
+| dbt concept | Purpose | Example |
+| --- | --- | --- |
+| **Model** | Define reusable transformations in code | `stg_orders` standardizes raw order records. |
+| **Source** | Declare existing data supplied by other systems | `source('shop', 'orders')` identifies the ingestion-owned table. |
+| **Reference (`ref`)** | Build on an existing model and declare a dependency | `ref('stg_orders')` connects the daily sales model to staging. |
+| **DAG and lineage** | Describe execution dependencies and trace data from source to derived outputs | Inspect which sales dashboards may be affected by a change to the orders model. |
+| **Materialization** | Specify how model results are exposed or persisted | A staging view and a persisted reporting table |
+| **Incremental processing** | Process only the chosen new or changed records during regular runs | Merge newly ingested orders using a stable key and handle late changes according to a defined rule. |
+| **Data tests and contracts** | Check data assumptions and declare expected model structure where supported | Ensure order IDs are unique and required columns have the expected types. |
+| **Documentation and version control** | Preserve dataset definitions, project history and reviewable changes | Document the meaning of gross sales and approve modifications through pull requests. |
+
+Incremental models require a correctly designed change filter, key and update strategy. Plan late arrivals, corrected records, deletes and full rebuilds when deciding whether incrementality is suitable. Data tests reveal violations of their declared expectations, and the team must decide how to quarantine, correct or publish affected outputs. [SQL models](https://docs.getdbt.com/docs/build/sql-models) · [Materializations](https://docs.getdbt.com/docs/build/materializations) · [Data tests](https://docs.getdbt.com/docs/build/data-tests)
+
+#### Worked Example: Sales Data Mart in PostgreSQL
+
+Consider an on-premises PostgreSQL analytical database named `shop_analytics`. An ingestion component has populated `raw.orders`. dbt will publish the staging view `analytics.stg_orders` and the reporting table `analytics.daily_sales` within the same database.
+
+For this example, **gross sales** means the sum of completed order amounts, before refunds. The source owns the order records, while the analytical models implement this reporting definition. The following is a standalone learning example for a test database and uses dbt v1 with the supported PostgreSQL adapter.
+
+**1. Prepare illustrative input.** Assume an existing PostgreSQL database and an authorized ingestion user. Create this source schema and table in the example database, then load sample records.
+
+```sql
+CREATE SCHEMA raw;
+
+CREATE TABLE raw.orders (
+    order_id bigint PRIMARY KEY,
+    order_date date NOT NULL,
+    region text NOT NULL,
+    status text NOT NULL,
+    amount numeric(12, 2) NOT NULL
+);
+
+INSERT INTO raw.orders VALUES
+    (101, '2026-12-20', 'North', 'COMPLETED', 120.00),
+    (102, '2026-12-20', 'North', 'COMPLETED',  80.00),
+    (103, '2026-12-20', 'South', 'COMPLETED', 150.00),
+    (104, '2026-12-20', 'South', 'CANCELLED',  60.00);
+```
+
+**2. Install and configure dbt.** Use a Python environment supported by the selected dbt v1 release. The PostgreSQL adapter remains a v1 installation path as documented in December 2026.
+
+```powershell
+python -m pip install "dbt-core>=1.10,<2" "dbt-postgres>=1.9,<2"
+dbt --version
+dbt init shop_analytics
+cd shop_analytics
+```
+
+When initializing the project, select the PostgreSQL adapter. Use the models below in this learning project and omit the generated demonstration models if present. A minimal `dbt_project.yml` can specify:
+
+```yaml
+name: shop_analytics
+version: '1.0.0'
+config-version: 2
+profile: shop_analytics
+model-paths: [models]
+```
+
+Configure the connection in `~/.dbt/profiles.yml` (in the user's home directory), for example:
+
+```yaml
+shop_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: localhost
+      port: 5432
+      user: dbt_reader_writer
+      password: "{{ env_var('DBT_PG_PASSWORD') }}"
+      dbname: shop_analytics
+      schema: analytics
+      threads: 2
+```
+
+Assume `dbt_reader_writer` already exists and is permitted to connect to the database, read `raw.orders` and create or update models in the `analytics` schema. Set `DBT_PG_PASSWORD` securely in the environment before running dbt. For remote PostgreSQL connections, configure the appropriate TLS and network access. Keep the connection profile and credentials outside Git. [PostgreSQL adapter setup](https://docs.getdbt.com/docs/local/connect-data-platform/postgres-setup) · [Namespace and adapter migration](https://docs.getdbt.com/docs/dbt/dbt-namespace-migration)
+
+**3. Declare the source and its tests.** Save `models/sources.yml`:
+
+```yaml
+version: 2
+sources:
+  - name: shop
+    schema: raw
+    tables:
+      - name: orders
+        columns:
+          - name: order_id
+            data_tests:
+              - not_null
+              - unique
+```
+
+**4. Standardize the source records.** Save `models/stg_orders.sql`:
+
+```sql
+{{ config(materialized='view') }}
+
+SELECT
+    order_id,
+    order_date,
+    trim(region) AS region,
+    lower(trim(status)) AS status,
+    amount
+FROM {{ source('shop', 'orders') }}
+```
+
+**5. Build the data mart.** Save `models/daily_sales.sql`:
+
+```sql
+{{ config(materialized='table') }}
+
+SELECT
+    order_date AS sales_date,
+    region,
+    COUNT(*) AS completed_orders,
+    SUM(amount) AS gross_sales
+FROM {{ ref('stg_orders') }}
+WHERE status = 'completed'
+GROUP BY order_date, region
+```
+
+Document the models in `models/models.yml` and add a few model-level tests:
+
+```yaml
+version: 2
+models:
+  - name: stg_orders
+    description: Standardized order records from raw ingestion.
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+  - name: daily_sales
+    description: Daily completed-order count and gross sales by region.
+    columns:
+      - name: sales_date
+        data_tests:
+          - not_null
+      - name: region
+        data_tests:
+          - not_null
+```
+
+**6. Run and verify.** From the project directory, run the connection check, build the sales model and its upstream dependencies, then generate and serve project documentation:
+
+```powershell
+dbt debug
+dbt build --select +daily_sales
+dbt docs generate
+dbt docs serve
+```
+
+`dbt build` executes the selected models and their applicable tests in dependency order. The leading `+` includes upstream resources. The documentation commands expose project metadata and lineage in the local documentation interface. In a real project, CI/CD and scheduling can manage these commands. [dbt build (v1)](https://docs.getdbt.com/reference/commands/build?version=1) · [dbt docs (v1)](https://docs.getdbt.com/reference/commands/cmd-docs?version=1)
+
+Query the published mart with `SELECT * FROM analytics.daily_sales ORDER BY region;`. The expected results for the sample input are:
+
+| sales_date | region | completed_orders | gross_sales |
+| --- | --- | --- | --- |
+| 2026-12-20 | North | 2 | 200.00 |
+| 2026-12-20 | South | 1 | 150.00 |
+
+BI tools such as Superset or Metabase, as well as authorized analytical applications, can now query the documented mart. A larger project could use a separate warehouse, repeated incremental builds and additional tests for refunds, currency conversion and reconciliation with source records.
+
+#### dbt Editions and Deployment Choices
+
+| Edition or distribution | Licensing and deployment | When to consider it |
+| --- | --- | --- |
+| **dbt Core v1** | Apache 2.0 open-source Python-based CLI with individually installed adapters | Existing projects or data platforms that still use a supported v1 adapter, including PostgreSQL in the example above |
+| **dbt OSS (formerly dbt Core v2)** | Apache 2.0 open-source v2 runtime, self-hosted | Organizations requiring a fully open-source v2 distribution and supported adapters |
+| **dbt v2 (formerly Fusion)** | Free locally installable distribution with additional proprietary capabilities and optional commercial features | Teams wanting the full v2 CLI experience where adapter support and licensing fit their requirements |
+| **dbt Platform (formerly dbt Cloud)** | Commercial hosted platform, with edition-dependent capabilities | Managed development, job scheduling, CI/CD, documentation hosting, monitoring and team collaboration |
+
+dbt v2 reached general availability in September 2026. The open-source runtime is now called dbt OSS and the full distribution is called dbt. The v1 generation remains relevant for existing projects and adapters. Check supported platforms, features and versions before choosing or upgrading an engine. [Official distribution comparison](https://docs.getdbt.com/blog/comparing-dbt-and-dbt-oss) · [Supported data platforms](https://docs.getdbt.com/docs/supported-data-platforms) · [dbt setup](https://docs.getdbt.com/docs/about-setup)
+
+#### When to Choose dbt
+
+| Requirement | Technology to evaluate | Architectural fit |
+| --- | --- | --- |
+| Reusable SQL transformations, lineage, data tests and documented analytical models | **dbt** | ELT transformation inside a supported database, warehouse or query engine |
+| Large-scale distributed file processing, complex code-based transformations or Spark ML workloads | **Apache Spark** | Distributed compute across workers, with Python, SQL and other supported APIs |
+| Scheduling, retries and dependencies across heterogeneous pipeline stages | **Apache Airflow** | Orchestrate extraction, dbt builds, Spark jobs and publishing tasks |
+| AWS-managed integration, cataloging and distributed transformation jobs | **AWS Glue** | AWS-native ETL, data catalog and managed processing infrastructure |
+| Continuous stateful event processing and low-latency stream analytics | **Apache Flink** | Stream transformations as events arrive, with state and checkpoint management |
+
+These tools can work together. For example, an Airflow workflow can trigger a scheduled source extraction, wait for warehouse loading, run `dbt build`, check quality results and publish the output for BI consumption. AWS Glue or Spark can prepare complex input files upstream, and dbt can build SQL-based analytical marts afterward. Evaluate compute costs, adapter compatibility, deployment constraints and the complexity of the transformations.
+
+> **Mental model.** Ingestion collects and loads data. dbt transforms it inside the data platform using reusable, tested models. BI tools visualize the resulting analytical datasets.
+
 ### Batch, Streaming, and Interactive Queries
 
 | Mode | What triggers the work | Example |
@@ -911,6 +1127,7 @@ Define whether late events update earlier results, go to a correction path, or a
 | --- | --- | --- |
 | **Distributed processing** | Apache Spark, Apache Flink | Execute transformations and stateful computations across workers |
 | **SQL query engine** | Amazon Athena or a warehouse's query engine | Execute analytical queries over supported datasets |
+| **SQL data transformation** | [dbt](#data-transformation-with-dbt) | Build reusable, tested and documented analytical models inside a supported data platform |
 | **Workflow orchestration** | Apache Airflow | Schedule tasks, dependencies, and workflow recovery |
 | **Interactive exploration** | Notebooks and SQL clients | Investigate data and develop analyses |
 | **BI / reporting** | Power BI, Tableau, or another integrated BI tool | Present governed metrics, reports, and dashboards |
