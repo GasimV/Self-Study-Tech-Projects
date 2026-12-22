@@ -1270,7 +1270,7 @@ These tools can work together. For example, an Airflow workflow can trigger a sc
 
 #### dbt-Managed Data Marts for Agentic NL2SQL
 
-**Natural language to SQL (NL2SQL)** allows users to ask analytical questions in plain language and receive answers based on database queries. A useful architecture for an enterprise AI Analyst is **retrieval-guided, template-based NL2SQL**. The system retrieves relevant published data models and approved query templates, extracts the user's requested parameters and executes a controlled query against a governed analytical dataset.
+**Natural language to SQL (NL2SQL)** allows users to ask analytical questions in plain language and receive answers based on database queries. A useful architecture for an enterprise AI Analyst combines **retrieval-guided, template-based NL2SQL** with fully dynamic LLM-generated SQL for authorized exploratory questions. The system retrieves relevant published data models and approved query templates, then extracts parameters for an appropriate template or generates new SQL from the retrieved schema and business definitions. Both paths execute through a common validation and authorization layer against governed analytical datasets.
 
 Consider an on-premises banking PostgreSQL platform with domain-specific data marts for cash loans, deposits, credit cards, POS and HR. dbt models can standardize source records, document business rules, test the data and build published analytical views or tables. A separate AI application can then query the marts according to the authenticated employee's permissions.
 
@@ -1285,15 +1285,20 @@ flowchart TB
     CATALOG --> V[("Vector / hybrid metadata index")]
     U["Bank employee question"] --> AG["LangGraph AI Analyst"]
     V --> AG
-    AG --> Q["Approved template + typed parameters + authorization"]
+    AG --> PATH{"Suitable template?"}
+    PATH -->|Yes| T["Approved template + typed parameters"]
+    PATH -->|No match, clear and permitted| DYN["LLM-generated dynamic SQL + typed parameters"]
+    PATH -->|Ambiguous or unauthorized| STOP["Clarify / reject request"]
+    T --> Q["SQL and authorization validation"]
+    DYN --> Q
     Q --> MART
     MART --> RESP["Grounded analytical answer"]
     classDef data fill:#dbeafe,stroke:#111,color:#111
     classDef process fill:#fff3cd,stroke:#111,color:#111
     classDef output fill:#dcfce7,stroke:#111,color:#111
     class SOURCE,RAW,MART,META,CATALOG,V data
-    class IN,DBT,AG,Q process
-    class U,RESP output
+    class IN,DBT,AG,PATH,T,DYN,Q process
+    class U,RESP,STOP output
 ```
 
 The data engineering pipeline runs on a schedule or in response to approved ingestion events. The AI Analyst reads the successfully published data marts during user requests. If a requested dataset is stale, the system can report its freshness or follow a separately authorized refresh workflow. This makes repeated analytical questions cheaper to answer and helps maintain consistent business definitions.
@@ -1337,7 +1342,7 @@ A **semantic layer** defines the business meaning of data, including standard me
 
 For an on-premises system, evaluate a local dbt project with exported metadata, approved SQL templates and read-only PostgreSQL query tools. Local MetricFlow is another option for standardized metric requests when the project and adapter support it. Where the commercial dbt platform is permitted, the Semantic Layer APIs can provide governed dynamic metric queries, and the MCP integration can expose selected discovery and analytical query tools to the agent. Use separate, explicitly authorized tooling for dbt administration, builds and other state-changing actions.
 
-These capabilities can complement template retrieval. A semantic layer is suited to flexible requests using governed metrics and dimensions, while controlled templates suit recurring, precisely defined reports. Evaluate free-form NL2SQL for questions requiring additional exploration with a constrained read-only query path. [Semantic Layer architecture and licensing](https://docs.getdbt.com/docs/use-dbt-semantic-layer/sl-architecture) · [Local MetricFlow](https://docs.getdbt.com/docs/build/metricflow-commands) · [dbt MCP Server](https://docs.getdbt.com/docs/dbt-ai/about-mcp)
+These capabilities can complement template retrieval. A semantic layer is suited to flexible requests using governed metrics and dimensions, while controlled templates suit recurring, precisely defined reports. Fully dynamic LLM-generated SQL is an explicit fallback for novel analytical questions when the intent is clear, the necessary data is authorized and the query passes the constrained read-only validation path. [Semantic Layer architecture and licensing](https://docs.getdbt.com/docs/use-dbt-semantic-layer/sl-architecture) · [Local MetricFlow](https://docs.getdbt.com/docs/build/metricflow-commands) · [dbt MCP Server](https://docs.getdbt.com/docs/dbt-ai/about-mcp)
 
 ### Batch, Streaming, and Interactive Queries
 

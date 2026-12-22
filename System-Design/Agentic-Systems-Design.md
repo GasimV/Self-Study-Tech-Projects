@@ -111,7 +111,7 @@ See the [refund review messaging design](Distributed-Messaging-and-Event-Driven-
 
 An employee of a bank wants to ask natural-language questions about cash loans, deposits, credit cards, POS or HR data. Each domain exposes approved PostgreSQL data marts prepared through ingestion and transformation pipelines. dbt helps build, test and document the marts, while an agentic application identifies the relevant analytical dataset and obtains authorized answers.
 
-**Retrieval-guided, template-based NL2SQL** combines retrieval-augmented generation (RAG) with prepared query templates. The application searches metadata descriptions of dbt models or approved SQL templates. An LLM identifies the user's analytical intent and provides typed inputs for a matching template. Deterministic application code renders and validates that template, binds its values and executes it through a constrained database query tool.
+**Retrieval-guided, template-based NL2SQL** combines retrieval-augmented generation (RAG) with prepared query templates. The application searches metadata descriptions of dbt models or approved SQL templates. An LLM identifies the user's analytical intent and provides typed inputs for a matching template. Deterministic application code renders and validates that template, binds its values and executes it through a constrained database query tool. When there is no suitable template and the question can be answered using permitted data, **fully dynamic LLM-generated SQL** provides an exploratory fallback using the retrieved schema and business definitions.
 
 ### LangGraph Workflow
 
@@ -124,10 +124,13 @@ flowchart TD
     V --> B
     B --> MATCH{"Suitable approved template?"}
     MATCH -->|Yes| C["Parameter extraction agent: typed structured output"]
-    MATCH -->|Unclear| ASK["Ask for clarification or use approved exploratory path"]
+    MATCH -->|No match, intent clear and permitted| DYN["Dynamic SQL generation agent: LLM writes new SQL using authorized schema"]
+    MATCH -->|Ambiguous| ASK["Ask for clarification"]
+    MATCH -->|Unsupported or unauthorized| STOP["Clarify / reject request"]
     C --> D["Deterministic template selection and rendering"]
     D --> E{"SQL, parameters and authorization valid?"}
-    E -->|No| STOP["Clarify / reject request"]
+    DYN --> E
+    E -->|No| STOP
     E -->|Yes| F["Execute permitted read-only query"]
     F --> DB[("Published PostgreSQL data marts")]
     DB --> G["Validate and explain retrieved results"]
@@ -137,7 +140,7 @@ flowchart TD
     classDef control fill:#eee8fa,stroke:#111,color:#111
     classDef output fill:#dcfce7,stroke:#111,color:#111
     class CAT,V,DB data
-    class A,C,G model
+    class A,C,DYN,G model
     class AUTH,B,MATCH,D,E,F control
     class U,ASK,STOP,OUT output
 ```
@@ -145,11 +148,11 @@ flowchart TD
 1. **Establish identity and scope.** The application obtains the authenticated user and their permitted domains, relations, rows and columns. This scope constrains subsequent discovery and queries.
 2. **Identify domain and intent.** A domain agent interprets the question and identifies candidate domains, metrics, time ranges and requested groupings. The application can ask for clarification if the requested meaning is ambiguous.
 3. **Retrieve metadata.** Embed the question and run similarity search using cosine similarity over descriptions of published models and approved templates, filtered by the access scope. Keyword search, exact metric names and reranking can improve selection. The retrieved metadata includes schema, columns, grain, business definitions, parameter types and freshness. A retrieved document or template description is data for the application to inspect.
-4. **Extract parameters.** A second agent selects a candidate template ID and supplies values conforming to a structured schema (for example, a Pydantic model). It can reference the authorized model descriptions and parameter definitions supplied by the retrieval step.
-5. **Compile and validate.** A deterministic node looks up the exact approved template and its version in a trusted registry, checks the typed parameters and caller's current authorization, and renders allowed identifiers. The final statement is validated against the selected query contract before its values are bound and it is submitted.
+4. **Choose query generation path.** When a template fits, a parameter extraction agent selects its ID and supplies typed values conforming to a structured schema (for example, a Pydantic model). When no template fits, the intent is clear and exploratory querying is authorized, a dynamic SQL generation agent writes a new query from the retrieved, permitted schema, business rules and relevant relationships. The application asks a clarifying question when the intent is ambiguous and rejects unsupported or unauthorized requests.
+5. **Compile and validate.** For the template path, a deterministic node looks up the approved version in the registry, checks the parameters and renders allowed identifiers. The dynamic path submits newly generated SQL and typed values to the same validation stage. Independently parse the statement (including subqueries and common table expressions) and check read-only operations, permitted relations, columns and functions, access scope and resource limits. Bind values through the database driver and execute only after validation succeeds. [PostgreSQL privileges](https://www.postgresql.org/docs/current/ddl-priv.html) · [Read-only transactions](https://www.postgresql.org/docs/current/sql-set-transaction.html)
 6. **Read and explain.** The query tool executes using a restricted database identity and returns authorized results, status and freshness metadata. The response agent explains the results with the metric definition and reporting period.
 
-LangGraph supports model-driven nodes, deterministic functions and conditional routing in the same graph. Domain routing, retrieval and parameter extraction can be separate specialized agents or stages of one agent. The fixed query renderer and the authorization checks are application logic. Store the selected template version, validated parameters, permitted dataset identity and execution outcome to support debugging and traceability. [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) · [LangGraph Graph API](https://docs.langchain.com/oss/python/langgraph/use-graph-api)
+LangGraph supports model-driven nodes, deterministic functions and conditional routing in the same graph. Domain routing, retrieval, parameter extraction and dynamic SQL generation can be separate specialized agents or stages of one agent. The fixed query renderer and the authorization checks are application logic. Store the query-generation path, selected template version or generated query, validated parameters, permitted dataset identity and execution outcome to support debugging and traceability. [LangGraph overview](https://docs.langchain.com/oss/python/langgraph/overview) · [LangGraph Graph API](https://docs.langchain.com/oss/python/langgraph/use-graph-api)
 
 ### Worked Example: Cash-Loan Disbursements
 
@@ -191,6 +194,26 @@ The application parses the two dates into typed date values and gives them to th
 
 The database returns the approved total per allowed branch. The response agent can format a table or chart, explain the reporting period and cite the dataset's freshness and business definition. No underlying customer records are needed for this aggregate request.
 
+**Fully dynamic SQL example.** Suppose the employee instead asks, “Which three branches had the highest cash-loan disbursements last month, and what percentage of the total did each contribute?” If no approved template expresses this calculation, an authorized exploratory path can retrieve the same mart's schema and business rules and let the LLM generate a new SQL query such as:
+
+```sql
+WITH branch_totals AS (
+    SELECT branch_id, SUM(amount_azn) AS total
+    FROM cash_loan.disbursement_daily
+    WHERE business_date >= %(start_date)s
+      AND business_date < %(end_date)s
+    GROUP BY branch_id
+)
+SELECT branch_id,
+       total,
+       100.0 * total / NULLIF(SUM(total) OVER (), 0) AS share_pct
+FROM branch_totals
+ORDER BY total DESC, branch_id
+LIMIT 3
+```
+
+The query is generated from the user's intent and retrieved metadata, including the new aggregation, ordering and limit. The denominator includes all branches visible under the caller's enforced data-access scope for that month. The common validation and read-only execution stages still apply to the generated statement and its bound dates.
+
 **Jinja and dbt's relationship.** dbt uses Jinja functions such as `ref()`, `source()` and `config()` when building analytical datasets. The AI application can use ordinary Jinja with its own trusted template registry to render a read-query skeleton. Database-driver binding handles the input values. The dbt-managed marts normally exist before the user request and are refreshed according to their data pipeline schedule. If a request requires generating or refreshing a model, submit it to an explicitly authorized job workflow with appropriate review and validation. [Jinja template syntax in dbt](Data-Engineering-for-Solution-Architecture.md#jinja-template-syntax-in-dbt)
 
 ### Tool Selection and Architectural Responsibilities
@@ -211,7 +234,8 @@ For an on-premises architecture, a local dbt project, versioned metadata export,
 | --- | --- |
 | Recurring reports with stable, reviewed business logic | **Retrieved approved SQL template** with structured parameters |
 | Flexible analysis using standardized business metrics and permitted dimensions | **Semantic Layer or MetricFlow** metric request |
-| Novel analytical questions outside the template library | **Constrained exploratory NL2SQL** with schema grounding and read-only validation, or request clarification |
+| Novel analytical questions outside the template library with clear, authorized intent | **Fully dynamic LLM-generated SQL** grounded in retrieved schema and business definitions, subject to common validation and read-only execution |
+| Ambiguous, unsupported or unauthorized requests | **Clarification or rejection** according to the user's intent and access scope |
 | Changes to business rules, new models or data refreshes | **Separate dbt development/build workflow** with appropriate authorization, testing and review |
 
 ### Reliability, Authorization and Evaluation
@@ -220,10 +244,10 @@ For an on-premises architecture, a local dbt project, versioned metadata export,
 | --- | --- |
 | **Retrieval quality** | Measure whether the correct domain, metric, model and approved template appear among top-k retrieval results. Similarity does not establish correctness. |
 | **Structured output** | Validate template IDs, data types, required fields, accepted date ranges and enumerated dimensions before execution. |
-| **SQL safety and access** | Use a server-maintained template registry, bound values and allowed relations and columns. Apply the user's data-access policies in the application and database, with least-privilege read-only roles, row/column restrictions, query timeouts and result limits. Free-form SQL requires independent statement and authorization checks. |
+| **SQL safety and access** | Use a server-maintained template registry, bound values and allowed relations and columns. Apply the user's data-access policies in the application and database, with least-privilege read-only roles, row/column restrictions, query timeouts and result limits. Independently inspect dynamically generated SQL for prohibited operations, relations, columns and functions. |
 | **Data quality and freshness** | Check the published model version, dbt test outcomes and last successful load. Explain the freshness or alert the user when the requested trusted data is unavailable. |
 | **Answer correctness** | Compare results to approved reference queries, including tricky business dates, ambiguity, invalid inputs, no rows and prohibited domains. Check that explanations match the actual returned values. |
-| **Observability** | Trace the request through domain routing, retrieval scores, selected template and version, parameter validation, query outcome and latency, while redacting sensitive data. |
+| **Observability** | Trace the request through domain routing, retrieval scores, query-generation path, selected template and version or generated SQL, parameter validation, query outcome and latency, while redacting sensitive data. |
 
 > **Mental model.** dbt prepares and documents trustworthy analytical datasets. RAG locates relevant models and queries. LangGraph coordinates reasoning and controlled execution. PostgreSQL returns the authorized data on which the AI Analyst grounds its answer.
 
