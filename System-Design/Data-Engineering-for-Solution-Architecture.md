@@ -66,6 +66,7 @@
   - [Data Transformation with dbt](#data-transformation-with-dbt)
     - [What Is dbt?](#what-is-dbt)
     - [How dbt Works](#how-dbt-works)
+      - [Jinja Template Syntax in dbt](#jinja-template-syntax-in-dbt)
     - [Worked Example: Sales Data Mart in PostgreSQL](#worked-example-sales-data-mart-in-postgresql)
     - [dbt SQL and Python Models](#dbt-sql-and-python-models)
       - [Worked Example: Python Feature Engineering on Databricks](#worked-example-python-feature-engineering-on-databricks)
@@ -919,6 +920,58 @@ For example, the online shop loads order and refund records into staging schemas
 | **Documentation and version control** | Preserve dataset definitions, project history and reviewable changes | Document the meaning of gross sales and approve modifications through pull requests. |
 
 Incremental models require a correctly designed change filter, key and update strategy. Plan late arrivals, corrected records, deletes and full rebuilds when deciding whether incrementality is suitable. Data tests reveal violations of their declared expectations, and the team must decide how to quarantine, correct or publish affected outputs. [SQL models](https://docs.getdbt.com/docs/build/sql-models) · [Materializations](https://docs.getdbt.com/docs/build/materializations) · [Data tests](https://docs.getdbt.com/docs/build/data-tests)
+
+##### Jinja Template Syntax in dbt
+
+**Jinja** is a templating language that dbt uses to generate SQL dynamically. The double curly brackets `{{ ... }}` tell dbt to evaluate an expression before submitting the compiled SQL to the database. For example, the expression may resolve the name of a model, insert a variable's value or set a configuration option. This allows the same model code to work with different target schemas and environments.
+
+| Jinja syntax | Purpose | Example in dbt |
+| --- | --- | --- |
+| `{{ ... }}` | Evaluate an expression or call a function or macro | `{{ ref('stg_orders') }}` |
+| `{% ... %}` | Define control flow, variables or reusable macros | `{% if is_incremental() %}` |
+| `{# ... #}` | Add a template comment that is removed during rendering | `{# Explain the model logic #}` |
+
+**Example 1 — `ref()` references another dbt model.** The SQL model contains:
+
+```sql
+SELECT order_id, amount
+FROM {{ ref('stg_orders') }}
+```
+
+If the target schema is `analytics`, the resulting SQL is equivalent to:
+
+```sql
+SELECT order_id, amount
+FROM analytics.stg_orders
+```
+
+dbt also records that this model depends on `stg_orders` so it can determine build order and data lineage. If the target schema changes to `analytics_dev`, dbt can resolve the reference to that schema without changing the model query.
+
+**Example 2 — `source()` references an existing source table.** If `sources.yml` declares `shop` as the source name, `raw` as its database schema and `orders` as a table, then:
+
+```sql
+SELECT order_id, amount
+FROM {{ source('shop', 'orders') }}
+```
+
+compiles to SQL equivalent to:
+
+```sql
+SELECT order_id, amount
+FROM raw.orders
+```
+
+The source declaration provides dbt with metadata and establishes the dependency on the ingestion-owned table. The exact compiled relation names may include database qualifiers and identifier quoting, depending on the adapter and target configuration.
+
+**Example 3 — `config()` defines how the model is built.** In `models/stg_orders.sql`, the expression `{{ config(materialized='view') }}` configures the model to be a view. In `models/daily_sales.sql`, `{{ config(materialized='table') }}` configures a physical table. These expressions set dbt metadata and disappear from the compiled query text. During the build, the relevant materialization logic generates the database commands that create or update the model relation.
+
+**Connection configuration.** The example's `profiles.yml` also uses Jinja in `password: "{{ env_var('DBT_PG_PASSWORD') }}"`. dbt reads the environment variable and uses its value when establishing the database connection, so the password need not be written into the project files.
+
+To inspect the generated SQL in the dbt v1 learning project below, run `dbt compile --select stg_orders daily_sales` and inspect the files under `target/compiled/shop_analytics/models/`. Compiling renders the SQL and can require a data-platform connection. Building the models also executes their materialization logic.
+
+> **Mental model.** Jinja is evaluated by dbt during compilation. The database executes the resulting SQL. `ref()` and `source()` resolve object names and record dependencies, while `config()` controls how a model is materialized.
+
+[Jinja and macros](https://docs.getdbt.com/docs/build/jinja-macros) · [ref()](https://docs.getdbt.com/reference/dbt-jinja-functions/ref) · [source()](https://docs.getdbt.com/reference/dbt-jinja-functions/source) · [dbt compile](https://docs.getdbt.com/reference/commands/compile?version=1)
 
 #### Worked Example: Sales Data Mart in PostgreSQL
 
