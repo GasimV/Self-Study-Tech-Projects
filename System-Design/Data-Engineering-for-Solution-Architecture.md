@@ -1529,9 +1529,9 @@ Data engineering connects operational databases, APIs, files and events to analy
 
 The technologies listed are representative choices that cover the principal architectural roles. Products can serve several roles, and vendor-managed offerings have deployment and licensing differences. A table format such as Iceberg requires compatible storage, a catalog and compute engines. A data mesh is an organizational and governance approach implemented with a shared platform and domain-owned data products.
 
-![Overall data architecture. Sources feed scheduled ETL/ELT and continuous streaming pipelines. Data can land in a lake, warehouse or lakehouse. Marts and analytical consumers use the resulting data. Object storage supports lake-based architectures, orchestration controls pipeline jobs, and data mesh governance spans the domains.](assets/overall-data-architecture-mental-model.svg)
+![Overall data architecture. Sources feed scheduled ETL/ELT and continuous streaming pipelines. Data can land in a lake, warehouse or lakehouse. Marts and analytical consumers use the resulting data. Object storage supports lake-based architectures, orchestration controls pipeline jobs, and data mesh governance spans the domains.](assets/overall-data-architecture-mental-model-plantuml.svg)
 
-[Open full-size colored SVG](assets/overall-data-architecture-mental-model.svg) · [Rendered PlantUML diagram](assets/overall-data-architecture-mental-model-plantuml.svg) · [Editable PlantUML source](assets/overall-data-architecture-mental-model.puml)
+[Open full-size PlantUML diagram](assets/overall-data-architecture-mental-model-plantuml.svg) · [Editable PlantUML source](assets/overall-data-architecture-mental-model.puml)
 
 **How to read the flow**
 
