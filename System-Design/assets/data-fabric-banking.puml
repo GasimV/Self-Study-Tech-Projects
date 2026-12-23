@@ -1,0 +1,40 @@
+@startuml
+top to bottom direction
+skinparam backgroundColor #F6F9FD
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #192F49
+skinparam shadowing false
+skinparam ranksep 38
+skinparam nodesep 25
+skinparam roundcorner 12
+skinparam ArrowColor #416B91
+skinparam ArrowFontColor #334E68
+skinparam rectangleBorderColor #94AEC7
+skinparam databaseBorderColor #70AE98
+
+title <size:22>Data fabric | Banking AI Analyst</size>\n<size:15>Compare loans and deposits by branch for November</size>
+
+rectangle "**Bank employee**\nAuthorized branches" as employee #E4EFFF
+rectangle "**AI Analyst**\nLangGraph routes the request" as analyst #E4EFFF
+rectangle "**Metadata catalog**\nDefinitions, owners, lineage\nand freshness checks" as catalog #EEE8FA
+rectangle "**Access policies**\nAllowed datasets, columns\nand branches" as policies #EEE8FA
+rectangle "**Governed query service**\nValidate and run the approved query\nTrino with configured access controls" as query #FFF3CD
+database "**Cash Loans**\nPostgreSQL mart\nDaily disbursements" as loans #D9F5EA
+database "**Deposits**\nIceberg lakehouse table\nEnd-of-day balances" as deposits #D9F5EA
+rectangle "**HR and POS**\nOutside this request" as excluded #E2E8F0
+
+employee <--> analyst : Question and results
+catalog .right.> analyst : Find datasets
+analyst <--> query : Request and branch totals
+policies .left.> query : Enforce scope
+catalog .down.> query : Check freshness
+query <--> loans : Sum November flows
+query <--> deposits : Read closing date
+deposits -[hidden]right-> excluded
+
+legend bottom
+Solid links carry requests and results. Dotted links supply metadata or policy.
+The catalog, controls and integration services work together as a data fabric.
+endlegend
+@enduml

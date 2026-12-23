@@ -101,6 +101,10 @@
     - [Commercial and Managed Lakehouse Platforms](#commercial-and-managed-lakehouse-platforms)
     - [Worked Example: A Self-Hosted Lakehouse](#worked-example-a-self-hosted-lakehouse)
   - [Data Mesh](#data-mesh)
+  - [Data Fabric](#data-fabric)
+    - [How Data Fabric Works](#how-data-fabric-works)
+    - [Data Fabric Technology Choices](#data-fabric-technology-choices)
+    - [Choosing Between Data Mesh, Data Fabric and Lakehouse](#choosing-between-data-mesh-data-fabric-and-lakehouse)
   - [Streaming Architecture](#streaming-architecture)
   - [Comparing and Combining the Patterns](#comparing-and-combining-the-patterns)
 - [Technology Examples and an AWS Reference Architecture](#technology-examples-and-an-aws-reference-architecture)
@@ -1525,11 +1529,12 @@ Data engineering connects operational databases, APIs, files and events to analy
 | [**Data Mart**](#data-mart) | Subject-oriented analytical datasets for a domain or consumer group | PostgreSQL schemas, tables, views and materialized views; warehouse or lakehouse tables/views on Greenplum, Snowflake, BigQuery, Redshift, Databricks, Fabric or ClickHouse; dbt and SQL transformation models. |
 | [**Data Lakehouse**](#data-lakehouse) | Lake storage with managed analytical tables and reusable compute/query access | **Table formats:** Iceberg, Delta Lake, Hudi. **Storage:** SeaweedFS, Ceph, Ozone, S3, ADLS, GCS. **Catalogs:** Apache Polaris, Unity Catalog OSS, Hive Metastore. **Engines:** Spark, Flink, Trino, DuckDB. **Integrated platforms:** Databricks, Microsoft Fabric Lakehouse, Amazon SageMaker Lakehouse, Google Cloud Lakehouse (formerly BigLake), Snowflake Iceberg tables. |
 | [**Data Mesh**](#data-mesh) | Domain ownership, self-service platform and federated governance for data products | **Data platform:** domain-published warehouse/lakehouse marts, dbt, Airflow. **Discovery/catalogs:** DataHub, OpenMetadata, Apache Atlas, Unity Catalog, AWS Glue Data Catalog. **Governance and access:** Apache Ranger, IAM, Lake Formation and platform access policies. |
+| [**Data Fabric**](#data-fabric) | Use metadata to discover, connect and govern data across systems | DataHub, OpenMetadata, Apache Atlas, Trino, Denodo, Microsoft Purview, IBM Cloud Pak for Data, Databricks Unity Catalog and Lakehouse Federation |
 | [**Streaming Data Architecture**](#streaming-architecture) | Continuously ingest, retain, process and distribute new records | **Transport and retention:** Kafka, Amazon MSK, Kinesis Data Streams, Apache Pulsar, Google Pub/Sub, Azure Event Hubs. **CDC:** Debezium, AWS DMS. **Processing:** Flink, Spark Structured Streaming, Kafka Streams, Google Dataflow. **Delivery:** Kafka Connect, Amazon Data Firehose. |
 
 The technologies listed are representative choices that cover the principal architectural roles. Products can serve several roles, and vendor-managed offerings have deployment and licensing differences. A table format such as Iceberg requires compatible storage, a catalog and compute engines. A data mesh is an organizational and governance approach implemented with a shared platform and domain-owned data products.
 
-![Overall data architecture. Sources feed scheduled ETL/ELT and continuous streaming pipelines. Data can land in a lake, warehouse or lakehouse. Marts and analytical consumers use the resulting data. Object storage supports lake-based architectures, orchestration controls pipeline jobs, and data mesh governance spans the domains.](assets/overall-data-architecture-mental-model-plantuml.svg)
+![Batch and streaming pipelines feed lakes, warehouses or lakehouses. Object storage supports lake datasets. Data mesh assigns domain ownership and data fabric connects and governs access to published datasets.](assets/overall-data-architecture-mental-model-plantuml.svg)
 
 [Open full-size PlantUML diagram](assets/overall-data-architecture-mental-model-plantuml.svg) · [Editable PlantUML source](assets/overall-data-architecture-mental-model.puml)
 
@@ -1541,7 +1546,9 @@ The technologies listed are representative choices that cover the principal arch
 - Airflow or another orchestrator coordinates scheduled jobs and pipeline dependencies. Kafka or another messaging service transports and retains events, and Flink or another streaming processor continuously processes incoming records.
 - Data mesh assigns ownership and governance across the published domain data products, using the underlying storage and processing architecture the organization selects.
 
-> **Mental model.** These architectural concepts can coexist and be combined according to business requirements. ETL/ELT pipelines move and prepare data, orchestration coordinates the processing workflows, and data mesh defines the ownership and governance of resulting data products.
+- Data fabric uses metadata to help consumers find related data products across systems, check their quality and access them under shared policies.
+
+> **Mental model.** Pipelines move and prepare data. Orchestration coordinates the work. A lakehouse manages analytical tables over lake storage. Data mesh defines who owns the products. Data fabric helps people and applications find and use them together.
 
 <a name="warehouse-and-data-lake"></a>
 
@@ -1766,6 +1773,53 @@ The Orders team publishes documented sales data; the Refunds team owns its refun
 
 Each product needs an accountable owner, usable interfaces, quality expectations, and controlled access. Domain autonomy requires common interoperability and security rules. A mesh can use lakes, lakehouses, or warehouses; it is not simply several buckets or a new storage engine. Its organizational overhead may be unjustified for a small team.
 
+### Data Fabric
+
+A **data fabric** is an architectural approach that uses metadata to connect data across databases, warehouses, lakes and applications. It helps users answer three questions. **Where is the right dataset? What does it mean? How can I access it under my permissions?** [IBM overview of data fabric](https://www.ibm.com/think/topics/data-fabric)
+
+Imagine a bank whose loan team publishes PostgreSQL tables and whose deposits team publishes lakehouse tables. An analyst needs figures from both. A fabric brings together a searchable catalog, shared business definitions, integration tools and access controls so the analyst can request one report.
+
+**Active metadata** means the system uses information about the data to take action. A catalog might display the time of the last successful deposit load. A freshness rule can use that timestamp and the covered business date to pause a month-end report and notify the owner if the closing balance is missing. AI can suggest classifications or related datasets for owners to review.
+
+#### How Data Fabric Works
+
+An employee asks the [banking AI Analyst](Agentic-Systems-Design.md#worked-design-retrieval-guided-nl2sql-for-a-banking-ai-analyst), **“For each branch I can access, show November’s cash-loan disbursements alongside its month-end deposit balance in AZN.”**
+
+![The AI Analyst uses catalog definitions and a governed query service to combine PostgreSQL loan totals with Iceberg closing balances. Branch policies restrict the result. HR and POS stay outside the query.](assets/data-fabric-banking.svg)
+
+[Open full-size diagram](assets/data-fabric-banking.svg) · [Editable PlantUML source](assets/data-fabric-banking.puml)
+
+1. **Discover the data.** Connectors collect table names, columns and update information. The catalog links them to owners, approved definitions and **lineage**, the path from each source through its transformations to the report.
+2. **Check meaning and readiness.** The loan mart contains daily amounts disbursed. The deposit table contains end-of-day balances. Check the currency, branch identifiers and coverage of the reporting period. If the closing snapshot is missing, flag the gap before reporting.
+3. **Apply permissions.** The application limits discovery to permitted assets. The query service and underlying access controls enforce the employee’s branch and column permissions for both sources. The model can propose a query. Application code validates it before execution.
+4. **Combine the results.** A federated query engine such as Trino can read both sources through configured connectors. Sum loans for the month by branch, select the closing deposit balance per branch, then join the two summaries by branch ID. Joining the balance to every daily loan row first could count the same balance many times.
+5. **Return the report.** Show both measures with their dates, units and freshness. For example, if one branch issued loans of 100 and 200 AZN and its closing deposit balance was 900 AZN, report **300 AZN disbursed** and **900 AZN on deposit**. A missing balance should appear as unavailable.
+
+**Data virtualization** exposes a common view over separate sources. **Query federation** lets one query read across those sources. This can avoid maintaining a permanent copy of every input, though query results still travel over the network. For a frequently refreshed dashboard, a scheduled [ETL or ELT pipeline](#etl-and-elt) can instead publish a tested [data mart](#data-mart). Compare source load, response time, freshness and the cost of maintaining that copy. [Data virtualization](https://www.denodo.com/en/data-management/data-virtualization) · [Query federation](https://docs.databricks.com/gcp/en/query-federation)
+
+#### Data Fabric Technology Choices
+
+Choose tools by the capability the system needs. A catalog can describe an access policy. The database or query service must enforce it on every permitted access path.
+
+| Requirement | Open-source components | Commercial or managed options | What to verify |
+| --- | --- | --- | --- |
+| Discover datasets, owners and lineage | [DataHub](https://github.com/datahub-project/datahub), [OpenMetadata](https://github.com/open-metadata/OpenMetadata), [Apache Atlas](https://atlas.apache.org/) | [Microsoft Purview Unified Catalog](https://learn.microsoft.com/en-us/purview/unified-catalog), managed Databricks Unity Catalog | Coverage of the actual sources, column lineage and how quickly changes appear |
+| Query multiple stores through one interface | [Trino](https://trino.io/docs/current/connector.html) with PostgreSQL and Iceberg connectors | [Denodo](https://www.denodo.com/en/data-management/data-virtualization), [Databricks Lakehouse Federation with Unity Catalog](https://docs.databricks.com/gcp/en/query-federation) | Which filters execute at the source, network transfer, source availability and query latency |
+| Apply shared controls across systems | [Trino access control](https://trino.io/docs/current/security/overview.html), Apache Ranger with supported integrations | [IBM Cloud Pak for Data](https://www.ibm.com/docs/en/cloud-paks/cp-data/5.4.x?topic=overview-cloud-pak-data), managed Unity Catalog | Identity mapping, row and column policies, audit trails and direct access to source files |
+| Respond to quality failures and publish reusable results | dbt tests, Airflow workflows and catalog events | Managed dbt platform jobs, Azure Data Factory pipelines | Trigger a stale-data scenario, verify publication pauses and check who receives the alert |
+
+For an **on-premises starting point**, use OpenMetadata for discovery, Trino for approved cross-source queries, and dbt with Airflow for scheduled marts and quality checks. Connect the components through explicit metadata updates and policy checks. Test the same report with two employees who have different branch permissions.
+
+#### Choosing Between Data Mesh, Data Fabric and Lakehouse
+
+| Main requirement | Pattern to prioritize | Decision in the bank |
+| --- | --- | --- |
+| Teams disagree about who owns a metric or fixes a broken dataset. | [**Data mesh**](#data-mesh) | Loans and Deposits each own their definitions, quality checks and delivery commitments. |
+| Analysts struggle to find and combine authorized data across systems. | **Data fabric** | Connect the catalogs and query paths, align branch identifiers and enforce access consistently. |
+| BI and ML teams need shared, versioned analytical tables on object storage. | [**Data lakehouse**](#data-lakehouse) | Keep deposit snapshots in Iceberg tables and expose them through compatible engines. |
+
+> **Recall.** A lakehouse answers *how do we store and query these tables?* A mesh answers *who is accountable for them?* A fabric answers *how do we discover and use them together?* The same bank can apply all three.
+
 ### Streaming Architecture
 
 ```mermaid
@@ -1799,6 +1853,7 @@ An alert can be provisional if measurements arrive late or disappear. A remote a
 | **Data lake** | Retain diverse datasets in scalable storage for multiple uses | Raw events, historical files, documents and ML training inputs | Maintain discoverability, quality, ownership, retention and access | S3, Cloud Storage, Azure Blob Storage, Ceph, SeaweedFS |
 | **Data lakehouse** | Combine lake storage with managed analytical table behavior and query capabilities | Shared BI, streaming ETL and ML data platform | Validate table format, engine/catalog compatibility, transaction scope and maintenance | Iceberg, Delta Lake, Hudi, Spark, Polaris, Trino, Databricks, Fabric |
 | **Data mesh** | Scale ownership and consumption across business domains | Orders, Refunds and Inventory teams independently publish governed data products | Establish accountable domain teams, a self-service platform and federated policies | Shared lakehouse or warehouse, dbt, catalogs, orchestration and governance tools |
+| [**Data fabric**](#data-fabric) | Connect distributed data through metadata and governed access | Combine branch loan flows and deposit balances across platforms | Align definitions, track lineage and freshness, enforce access and choose federation or materialization | OpenMetadata, Trino, Purview, Denodo, IBM Cloud Pak for Data |
 | **Streaming architecture** | Continuously update results from arriving events | Live order or operational analytics | Manage time, state, retention, recovery and output semantics | Kafka, Flink, Kinesis, Spark Structured Streaming |
 
 The patterns can coexist. A data mesh may use a shared lakehouse as its platform, domain teams may publish Gold data marts, and authorized BI users may also query a warehouse. Streaming pipelines can populate any suitable data store. Design each capability according to its specific requirements and responsibilities.
