@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="494" viewBox="0 0 960 494" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+  <title id="title">Data mesh: domain-owned data products</title>
+  <desc id="desc">Orders, Refunds and Inventory teams own separate published data products. A shared self-service platform, discovery catalog, and federated governance support authorized consumers.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0L7 3.5L0 7Z" fill="#416b91"/>
+    </marker>
+  </defs>
+  <rect width="960" height="494" rx="16" fill="#f6f9fd"/>
+  <text x="26" y="40" font-size="26" fill="#192f49" text-anchor="start" font-weight="700">Data mesh: domain-owned data products</text>
+  <text x="26" y="67" font-size="17" fill="#445e77" text-anchor="start">Online shop: distribute ownership while sharing platform and governance capabilities.</text>
+  <rect x="24" y="91" width="912" height="57" rx="9" fill="#eee8fa" stroke="#c4aedf"/>
+  <text x="480" y="114" font-size="18" fill="#5f4788" text-anchor="middle" font-weight="700">Federated governance</text>
+  <text x="480" y="134" font-size="14" fill="#445e77" text-anchor="middle">Common policies, identifiers, security and interoperability standards</text>
+  <rect x="24" y="161" width="912" height="58" rx="9" fill="#fff3cd" stroke="#d6b865"/>
+  <text x="480.0" y="186" font-size="17" fill="#854d0e" text-anchor="middle" font-weight="700">Shared self-service data platform and discovery catalog</text>
+  <text x="480.0" y="208" font-size="14" fill="#445e77" text-anchor="middle">Storage / lakehouse or warehouse, compute, dbt, orchestration, access controls</text>
+  <path d="M480 148V161" fill="none" stroke="#416b91" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <path d="M173 219V242" fill="none" stroke="#416b91" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <rect x="24" y="242" width="298" height="108" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="173" y="267" font-size="18" fill="#1a5192" text-anchor="middle" font-weight="700">Orders domain</text>
+  <text x="173" y="287" font-size="14" fill="#445e77" text-anchor="middle">Domain team owns quality and lifecycle</text>
+  <rect x="40" y="300" width="266" height="37" rx="9" fill="#d9f5ea" stroke="#8ab9a6"/>
+  <text x="173.0" y="325" font-size="15" fill="#066453" text-anchor="middle" font-weight="700">Sales data product</text>
+  <path d="M173 350V389" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M480 219V242" fill="none" stroke="#416b91" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <rect x="331" y="242" width="298" height="108" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="480" y="267" font-size="18" fill="#1a5192" text-anchor="middle" font-weight="700">Refunds domain</text>
+  <text x="480" y="287" font-size="14" fill="#445e77" text-anchor="middle">Domain team owns quality and lifecycle</text>
+  <rect x="347" y="300" width="266" height="37" rx="9" fill="#d9f5ea" stroke="#8ab9a6"/>
+  <text x="480.0" y="325" font-size="15" fill="#066453" text-anchor="middle" font-weight="700">Refund data product</text>
+  <path d="M480 350V389" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M787 219V242" fill="none" stroke="#416b91" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <rect x="638" y="242" width="298" height="108" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="787" y="267" font-size="18" fill="#1a5192" text-anchor="middle" font-weight="700">Inventory domain</text>
+  <text x="787" y="287" font-size="14" fill="#445e77" text-anchor="middle">Domain team owns quality and lifecycle</text>
+  <rect x="654" y="300" width="266" height="37" rx="9" fill="#d9f5ea" stroke="#8ab9a6"/>
+  <text x="787.0" y="325" font-size="15" fill="#066453" text-anchor="middle" font-weight="700">Stock data product</text>
+  <path d="M787 350V389" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="24" y="389" width="912" height="57" rx="9" fill="#ffffff" stroke="#c1d0df"/>
+  <text x="480" y="413" font-size="17" fill="#192f49" text-anchor="middle" font-weight="700">Authorized consumers</text>
+  <text x="480" y="433" font-size="14" fill="#445e77" text-anchor="middle">Discover and combine independently owned data products</text>
+  <rect x="24" y="451" width="912" height="34" rx="8" fill="#e9edf3"/>
+  <text x="480" y="473" font-size="14" fill="#192f49" text-anchor="middle">Domains own products; shared infrastructure and governance support consistent consumption.</text>
+</svg>

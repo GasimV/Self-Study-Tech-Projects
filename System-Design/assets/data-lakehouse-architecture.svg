@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="710" viewBox="0 0 960 710" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+  <title id="title">Data lakehouse: managed tables over lake storage</title>
+  <desc id="desc">Sources feed Bronze, Silver and Gold data layers. Processing engines create open-format tables in object storage. Table metadata and a compatible catalog coordinate commits; SQL and ML consumers query the shared data.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0L7 3.5L0 7Z" fill="#416b91"/>
+    </marker>
+  </defs>
+  <rect width="960" height="710" rx="16" fill="#f6f9fd"/>
+  <text x="26" y="40" font-size="26" fill="#192f49" text-anchor="start" font-weight="700">Data lakehouse: managed tables over lake storage</text>
+  <text x="26" y="67" font-size="17" fill="#445e77" text-anchor="start">Online shop: shared storage and governed analytical tables for BI and ML.</text>
+  <rect x="24" y="89" width="424" height="58" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="236.0" y="114" font-size="17" fill="#1a5192" text-anchor="middle" font-weight="700">Data sources</text>
+  <text x="236.0" y="136" font-size="14" fill="#445e77" text-anchor="middle">Orders, refunds, clickstream, product files</text>
+  <rect x="512" y="89" width="424" height="58" rx="9" fill="#fff3cd" stroke="#d6b865"/>
+  <text x="724.0" y="114" font-size="17" fill="#854d0e" text-anchor="middle" font-weight="700">Ingestion</text>
+  <text x="724.0" y="136" font-size="14" fill="#445e77" text-anchor="middle">Batch import / CDC / streaming events</text>
+  <path d="M448 118H512" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M724 147V166H138V188" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="24" y="188" width="690" height="296" rx="9" fill="#d9f5ea" stroke="#8ab9a6"/>
+  <text x="369" y="215" font-size="21" fill="#066453" text-anchor="middle" font-weight="700">Shared lake storage</text>
+  <text x="369" y="236" font-size="14" fill="#445e77" text-anchor="middle">Data files in object storage (Parquet, JSON, media and other files)</text>
+  <rect x="40" y="254" width="198" height="83" rx="9" fill="#f8e4d3" stroke="#cc9b73"/>
+  <text x="139.0" y="279" font-size="17" fill="#8a512c" text-anchor="middle" font-weight="700">Bronze (raw)</text>
+  <text x="139.0" y="301" font-size="14" fill="#445e77" text-anchor="middle">Source events</text>
+  <text x="139.0" y="319" font-size="14" fill="#445e77" text-anchor="middle">Original exports</text>
+  <rect x="270" y="254" width="198" height="83" rx="9" fill="#e9edf3" stroke="#a8b8ca"/>
+  <text x="369.0" y="279" font-size="17" fill="#445e77" text-anchor="middle" font-weight="700">Silver (cleaned)</text>
+  <text x="369.0" y="301" font-size="14" fill="#445e77" text-anchor="middle">Validated orders</text>
+  <text x="369.0" y="319" font-size="14" fill="#445e77" text-anchor="middle">Integrated refunds</text>
+  <rect x="500" y="254" width="198" height="83" rx="9" fill="#fff0c2" stroke="#d8ba61"/>
+  <text x="599.0" y="279" font-size="17" fill="#85530c" text-anchor="middle" font-weight="700">Gold (curated)</text>
+  <text x="599.0" y="301" font-size="14" fill="#445e77" text-anchor="middle">Regional sales mart</text>
+  <text x="599.0" y="319" font-size="14" fill="#445e77" text-anchor="middle">Forecasting features</text>
+  <path d="M238 296H270" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M468 296H500" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="369" y="351" font-size="13" fill="#445e77" text-anchor="middle">Processing engines transform data between logical layers</text>
+  <rect x="40" y="363" width="658" height="59" rx="9" fill="#ffffff" stroke="#c1d0df"/>
+  <text x="369.0" y="388" font-size="17" fill="#192f49" text-anchor="middle" font-weight="700">Open table format: Iceberg / Delta Lake / Hudi</text>
+  <text x="369.0" y="410" font-size="14" fill="#445e77" text-anchor="middle">Table metadata, schema, committed versions and data-file references</text>
+  <text x="369" y="446" font-size="14" fill="#066453" text-anchor="middle" font-weight="700">Managed tables can coexist with raw files in the same storage.</text>
+  <text x="369" y="465" font-size="13" fill="#445e77" text-anchor="middle">Table-level guarantees depend on the selected format and engine.</text>
+  <rect x="744" y="220" width="192" height="110" rx="9" fill="#eee8fa" stroke="#c4aedf"/>
+  <text x="840.0" y="245" font-size="17" fill="#5f4788" text-anchor="middle" font-weight="700">Table catalog</text>
+  <text x="840.0" y="267" font-size="14" fill="#445e77" text-anchor="middle">Resolve table names</text>
+  <text x="840.0" y="285" font-size="14" fill="#445e77" text-anchor="middle">Locate metadata</text>
+  <text x="840.0" y="303" font-size="14" fill="#445e77" text-anchor="middle">Coordinate commits</text>
+  <path d="M698 392H732V275H744" fill="none" stroke="#416b91" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <rect x="744" y="365" width="192" height="95" rx="9" fill="#eee8fa" stroke="#c4aedf"/>
+  <text x="840.0" y="390" font-size="17" fill="#5f4788" text-anchor="middle" font-weight="700">Governance</text>
+  <text x="840.0" y="412" font-size="14" fill="#445e77" text-anchor="middle">Access policies</text>
+  <text x="840.0" y="430" font-size="14" fill="#445e77" text-anchor="middle">Lineage and quality</text>
+  <text x="840.0" y="448" font-size="14" fill="#445e77" text-anchor="middle">Audit</text>
+  <path d="M744 430H714" fill="none" stroke="#416b91" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <path d="M369 484V515" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="24" y="515" width="912" height="73" rx="9" fill="#ffffff" stroke="#c1d0df"/>
+  <text x="480" y="540" font-size="18" fill="#192f49" text-anchor="middle" font-weight="700">Compatible compute and query engines</text>
+  <text x="480" y="564" font-size="15" fill="#445e77" text-anchor="middle">Spark / Flink (processing)      |      Trino / SQL engines (querying)</text>
+  <path d="M480 588V600H173V615" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M480 588V615" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M480 600H787V615" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="24" y="615" width="298" height="42" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="173.0" y="640" font-size="16" fill="#1a5192" text-anchor="middle" font-weight="700">BI dashboards</text>
+  <rect x="331" y="615" width="298" height="42" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="480.0" y="640" font-size="16" fill="#1a5192" text-anchor="middle" font-weight="700">Analytical applications</text>
+  <rect x="638" y="615" width="298" height="42" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="787.0" y="640" font-size="16" fill="#1a5192" text-anchor="middle" font-weight="700">ML / feature pipelines</text>
+  <rect x="24" y="666" width="912" height="34" rx="8" fill="#e9edf3"/>
+  <text x="480" y="688" font-size="14" fill="#192f49" text-anchor="middle">A catalog and table format coordinate table access; compatible engines execute processing and queries.</text>
+</svg>

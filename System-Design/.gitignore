@@ -79,6 +79,11 @@
 !assets/spark-distributed-processing-dag.svg
 !assets/aws-data-lake-etl-analytics.svg
 !assets/dbt-elt-transformation-architecture.svg
+!assets/data-warehouse-architecture.svg
+!assets/data-mart-architecture.svg
+!assets/data-lake-architecture.svg
+!assets/data-lakehouse-architecture.svg
+!assets/data-mesh-architecture.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa

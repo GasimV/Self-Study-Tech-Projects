@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="414" viewBox="0 0 960 414" role="img" aria-labelledby="title desc" font-family="Arial, sans-serif">
+  <title id="title">Data marts: focused analytical datasets</title>
+  <desc id="desc">A shared warehouse or curated lakehouse publishes sales, finance and inventory data marts for their own users, using agreed definitions and access controls.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0L7 3.5L0 7Z" fill="#416b91"/>
+    </marker>
+  </defs>
+  <rect width="960" height="414" rx="16" fill="#f6f9fd"/>
+  <text x="26" y="40" font-size="26" fill="#192f49" text-anchor="start" font-weight="700">Data marts: focused analytical datasets</text>
+  <text x="26" y="67" font-size="17" fill="#445e77" text-anchor="start">Online shop: each team sees the curated data relevant to its decisions.</text>
+  <rect x="235" y="92" width="490" height="69" rx="9" fill="#d9f5ea" stroke="#8ab9a6"/>
+  <text x="480.0" y="117" font-size="19" fill="#066453" text-anchor="middle" font-weight="700">Shared warehouse or curated lakehouse</text>
+  <text x="480.0" y="139" font-size="14" fill="#445e77" text-anchor="middle">Orders, refunds, products and stock history</text>
+  <path d="M480 161V182H173V208" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M480 161V208" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M480 182H787V208" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="485" y="177" font-size="13" fill="#445e77" text-anchor="start">Publish focused tables or views</text>
+  <rect x="24" y="208" width="298" height="82" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="173.0" y="233" font-size="18" fill="#1a5192" text-anchor="middle" font-weight="700">Sales data mart</text>
+  <text x="173.0" y="255" font-size="14" fill="#445e77" text-anchor="middle">Daily sales by region</text>
+  <text x="173.0" y="273" font-size="14" fill="#445e77" text-anchor="middle">Order and refund totals</text>
+  <path d="M173 290V315" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="24" y="315" width="298" height="43" rx="9" fill="#eee8fa" stroke="#c4aedf"/>
+  <text x="173.0" y="340" font-size="16" fill="#5f4788" text-anchor="middle" font-weight="700">Sales analysts</text>
+  <rect x="331" y="208" width="298" height="82" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="480.0" y="233" font-size="18" fill="#1a5192" text-anchor="middle" font-weight="700">Finance data mart</text>
+  <text x="480.0" y="255" font-size="14" fill="#445e77" text-anchor="middle">Monthly revenue</text>
+  <text x="480.0" y="273" font-size="14" fill="#445e77" text-anchor="middle">Accounting summaries</text>
+  <path d="M480 290V315" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="331" y="315" width="298" height="43" rx="9" fill="#eee8fa" stroke="#c4aedf"/>
+  <text x="480.0" y="340" font-size="16" fill="#5f4788" text-anchor="middle" font-weight="700">Finance analysts</text>
+  <rect x="638" y="208" width="298" height="82" rx="9" fill="#e4efff" stroke="#9ab8df"/>
+  <text x="787.0" y="233" font-size="18" fill="#1a5192" text-anchor="middle" font-weight="700">Inventory data mart</text>
+  <text x="787.0" y="255" font-size="14" fill="#445e77" text-anchor="middle">Stock by location</text>
+  <text x="787.0" y="273" font-size="14" fill="#445e77" text-anchor="middle">Product movement</text>
+  <path d="M787 290V315" fill="none" stroke="#416b91" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="638" y="315" width="298" height="43" rx="9" fill="#eee8fa" stroke="#c4aedf"/>
+  <text x="787.0" y="340" font-size="16" fill="#5f4788" text-anchor="middle" font-weight="700">Inventory team</text>
+  <rect x="24" y="370" width="912" height="34" rx="8" fill="#e9edf3"/>
+  <text x="480" y="392" font-size="14" fill="#192f49" text-anchor="middle">Each mart has a specific audience, metric definitions, access rules and update schedule.</text>
+</svg>

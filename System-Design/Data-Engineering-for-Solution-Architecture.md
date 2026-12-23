@@ -87,7 +87,17 @@
   - [Publishing Trustworthy Outputs](#publishing-trustworthy-outputs)
 - [Data Architecture Patterns](#data-architecture-patterns)
   - [Data Warehouse, Data Mart, and Data Lake](#data-warehouse-data-mart-and-data-lake)
-  - [Lakehouse](#lakehouse)
+    - [Data Warehouse](#data-warehouse)
+    - [Data Mart](#data-mart)
+    - [Data Lake](#data-lake)
+  - [Data Lakehouse](#data-lakehouse)
+    - [What Is a Data Lakehouse?](#what-is-a-data-lakehouse)
+    - [How a Lakehouse Works](#how-a-lakehouse-works)
+    - [Medallion Architecture](#medallion-architecture)
+    - [Lakehouse Capabilities and Trade-Offs](#lakehouse-capabilities-and-trade-offs)
+    - [Open-Source Lakehouse Technology Choices](#open-source-lakehouse-technology-choices)
+    - [Commercial and Managed Lakehouse Platforms](#commercial-and-managed-lakehouse-platforms)
+    - [Worked Example: A Self-Hosted Lakehouse](#worked-example-a-self-hosted-lakehouse)
   - [Data Mesh](#data-mesh)
   - [Streaming Architecture](#streaming-architecture)
   - [Comparing and Combining the Patterns](#comparing-and-combining-the-patterns)
@@ -1497,11 +1507,35 @@ ML consumers also need reproducible source versions and appropriate train/test s
 
 ### Data Warehouse, Data Mart, and Data Lake
 
+#### Data Warehouse
+
 A **data warehouse** (DWH) organizes analytical data for queries, reporting, and historical analysis. For example, the shop's warehouse can combine orders, refunds, inventory and customer data across multiple business departments. Modern warehouse products can support semi-structured data and several ingestion modes.
+
+![A shared analytical warehouse integrates orders, refunds and inventory from separate source systems. ETL or ELT prepares consistent analytical tables, which support enterprise-wide reporting and BI.](assets/data-warehouse-architecture.svg)
+
+[Open full-size data warehouse diagram](assets/data-warehouse-architecture.svg)
+
+The warehouse provides shared definitions for cross-domain questions, such as monthly revenue by region. Teams can organize data into facts and dimensions, and optimize SQL queries over historical data. Examples include [Amazon Redshift](https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html), [BigQuery](https://docs.cloud.google.com/bigquery/docs/introduction), Snowflake and [Greenplum](Databases-and-Storage.md#greenplum-relational-analytics-with-mpp).
+
+#### Data Mart
 
 A **data mart** is a focused analytical dataset for a particular business domain, department or group of users. For example, the shop's Sales data mart contains the sales, refunds and regional summaries that the sales team needs, while a Finance data mart contains the information needed for financial reporting. A data mart often draws from a shared data warehouse, but it can also be built from curated lake datasets or other sources. It can consist of dedicated tables, views or a separate database. This makes it easier for each team to access the data relevant to its work while using agreed business definitions.
 
+![Sales, Finance and Inventory data marts expose selected analytical datasets from a shared warehouse or lakehouse to their respective teams.](assets/data-mart-architecture.svg)
+
+[Open full-size data mart diagram](assets/data-mart-architecture.svg)
+
+For example, the `sales.daily_sales` mart may contain regional totals, while `finance.monthly_revenue` applies agreed accounting definitions. These marts can be built using a transformation tool such as [dbt](#data-transformation-with-dbt) and exposed through PostgreSQL schemas, warehouse tables or governed views.
+
+#### Data Lake
+
 A **data lake** retains datasets, often in object storage, for multiple processing and consumption needs. It can include both original inputs and validated, transformed datasets. Schema-on-read means a reader interprets the stored data using a schema; it does not mean field meaning and compatibility can be ignored.
+
+![Source databases, clickstream events, documents and media enter a data lake. Raw and curated datasets coexist in object storage and feed independent analytics and ML processing workloads.](assets/data-lake-architecture.svg)
+
+[Open full-size data lake diagram](assets/data-lake-architecture.svg)
+
+The shop can keep original logs, database exports, product images and cleaned Parquet datasets in the same storage platform. Different processing engines can use those inputs for reporting, troubleshooting, ML training and future transformations. See [Object Storage](#object-storage) for the storage layer and on-premises alternatives.
 
 ```mermaid
 flowchart TB
@@ -1527,9 +1561,35 @@ In this example, source orders and refunds land in a raw area, transformations p
 
 The catalog helps describe and discover datasets; it does not automatically validate their contents or capture every transformation. A lake is not automatically a single trustworthy truth for every business question. Specify authoritative sources, owners, metric definitions, and correction processes. For another architectural view, see [Microsoft's data-lake explanation](https://learn.microsoft.com/en-us/azure/architecture/data-guide/scenarios/data-lake).
 
-### Lakehouse
+<a name="lakehouse"></a>
 
-A **lakehouse** combines lake-oriented storage with managed analytical tables and query capabilities. **Apache Iceberg** is a concrete table-format example: metadata tracks files and snapshots, and atomic commits publish table changes. Supported engines and catalogs must cooperate correctly. See [Iceberg reliability](https://iceberg.apache.org/docs/latest/reliability/).
+### Data Lakehouse
+
+#### What Is a Data Lakehouse?
+
+A **data lakehouse** is a data architecture that combines the scalability and format flexibility of a data lake with warehouse-style table management and analytical query capabilities. It gives data engineering, BI and AI/ML workloads a common foundation of well-managed analytical data while allowing compatible compute engines to scale separately from storage.
+
+For example, the online shop retains orders, refunds, clickstream logs and product images in object storage. Analysts need consistent SQL tables for sales reporting, and data scientists need historical datasets for demand forecasting. A lakehouse provides transactional analytical tables over selected lake files so these workloads can reuse managed data through compatible engines.
+
+> **Mental model.** A data lakehouse adds a table-management layer, catalogs and analytical processing over lake storage. This lets teams treat collections of files as well-defined, versioned analytical tables.
+
+#### How a Lakehouse Works
+
+![Lakehouse architecture showing shared object storage, Bronze, Silver and Gold data layers, open table formats and catalog metadata, Spark/Flink and SQL query engines, and BI, applications and ML consumers.](assets/data-lakehouse-architecture.svg)
+
+[Open full-size data lakehouse diagram](assets/data-lakehouse-architecture.svg)
+
+| Architectural layer | What it does | Illustrative online-shop example |
+| --- | --- | --- |
+| **Ingestion** | Collects batch exports, changes and continuously arriving events | Load order data from PostgreSQL and click events from Kafka. |
+| **Storage** | Retains the bytes of data files and supporting metadata independently of query compute | Object storage holds original files, table data and metadata. |
+| **File format** | Defines how the contents of an individual file are encoded | Parquet stores analytical columns in a compressed, columnar layout. Avro or ORC may be used where appropriate. |
+| **Table format** | Defines how a collection of files forms a logical table, including metadata and committed versions | Apache Iceberg, Delta Lake or Apache Hudi provides versioned analytical tables. |
+| **Table catalog** | Resolves names and manages or locates table metadata and current table state | A compatible catalog maps `sales.orders` to its Iceberg table metadata and coordinates supported commits. |
+| **Processing and query engines** | Read, transform, write and query managed tables, using the supported file and table protocols | Spark or Flink prepares datasets. Trino executes SQL queries. |
+| **Governance and consumption** | Applies access policies, documents datasets and serves users and applications | BI dashboards query the sales mart, while ML workflows consume authorized historical data. |
+
+**Apache Iceberg** is a concrete table-format example. Its metadata tracks schema, partition specifications, snapshots and the data files included in each table version. A writer prepares new files and metadata, then publishes a successful table update by changing the current metadata reference atomically. A reader using an existing snapshot can continue to see a consistent table version. [Iceberg reliability](https://iceberg.apache.org/docs/latest/reliability/) · [Iceberg specification](https://iceberg.apache.org/spec/)
 
 ```mermaid
 flowchart TB
@@ -1555,9 +1615,93 @@ An Iceberg snapshot identifies a consistent table version. Catalogs, engines, an
 
 A lakehouse can reduce some duplicate pipelines and support multiple consumers. It still needs governance, performance tuning, maintenance, and integration testing; it does not guarantee lower cost or eliminate every warehouse.
 
+#### Medallion Architecture
+
+A **medallion architecture** is a common organization pattern for a lakehouse that progressively improves data quality and prepares datasets for consumption. The names Bronze, Silver and Gold describe logical data layers. The same pattern can also be used in other data architectures.
+
+| Layer | Purpose | Example dataset and processing |
+| --- | --- | --- |
+| **Bronze — raw** | Retain source records with enough ingestion information to support replay and traceability | Order CDC records, raw refund events and clickstream logs |
+| **Silver — cleaned and integrated** | Validate schema, standardize values, deduplicate records, handle late changes and join required data | Validated orders and refunds using shared product and customer identifiers |
+| **Gold — business-ready** | Publish datasets containing agreed business logic, reusable metrics or ML-ready features | Daily sales per region, Finance data mart and demand-forecasting features |
+
+Spark or another compatible engine can write Silver tables after validating Bronze data. dbt or the selected processing engine can build Gold analytical models. Data quality checks and documented ownership apply throughout the pipeline. A failed Silver or Gold transformation can be recovered from its durable upstream datasets. [Databricks medallion architecture](https://docs.databricks.com/gcp/en/lakehouse/medallion)
+
+#### Lakehouse Capabilities and Trade-Offs
+
+| Capability | Why it matters | What the architect evaluates |
+| --- | --- | --- |
+| **ACID table transactions** | Make supported table updates visible consistently even during concurrent reads and writes | Commit protocol, concurrency, isolation, catalog availability and transaction scope |
+| **Schema and partition evolution** | Adapt table definitions and storage layout as datasets and workloads change | Supported evolution operations, schema compatibility and reader/writer versions |
+| **Snapshots and time travel** | Query a retained historical version, reproduce analysis or investigate a bad change | Retention policy, expiry, rollback support and deletion requirements |
+| **Incremental and streaming processing** | Update relevant records or consume new changes without rebuilding every dataset | CDC ordering, merge semantics, checkpoints, late data and supported engine capabilities |
+| **Analytical performance** | Use partition pruning, file statistics, columnar reads and supported indexing or caching capabilities | File sizes, query patterns, engine tuning, data skew, compaction and concurrency |
+| **Interoperability** | Let supported engines read or write common table formats | Which protocol versions and features every engine supports, and how catalog and storage authorization are enforced |
+| **Operations and cost** | Share storage and scale processing capacity according to each workload | Storage, compute, network transfer, metadata overhead, small-file compaction, snapshot expiry and recovery |
+| **Access governance** | Give users and services access to approved data products | Catalog and storage permissions, row/column policies, audit, lineage, quality and consumer isolation |
+
+For example, an order-processing job may write new Iceberg data and commit a snapshot while a reporting query reads the previous accepted snapshot. Time travel depends on retained metadata and files. Compaction and snapshot expiration are recurring maintenance activities. Test transaction behavior and feature support across the actual combinations of writer, query engine, catalog and table format. [Iceberg schema and partition evolution](https://iceberg.apache.org/docs/latest/evolution/) · [Delta Lake documentation](https://docs.delta.io/index.html) · [Apache Hudi specification](https://hudi.apache.org/learn/tech-specs/)
+
+#### Open-Source Lakehouse Technology Choices
+
+A self-hosted lakehouse combines components for storage, table management, computation and consumption. Choose compatible products for each role. The following examples are open-source projects, with commercial editions or managed services available for some of them.
+
+| Architectural layer | Open-source examples | Requirement or typical use case |
+| --- | --- | --- |
+| **Storage** | [Ceph Object Gateway](https://docs.ceph.com/en/latest/radosgw/), [SeaweedFS](https://github.com/seaweedfs/seaweedfs), [Apache Ozone](https://ozone.apache.org/) | Self-hosted scalable object or distributed storage with interfaces supported by the compute engines |
+| **File formats** | [Apache Parquet](https://parquet.apache.org/), [Apache ORC](https://orc.apache.org/), [Apache Avro](https://avro.apache.org/) | Efficient columnar analytical files (Parquet/ORC) or record-oriented exchange and serialization (Avro) |
+| **Table formats** | [Apache Iceberg](https://iceberg.apache.org/), [Delta Lake](https://delta.io/), [Apache Hudi](https://hudi.apache.org/) | Managed analytical tables, snapshots/versions and supported updates across lake files |
+| **Table catalogs** | [Apache Polaris](https://polaris.apache.org/), [Unity Catalog OSS](https://github.com/unitycatalog/unitycatalog), [Apache Hive Metastore](https://hive.apache.org/) | Register and resolve tables; choose catalog and access-control integration compatible with the table format and engines |
+| **Processing** | [Apache Spark](https://spark.apache.org/), [Apache Flink](https://flink.apache.org/) | Distributed batch/SQL processing, streaming ETL and stateful event processing |
+| **SQL query engines** | [Trino](https://trino.io/), [DuckDB](https://duckdb.org/) | Distributed interactive SQL and federated analytics (Trino), or embedded/single-node analytical workloads (DuckDB) |
+| **Transformation and orchestration** | [dbt OSS](https://docs.getdbt.com/blog/comparing-dbt-and-dbt-oss), [Apache Airflow](https://airflow.apache.org/) | Reusable tested SQL models and scheduled multi-stage pipeline workflows |
+| **BI and exploration** | [Apache Superset](https://superset.apache.org/), [Metabase Open Source Edition](https://www.metabase.com/license) | Query curated datasets and deliver dashboards on the organization's own infrastructure |
+
+The Apache projects, SeaweedFS, Delta Lake, Unity Catalog OSS, Trino and dbt OSS use Apache 2.0 licensing. DuckDB uses MIT and Metabase OSS uses AGPL. Ceph includes components under multiple open-source licenses. Check the selected version, connectors and commercial extensions when choosing a deployment.
+
+**Choosing an open table format**
+
+| Format | Key architecture | Evaluate when | Important consideration |
+| --- | --- | --- | --- |
+| **Apache Iceberg** | Snapshot metadata, manifests, schema and partition evolution | Multi-engine analytical datasets and open catalog interoperability | Catalog support, format version, deletes and compatible reader/writer operations |
+| **Delta Lake** | Transaction log and versioned tables over data files | Spark-centric batch/streaming pipelines, or platforms with strong Delta integration | Supported Delta protocol features and compatibility across engines |
+| **Apache Hudi** | Transaction timeline, table indexes and incremental update/read capabilities | CDC, frequent upserts and incremental processing | Choose Copy-on-Write or Merge-on-Read according to write latency, read performance and compaction needs |
+
+Each format has different feature and engine support. Its table metadata controls how readers interpret the files and how writers publish changes. [Iceberg reliability](https://iceberg.apache.org/docs/latest/reliability/) · [Delta Lake FAQ](https://docs.delta.io/delta-faq/) · [Hudi stack](https://hudi.apache.org/docs/hudi_stack/)
+
+#### Commercial and Managed Lakehouse Platforms
+
+| Platform | Key technologies and capabilities | Requirement or typical use case |
+| --- | --- | --- |
+| [Databricks](https://docs.databricks.com/aws/en/lakehouse-architecture/reference) | Commercial Data Intelligence Platform with Delta Lake/Iceberg, managed Unity Catalog, Spark, Databricks SQL and ML tooling | Integrated large-scale data engineering, BI, ML and governance across teams |
+| [Microsoft Fabric Lakehouse](https://learn.microsoft.com/en-us/fabric/data-engineering/lakehouse-overview) | Managed OneLake storage, Delta tables, Spark notebooks, SQL analytics endpoint and Power BI integration | Microsoft-oriented analytics estate and unified BI and data engineering. The Lakehouse SQL analytics endpoint exposes read-oriented Delta table access. |
+| [Amazon SageMaker Lakehouse](https://docs.aws.amazon.com/sagemaker-lakehouse-architecture/latest/userguide/what-is-smlh.html) | Managed AWS architecture unifying S3 and Redshift data through Iceberg-compatible access, Glue Data Catalog, Lake Formation, Athena, EMR and supported engines | AWS-native analytical and ML workloads across existing data lakes and warehouses |
+| [Google Cloud Lakehouse for Apache Iceberg (formerly BigLake)](https://cloud.google.com/products/lakehouse) | Managed Iceberg table and REST catalog capabilities, Cloud Storage, BigQuery and Managed Service for Apache Spark | Google Cloud data engineering, SQL analytics and AI workloads requiring multi-engine access to shared Iceberg tables |
+| [Snowflake](https://docs.snowflake.com/en/user-guide/tables-iceberg) | Commercial data platform with Iceberg tables, managed analytical compute and support for external storage/catalog configurations | Organizations using Snowflake SQL analytics who need open-format lake integration and managed query infrastructure |
+
+These platforms are proprietary commercial or managed offerings. They use open-source technologies or open formats in portions of their architecture. For example, Databricks uses open Delta Lake and Iceberg formats while its managed Unity Catalog service and platform capabilities differ from the standalone [Unity Catalog OSS](https://github.com/unitycatalog/unitycatalog) implementation. For each commercial platform, compare supported regions, data residency, licensing, compute and storage pricing, interoperability and operational responsibility. Snowflake and AWS support different catalog and storage arrangements. [AWS S3 Tables integration](https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-tables-integration-overview.html) · [Google Lakehouse catalog](https://docs.cloud.google.com/lakehouse/docs/reference/rest)
+
+#### Worked Example: A Self-Hosted Lakehouse
+
+Consider an on-premises online shop that needs to retain several years of orders and refunds, process new data daily, and provide SQL access to business analysts and historical features for ML.
+
+1. **Collect and retain.** Ingestion writes raw records to an Apache Ozone S3-compatible storage endpoint. This is the Bronze layer.
+2. **Build managed tables.** Spark cleans the source records and writes Iceberg tables to the same storage. Apache Polaris provides a compatible Iceberg REST catalog for table metadata and access management. These integrated tables form the Silver layer.
+3. **Publish data products.** Spark or dbt through a supported adapter builds Gold datasets, including regional sales and refund summaries.
+4. **Consume.** Trino queries the curated Iceberg tables through the same catalog. Superset connects to Trino for dashboard queries. Authorized ML jobs can read historical data using compatible engines.
+5. **Operate.** Schedule the processing and maintenance with Airflow, monitor freshness and query latency, configure identity and data permissions, and test commit recovery, compaction and snapshot expiry.
+
+Apache Polaris documents an illustrative local open lakehouse using Apache Ozone, Polaris and Trino. Use that architecture as a reference and verify Spark connectivity, table commits and authorization with the selected versions before extending it to production. [Polaris local lakehouse walkthrough](https://polaris.apache.org/blog/2026/04/04/build-a-local-open-data-lakehouse-with-k3d-apache-ozone-apache-polaris-and-trino/)
+
 ### Data Mesh
 
 **Data mesh distributes responsibility for analytical data products across business domains.** Its four principles are domain ownership, data as a product, a self-service platform, and federated computational governance. See [Zhamak Dehghani's original principles](https://martinfowler.com/articles/data-mesh-principles.html).
+
+![A data mesh organized by Orders, Refunds and Inventory domains. Each domain owns and publishes a documented data product, supported by a shared self-service platform, discovery catalog and federated governance.](assets/data-mesh-architecture.svg)
+
+[Open full-size data mesh diagram](assets/data-mesh-architecture.svg)
+
+The Orders, Refunds and Inventory teams each own the quality, documentation and lifecycle of their respective data products. The shared platform can run on a common lakehouse, and federated governance defines agreed access rules, identifiers and interoperability standards for all domains. Authorized consumers discover the products through a shared catalog and combine them for cross-domain analysis.
 
 ```mermaid
 flowchart TB
@@ -1608,15 +1752,16 @@ An alert can be provisional if measurements arrive late or disappear. A remote a
 
 ### Comparing and Combining the Patterns
 
-| Pattern | Main purpose | Main design responsibility |
-| --- | --- | --- |
-| **Warehouse** | Curated analytical tables and reporting | Model useful datasets and manage freshness/query workloads |
-| **Data lake** | Retain diverse datasets for multiple uses | Maintain discoverability, quality, ownership, and access |
-| **Lakehouse** | Add managed table behavior over lake storage | Validate engine/catalog compatibility and transaction scope |
-| **Data mesh** | Scale ownership and consumption across domains | Provide data products, shared infrastructure, and federated policies |
-| **Streaming** | Continuously update results from arriving events | Manage time, state, retention, recovery, and output semantics |
+| Pattern | Main purpose | Typical use case | Architectural design responsibility | Example technologies |
+| --- | --- | --- | --- | --- |
+| **Data warehouse** | Curated enterprise analytical tables and reporting | Cross-department financial and sales reporting | Model consistent datasets and manage query performance and freshness | Redshift, BigQuery, Snowflake, Greenplum |
+| **Data mart** | Focused analytical datasets for a business domain or consumer group | Sales team dashboard or Finance reporting schema | Define domain metrics, dataset ownership, access and update rules | dbt models, PostgreSQL schemas, warehouse tables or lakehouse views |
+| **Data lake** | Retain diverse datasets in scalable storage for multiple uses | Raw events, historical files, documents and ML training inputs | Maintain discoverability, quality, ownership, retention and access | S3, Cloud Storage, Azure Blob Storage, Ceph, SeaweedFS |
+| **Data lakehouse** | Combine lake storage with managed analytical table behavior and query capabilities | Shared BI, streaming ETL and ML data platform | Validate table format, engine/catalog compatibility, transaction scope and maintenance | Iceberg, Delta Lake, Hudi, Spark, Polaris, Trino, Databricks, Fabric |
+| **Data mesh** | Scale ownership and consumption across business domains | Orders, Refunds and Inventory teams independently publish governed data products | Establish accountable domain teams, a self-service platform and federated policies | Shared lakehouse or warehouse, dbt, catalogs, orchestration and governance tools |
+| **Streaming architecture** | Continuously update results from arriving events | Live order or operational analytics | Manage time, state, retention, recovery and output semantics | Kafka, Flink, Kinesis, Spark Structured Streaming |
 
-A domain-owned data product can live in a lakehouse, receive streaming updates, and supply a warehouse mart. These are different design dimensions, not mutually exclusive steps on a universal maturity ladder.
+The patterns can coexist. A data mesh may use a shared lakehouse as its platform, domain teams may publish Gold data marts, and authorized BI users may also query a warehouse. Streaming pipelines can populate any suitable data store. Design each capability according to its specific requirements and responsibilities.
 
 ## Technology Examples and an AWS Reference Architecture
 
