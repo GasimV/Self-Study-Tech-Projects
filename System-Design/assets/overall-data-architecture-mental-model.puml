@@ -1,0 +1,71 @@
+@startuml
+top to bottom direction
+skinparam backgroundColor #F6F9FD
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #192F49
+skinparam shadowing false
+skinparam nodesep 30
+skinparam ranksep 34
+skinparam linetype polyline
+skinparam roundcorner 12
+skinparam ArrowColor #416B91
+skinparam ArrowFontColor #445E77
+skinparam rectangleBorderColor #A1B4C8
+skinparam databaseBorderColor #8AB9A6
+skinparam packageStyle rectangle
+skinparam packageBackgroundColor #FFFFFF
+skinparam packageBorderColor #C1D0DF
+
+title <size:24>Overall Data Architecture Mental Model</size>\n<size:15>Combine the patterns according to the data and business requirements.</size>
+
+rectangle "**Data sources**\nDatabases · APIs · files · events" as sources #E4EFFF
+
+package "Data engineering pipelines" as pipelines {
+  rectangle "**ETL / ELT**\nSQL · Python · dbt · Spark\nExtract, load and transform" as batch #FFF3CD
+  rectangle "**Streaming architecture**\nKafka · Flink · Structured Streaming\nRetain and process incoming events" as streaming #FFF3CD
+  batch -[hidden]right-> streaming
+}
+
+rectangle "**Workflow orchestration**\nAirflow · Dagster · Prefect\nSchedule tasks and dependencies" as orchestration #EEE8FA
+rectangle "**Data placement**\nRetain inputs or publish prepared datasets" as placement #FFFFFF
+
+package "Analytical storage choices | select or combine" as storage {
+  database "**Data warehouse (DWH)**\nPostgreSQL · BigQuery · Redshift\nIntegrated analytical tables" as warehouse #D9F5EA
+  package "Lake-based architecture" {
+    database "**Data lake**\nRaw and curated objects\nParquet · JSON · other files" as lake #D9F5EA
+    database "**Data lakehouse**\nIceberg · Delta Lake · Hudi\nTables, metadata and catalog" as lakehouse #D9F5EA
+    rectangle "**Object storage**\nSeaweedFS · Ceph · S3\nShared foundation for lake and lakehouse" as objects #E4EFFF
+    lake -[hidden]right-> lakehouse
+    lake .down.> objects
+    lakehouse .down.> objects
+  }
+  warehouse -[hidden]right-> lake
+}
+
+database "**Data marts**\nSales · Finance · Inventory\nDomain-focused tables and views" as marts #D9F5EA
+rectangle "**Data mesh (cross-cutting)**\nDomain-owned data products\nShared platform and catalog\nFederated governance" as mesh #EEE8FA
+rectangle "**Authorized consumers**\nBI dashboards · analytical applications · AI / ML" as consumers #E4EFFF
+
+sources -down-> batch
+sources -down-> streaming
+orchestration .left.> batch : Schedules jobs
+batch -down-> placement
+streaming -down-> placement
+placement -down-> warehouse
+placement -down-> lake
+placement -down-> lakehouse
+storage -down-> marts : Publish focused datasets
+marts -down-> consumers
+mesh .right.> placement : Governance and ownership
+
+legend bottom
+|<#FFF3CD>   | Data engineering and processing |
+|<#D9F5EA>   | Analytical data stores and products |
+|<#E4EFFF>   | Sources, infrastructure and consumers |
+|<#EEE8FA>   | Orchestration and data governance |
+Solid arrows indicate representative data paths. Dotted arrows show support or control relationships.
+Warehouses and lakehouses can publish marts; curated lake data can also feed marts.
+Authorized analytics and ML can also access suitable warehouse, lake and lakehouse datasets directly.
+endlegend
+@enduml

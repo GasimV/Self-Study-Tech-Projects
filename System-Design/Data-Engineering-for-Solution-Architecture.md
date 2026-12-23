@@ -78,6 +78,7 @@
   - [Batch, Streaming, and Interactive Queries](#batch-streaming-and-interactive-queries)
   - [Time, State, and Flow Control](#time-state-and-flow-control)
   - [Processing and Consumption Tools](#processing-and-consumption-tools)
+    - [Workflow Orchestration](#workflow-orchestration)
     - [Distributed Processing with Hadoop and Spark](#distributed-processing-with-hadoop-and-spark)
     - [Data Processing and Analysis Technology Choices](#data-processing-and-analysis-technology-choices)
     - [Storm, Samza and Current Stream-Processing Choices](#storm-samza-and-current-stream-processing-choices)
@@ -86,6 +87,7 @@
     - [Open-Source and Self-Hosted BI Alternatives](#open-source-and-self-hosted-bi-alternatives)
   - [Publishing Trustworthy Outputs](#publishing-trustworthy-outputs)
 - [Data Architecture Patterns](#data-architecture-patterns)
+  - [Overall Data Architecture Mental Model](#overall-data-architecture-mental-model)
   - [Data Warehouse, Data Mart, and Data Lake](#data-warehouse-data-mart-and-data-lake)
     - [Data Warehouse](#data-warehouse)
     - [Data Mart](#data-mart)
@@ -1393,6 +1395,12 @@ Define whether late events update earlier results, go to a correction path, or a
 
 Spark supports batch and streaming computation; [Structured Streaming](https://spark.apache.org/docs/latest/streaming/index.html) commonly executes incrementally through micro-batches. Flink supports bounded and unbounded inputs. [Airflow](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/overview.html) coordinates workflows; it is not the durable event log or the engine performing every distributed transformation.
 
+#### Workflow Orchestration
+
+**Workflow orchestration** coordinates when pipeline tasks start, in what dependency order they run, how failures are retried and when completed datasets are published. For example, Airflow can schedule source ingestion, wait for the raw data to arrive, run Spark or dbt transformations, check data quality, and update the reporting mart. The processing engines execute the data transformations. A continuously running streaming application processes its incoming records independently of the batch workflow schedule.
+
+Common orchestration options include Apache Airflow, Dagster, Prefect, Argo Workflows, Azure Data Factory and Fabric Data Factory, AWS Step Functions and Amazon MWAA, and Google Cloud Managed Service for Apache Airflow (formerly Cloud Composer). Choose according to deployment environment, dependencies, backfills, recovery, monitoring and integration with processing tools. [Airflow](https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/overview.html) · [Dagster](https://docs.dagster.io/) · [Prefect](https://docs.prefect.io/) · [AWS workflow choices](https://docs.aws.amazon.com/datapipeline/latest/DeveloperGuide/migration.html) · [Managed Airflow](https://docs.cloud.google.com/composer/docs)
+
 #### Distributed Processing with Hadoop and Spark
 
 **Apache Hadoop** provides distributed storage and processing components. In a conventional Hadoop cluster, **HDFS** retains files in distributed blocks and **YARN** manages the compute resources on cluster nodes. **MapReduce** breaks a large computation into parallel tasks. For example, when counting orders per region, map tasks read input partitions and emit `(region, count)` pairs. The framework groups these intermediate records by key through a shuffle, and reduce tasks calculate the totals. Failed tasks can be retried on available workers, while cluster components track resource and task progress. Hadoop can use inexpensive commodity servers, with data-local execution when supported by the storage layout. [Hadoop MapReduce tutorial](https://hadoop.apache.org/docs/current/hadoop-mapreduce-client/hadoop-mapreduce-client-core/MapReduceTutorial.html) · [Hadoop and HDFS](#hadoop-and-hdfs)
@@ -1502,6 +1510,38 @@ A successful dashboard query may still display stale or incomplete data. A share
 ML consumers also need reproducible source versions and appropriate train/test separation; future information leaking into historical training examples can invalidate an evaluation. A reliable pipeline supplies evidence and provenance, not a guarantee that a prediction or generated answer is correct. See [AI evaluation](AI-Systems-Design.md#evaluating-quality).
 
 ## Data Architecture Patterns
+
+### Overall Data Architecture Mental Model
+
+Data engineering connects operational databases, APIs, files and events to analytical systems. The following concepts describe different parts of that architecture, including storage infrastructure, data preparation, ownership and consumption.
+
+| Concept | Architectural role | Essential and widely used technologies |
+| --- | --- | --- |
+| [**Object Storage**](#object-storage) | Storage infrastructure for named files and metadata | **Self-hosted:** Ceph Object Gateway, SeaweedFS, Apache Ozone, OpenStack Swift, Garage, MinIO AIStor (legacy MinIO Community is archived). **Managed:** Amazon S3, Azure Blob Storage/ADLS Gen2, Google Cloud Storage. |
+| [**ETL / ELT**](#etl-and-elt) | Ingest, transform, integrate and load data | **Languages and processing:** SQL, Python, PySpark, Apache Spark, Flink, dbt. **Ingestion and CDC:** Airbyte, Debezium, Kafka Connect, Apache NiFi, Fivetran, AWS DMS. **Managed integration:** AWS Glue/EMR, Google Cloud Dataflow, Azure Data Factory, Azure Databricks. |
+| [**Workflow Orchestration**](#workflow-orchestration) | Schedule and coordinate pipeline tasks, dependencies, retries and monitoring | **Self-hosted or open-source frameworks:** Apache Airflow, Dagster, Prefect, Argo Workflows. **Managed:** Amazon MWAA, AWS Step Functions, Azure/Fabric Data Factory, Google Cloud Managed Service for Apache Airflow (formerly Cloud Composer), Databricks Lakeflow Jobs. |
+| [**Data Lake**](#data-lake) | Retain raw and curated structured, semi-structured and unstructured datasets | **Storage:** SeaweedFS, Ceph, HDFS, S3, ADLS Gen2, Google Cloud Storage. **File formats:** Parquet, ORC, Avro, CSV, JSON and media formats. **Processing/querying:** Spark, Hive, Trino, DuckDB, Athena. |
+| [**Data Warehouse (DWH)**](#data-warehouse) | Central analytical store for integrated historical data, SQL and reporting | PostgreSQL for suitable smaller analytical workloads, Greenplum, ClickHouse, Apache Doris, StarRocks, Oracle Database/Exadata, SQL Server, Teradata, IBM Netezza, Snowflake, BigQuery, Amazon Redshift, Databricks SQL, Microsoft Fabric Warehouse, Azure Synapse Analytics. |
+| [**Data Mart**](#data-mart) | Subject-oriented analytical datasets for a domain or consumer group | PostgreSQL schemas, tables, views and materialized views; warehouse or lakehouse tables/views on Greenplum, Snowflake, BigQuery, Redshift, Databricks, Fabric or ClickHouse; dbt and SQL transformation models. |
+| [**Data Lakehouse**](#data-lakehouse) | Lake storage with managed analytical tables and reusable compute/query access | **Table formats:** Iceberg, Delta Lake, Hudi. **Storage:** SeaweedFS, Ceph, Ozone, S3, ADLS, GCS. **Catalogs:** Apache Polaris, Unity Catalog OSS, Hive Metastore. **Engines:** Spark, Flink, Trino, DuckDB. **Integrated platforms:** Databricks, Microsoft Fabric Lakehouse, Amazon SageMaker Lakehouse, Google Cloud Lakehouse (formerly BigLake), Snowflake Iceberg tables. |
+| [**Data Mesh**](#data-mesh) | Domain ownership, self-service platform and federated governance for data products | **Data platform:** domain-published warehouse/lakehouse marts, dbt, Airflow. **Discovery/catalogs:** DataHub, OpenMetadata, Apache Atlas, Unity Catalog, AWS Glue Data Catalog. **Governance and access:** Apache Ranger, IAM, Lake Formation and platform access policies. |
+| [**Streaming Data Architecture**](#streaming-architecture) | Continuously ingest, retain, process and distribute new records | **Transport and retention:** Kafka, Amazon MSK, Kinesis Data Streams, Apache Pulsar, Google Pub/Sub, Azure Event Hubs. **CDC:** Debezium, AWS DMS. **Processing:** Flink, Spark Structured Streaming, Kafka Streams, Google Dataflow. **Delivery:** Kafka Connect, Amazon Data Firehose. |
+
+The technologies listed are representative choices that cover the principal architectural roles. Products can serve several roles, and vendor-managed offerings have deployment and licensing differences. A table format such as Iceberg requires compatible storage, a catalog and compute engines. A data mesh is an organizational and governance approach implemented with a shared platform and domain-owned data products.
+
+![Overall data architecture. Sources feed scheduled ETL/ELT and continuous streaming pipelines. Data can land in a lake, warehouse or lakehouse. Marts and analytical consumers use the resulting data. Object storage supports lake-based architectures, orchestration controls pipeline jobs, and data mesh governance spans the domains.](assets/overall-data-architecture-mental-model.svg)
+
+[Open full-size colored SVG](assets/overall-data-architecture-mental-model.svg) · [Rendered PlantUML diagram](assets/overall-data-architecture-mental-model-plantuml.svg) · [Editable PlantUML source](assets/overall-data-architecture-mental-model.puml)
+
+**How to read the flow**
+
+- Sources can supply any suitable target through batch, CDC or streaming pipelines. A data lake may store raw data first, while an ELT workflow can load a warehouse or lakehouse and transform data inside it.
+- A warehouse or lakehouse can publish domain-focused data marts. Curated lake datasets can also feed marts through processing and query engines. BI, analytics applications and ML may use authorized datasets directly from several of these stores.
+- Object storage provides shared storage infrastructure for the lake and lakehouse. A lakehouse adds managed table formats, catalogs and compatible compute. It can adopt selected lake datasets through a supported table creation or conversion process.
+- Airflow or another orchestrator coordinates scheduled jobs and pipeline dependencies. Kafka or another messaging service transports and retains events, and Flink or another streaming processor continuously processes incoming records.
+- Data mesh assigns ownership and governance across the published domain data products, using the underlying storage and processing architecture the organization selects.
+
+> **Mental model.** These architectural concepts can coexist and be combined according to business requirements. ETL/ELT pipelines move and prepare data, orchestration coordinates the processing workflows, and data mesh defines the ownership and governance of resulting data products.
 
 <a name="warehouse-and-data-lake"></a>
 

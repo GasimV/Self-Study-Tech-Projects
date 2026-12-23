@@ -84,6 +84,8 @@
 !assets/data-lake-architecture.svg
 !assets/data-lakehouse-architecture.svg
 !assets/data-mesh-architecture.svg
+!assets/overall-data-architecture-mental-model.svg
+!assets/overall-data-architecture-mental-model-plantuml.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa
