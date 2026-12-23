@@ -26,6 +26,7 @@ This repository documents my self-study journey in system design. It contains no
 - [Databases and Storage](Databases-and-Storage.md)
 - [Distributed Cache](Distributed-Cache.md)
 - [Data Engineering for Solution Architecture](Data-Engineering-for-Solution-Architecture.md)
+- [Overall Data Architecture Implementation Plan](Overall-Data-Architecture-Implementation-Plan.md) — practice SQL and Python with synthetic banking data, one module at a time or as an integrated Docker Compose lab.
 
 ### AI and Robotics
 

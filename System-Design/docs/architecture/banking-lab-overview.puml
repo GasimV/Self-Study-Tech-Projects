@@ -1,0 +1,51 @@
+@startuml
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam defaultFontColor #192F49
+skinparam ArrowColor #416B91
+skinparam ArrowFontColor #365576
+skinparam rectangleBorderColor #8CA9C9
+skinparam databaseBorderColor #57988B
+skinparam roundCorner 12
+skinparam ranksep 30
+title Banking analytics | One source, three paths
+
+database "**Operational PostgreSQL**\nSynthetic loans and deposits" as source #DCEBFF
+rectangle "**Airflow**\nSchedules batch jobs" as scheduler #EEE8FA
+rectangle "**Python ETL**\nValidate and write Parquet" as etl #FFF2CB
+rectangle "**ELT**\nPython loads raw rows\nSQL / dbt transforms them" as elt #FFF2CB
+queue "**Kafka**\nReplay by offset" as stream #FFF2CB
+rectangle "**Python consumer**\nDeduplicate events" as worker #FFF2CB
+database "**Data lake**\nRaw JSON and curated Parquet\nSeaweedFS object storage" as lake #D9F5EA
+database "**Lakehouse**\nIceberg on SeaweedFS\nDaily deposit balances" as ice #D9F5EA
+database "**PostgreSQL warehouse**\nFacts and dimensions\nLoan and deposit marts" as wh #D9F5EA
+database "**Live projection**\nPostgreSQL event ledger" as live #D9F5EA
+rectangle "**Data fabric**\nPython catalog + DuckDB\nJoin approved branch summaries" as fabric #E3E8FF
+rectangle "**Metabase**\nMart dashboards" as bi #DBEDFF
+rectangle "**Branch report**\nLoan flows and closing balances" as report #DBEDFF
+rectangle "**Reconciliation**\nCompare batch and replay" as check #DBEDFF
+
+source --> etl
+source --> elt
+source --> stream : Python publisher
+scheduler ..> etl
+scheduler ..> elt
+etl --> lake
+lake --> ice : PyIceberg
+elt --> wh
+stream --> worker
+worker --> live
+worker --> lake : Raw event archive
+ice --> fabric
+wh --> fabric
+wh --> bi
+wh --> check
+live --> check
+fabric --> report
+legend bottom
+**Data mesh**   Loans and Deposits own their products and contracts.
+Solid arrows show data flow. Dotted arrows show scheduling.
+endlegend
+@enduml

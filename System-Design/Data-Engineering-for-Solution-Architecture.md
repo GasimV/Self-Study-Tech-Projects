@@ -1517,6 +1517,8 @@ ML consumers also need reproducible source versions and appropriate train/test s
 
 ### Overall Data Architecture Mental Model
 
+**Hands-on practice** — follow the [banking data architecture implementation plan](Overall-Data-Architecture-Implementation-Plan.md) to trace the same transactions through batch and streaming pipelines, compare ETL with ELT and build a cross-domain report.
+
 Data engineering connects operational databases, APIs, files and events to analytical systems. The following concepts describe different parts of that architecture, including storage infrastructure, data preparation, ownership and consumption.
 
 | Concept | Architectural role | Essential and widely used technologies |

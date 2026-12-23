@@ -1,0 +1,44 @@
+@startuml
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #192F49
+skinparam shadowing false
+skinparam ArrowColor #416B91
+skinparam ArrowFontColor #365576
+skinparam rectangleBorderColor #96AFC9
+skinparam databaseBorderColor #57988B
+skinparam roundCorner 12
+skinparam ranksep 30
+title Local deployment | Docker Compose
+
+rectangle "**Host terminal**\npython scripts/lab.py" as host #DBEDFF
+rectangle "**Browser**\nlocalhost only" as browser #DBEDFF
+rectangle "**runner** · one-off Python jobs\npandas, dbt, DuckDB, PyIceberg\nRead-only project mount" as runner #FFF2CB
+rectangle "**airflow** · orchestration\nStandalone scheduler + UI\nDAGs and pipeline code" as air #EEE8FA
+rectangle "**metabase** · bi\nRead-only mart access" as bi #EEE8FA
+database "**source-db** · core\nPostgreSQL 5432\nbank_source" as src #D9F5EA
+database "**analytics-db** · core\nPostgreSQL 5432\nWarehouse + service databases" as db #D9F5EA
+rectangle "**seaweed** · lake\nS3 API 8333" as s3 #D9F5EA
+queue "**kafka** · streaming\nKRaft broker 9092" as broker #D9F5EA
+rectangle "**consumer** · streaming\nPython worker" as worker #FFF2CB
+host --> runner : Compose run
+browser --> air : 8080
+browser --> bi : 3000
+runner --> src
+runner --> db
+runner --> s3
+runner --> broker
+air --> src
+air --> db
+air --> s3
+bi --> db
+broker --> worker
+worker --> db
+worker --> s3 : Optional archive
+legend bottom
+**Network**   Containers use service names on the private Compose network.
+**Volumes**   source_pg, analytics_pg, seaweed_data, kafka_data, airflow_home
+**Profiles**   Core services start by default. Other services start on demand.
+endlegend
+@enduml

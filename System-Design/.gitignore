@@ -87,6 +87,8 @@
 !assets/data-fabric-banking.svg
 !assets/data-fabric-banking.svg
 !assets/overall-data-architecture-mental-model-plantuml.svg
+!docs/architecture/banking-lab-overview.svg
+!docs/architecture/banking-lab-deployment.svg
 
 # Generated Unix executable; Windows executables are already ignored upstream.
 /examples/merkle_tree/merkle_tree_dsa
