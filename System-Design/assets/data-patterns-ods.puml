@@ -1,0 +1,25 @@
+@startuml
+top to bottom direction
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #192F49
+skinparam shadowing false
+skinparam ArrowColor #416B91
+skinparam ArrowFontColor #365576
+skinparam rectangleBorderColor #96AFC9
+skinparam databaseBorderColor #57988B
+skinparam roundCorner 12
+skinparam nodesep 32
+skinparam ranksep 28
+title One bank | Two views of the same activity
+rectangle "**Loan and deposit systems**\nPosted events and account changes" as src #DCEBFF
+database "**Operational data store**\nLatest account state\nSource update times" as ods #FFF2CB
+database "**Data warehouse**\nTransactions and dated balances\nHistorical branch assignments" as wh #D9F5EA
+rectangle "**Service desk**\nWhat balance was last reported?" as desk #EEE8FA
+rectangle "**Reporting team**\nWhat was the November closing balance?" as report #EEE8FA
+src --> ods : Frequent updates
+src --> wh : Preserve history
+ods --> desk
+wh --> report
+@enduml

@@ -1,0 +1,25 @@
+@startuml
+top to bottom direction
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #192F49
+skinparam shadowing false
+skinparam ArrowColor #416B91
+skinparam ArrowFontColor #365576
+skinparam rectangleBorderColor #96AFC9
+skinparam databaseBorderColor #57988B
+skinparam roundCorner 12
+skinparam nodesep 32
+skinparam ranksep 28
+title Data architecture | Four design questions
+rectangle "**What do we store and how do we organize it?**\n\nData lake · Data warehouse · Data mart\nData lakehouse · Operational data store\nMedallion architecture" as stores #DCEBFF
+rectangle "**When do we compute results?**\n\nBatch · Streaming\nLambda · Kappa" as compute #FFF2CB
+rectangle "**Who owns data and how do we connect it?**\n\nData mesh · Data fabric\nData virtualization / federation\nHub-and-spoke" as integration #EEE8FA
+rectangle "**How do we model the data?**\n\nDimensional modeling (Kimball)\nNormalized EDW (Inmon)\nData Vault" as models #D9F5EA
+stores -[hidden]right-> compute
+stores -[hidden]down-> integration
+compute -[hidden]down-> models
+integration -[hidden]right-> models
+footer One system can combine choices from all four groups.
+@enduml

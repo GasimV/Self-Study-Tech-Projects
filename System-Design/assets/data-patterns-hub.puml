@@ -1,0 +1,29 @@
+@startuml
+top to bottom direction
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #192F49
+skinparam shadowing false
+skinparam ArrowColor #416B91
+skinparam ArrowFontColor #365576
+skinparam rectangleBorderColor #96AFC9
+skinparam databaseBorderColor #57988B
+skinparam roundCorner 12
+skinparam nodesep 32
+skinparam ranksep 28
+title Hub-and-spoke | Shared integration for reporting
+rectangle "**Loan system**" as l #DCEBFF
+rectangle "**Deposit system**" as d #DCEBFF
+rectangle "**Branch directory**" as b #DCEBFF
+database "**Integration hub**\nMatch branch IDs, dates and currencies\nPublish reconciled records" as hub #FFF2CB
+rectangle "**Lending mart**\nDisbursements" as loan #D9F5EA
+rectangle "**Treasury mart**\nClosing balances" as treasury #D9F5EA
+rectangle "**Finance mart**\nCross-domain totals" as finance #D9F5EA
+l --> hub
+d --> hub
+b --> hub
+hub --> loan
+hub --> treasury
+hub --> finance
+@enduml

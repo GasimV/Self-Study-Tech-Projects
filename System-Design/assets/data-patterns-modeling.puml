@@ -1,0 +1,33 @@
+@startuml
+top to bottom direction
+skinparam backgroundColor #F8FAFC
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #192F49
+skinparam shadowing false
+skinparam ArrowColor #416B91
+skinparam ArrowFontColor #365576
+skinparam rectangleBorderColor #96AFC9
+skinparam databaseBorderColor #57988B
+skinparam roundCorner 12
+skinparam nodesep 32
+skinparam ranksep 28
+title One loan | Three ways to organize its history
+rectangle "**Kimball**\nStart with disbursements" as k #DCEBFF
+rectangle "**Inmon**\nIntegrate business entities" as i #DCEBFF
+rectangle "**Data Vault**\nCapture business keys" as v #DCEBFF
+rectangle "Shared dimensions\nDate, branch, customer" as dim #FFF2CB
+rectangle "Normalized EDW\nCustomer, loan, branch,\ndisbursement" as edw #FFF2CB
+rectangle "Hubs for customer and loan\nLink for borrower relationship\nSatellite for loan status history" as vault #FFF2CB
+rectangle "**Disbursement fact**\nOne row per posting" as fact #D9F5EA
+rectangle "**Dependent mart**\nBranch totals" as mart #D9F5EA
+rectangle "**Reporting model**\nReconstruct status by date" as out #D9F5EA
+k --> dim
+dim --> fact : Keys
+i --> edw
+edw --> mart : Transform
+v --> vault
+vault --> out : Derive
+k -[hidden]right-> i
+i -[hidden]right-> v
+@enduml

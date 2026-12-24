@@ -88,6 +88,8 @@
   - [Publishing Trustworthy Outputs](#publishing-trustworthy-outputs)
 - [Data Architecture Patterns](#data-architecture-patterns)
   - [Overall Data Architecture Mental Model](#overall-data-architecture-mental-model)
+  - [Classification of Data Architecture Patterns](#classification-of-data-architecture-patterns)
+  - [Operational Data Store (ODS)](#operational-data-store-ods)
   - [Data Warehouse, Data Mart, and Data Lake](#data-warehouse-data-mart-and-data-lake)
     - [Data Warehouse](#data-warehouse)
     - [Data Mart](#data-mart)
@@ -105,8 +107,18 @@
     - [How Data Fabric Works](#how-data-fabric-works)
     - [Data Fabric Technology Choices](#data-fabric-technology-choices)
     - [Choosing Between Data Mesh, Data Fabric and Lakehouse](#choosing-between-data-mesh-data-fabric-and-lakehouse)
+  - [Data Virtualization and Query Federation](#data-virtualization-and-query-federation)
+  - [Hub-and-Spoke Architecture](#hub-and-spoke-architecture)
+  - [Batch Architecture](#batch-architecture)
   - [Streaming Architecture](#streaming-architecture)
+  - [Lambda Architecture](#lambda-architecture)
+  - [Kappa Architecture](#kappa-architecture)
+  - [Warehouse Modeling Approaches](#warehouse-modeling-approaches)
+    - [Dimensional Modeling (Kimball)](#dimensional-modeling-kimball)
+    - [Normalized EDW (Inmon)](#normalized-edw-inmon)
+    - [Data Vault](#data-vault)
   - [Comparing and Combining the Patterns](#comparing-and-combining-the-patterns)
+    - [Selection Guide for System Architects](#selection-guide-for-system-architects)
 - [Technology Examples and an AWS Reference Architecture](#technology-examples-and-an-aws-reference-architecture)
   - [AWS Examples](#aws-examples)
   - [Google Cloud Examples](#google-cloud-examples)
@@ -1552,6 +1564,33 @@ The technologies listed are representative choices that cover the principal arch
 
 > **Mental model.** Pipelines move and prepare data. Orchestration coordinates the work. A lakehouse manages analytical tables over lake storage. Data mesh defines who owns the products. Data fabric helps people and applications find and use them together.
 
+### Classification of Data Architecture Patterns
+
+The overall diagram follows data through a system. Use this map to decide **which design question you are answering**. These 17 patterns form a practical study guide. Categories overlap, and a single design can draw from all four.
+
+![Four design questions group 17 patterns by storage, processing, integration and ownership, and modeling.](assets/data-patterns-map.svg)
+
+[Full-size diagram](assets/data-patterns-map.svg) · [PlantUML source](assets/data-patterns-map.puml)
+
+| Design question | Patterns to explore |
+| --- | --- |
+| **Storage and analytics** — What should we keep, and how should we organize it? | [Data lake](#data-lake) · [Data warehouse](#data-warehouse) · [Data mart](#data-mart) · [Lakehouse](#data-lakehouse) · [Operational data store](#operational-data-store-ods) · [Medallion](#medallion-architecture) |
+| **Processing** — When should we compute results and how can we rebuild them? | [Batch](#batch-architecture) · [Streaming](#streaming-architecture) · [Lambda](#lambda-architecture) · [Kappa](#kappa-architecture) |
+| **Integration and ownership** — Who maintains the data and how do teams use it together? | [Data mesh](#data-mesh) · [Data fabric](#data-fabric) · [Virtualization and federation](#data-virtualization-and-query-federation) · [Hub-and-spoke](#hub-and-spoke-architecture) |
+| **Modeling** — How do we represent business events, relationships and changes over time? | [Kimball](#dimensional-modeling-kimball) · [Inmon](#normalized-edw-inmon) · [Data Vault](#data-vault) |
+
+For example, a bank can store Iceberg tables in a lakehouse, refresh them in batches, share responsibility through a data mesh and publish a dimensional lending mart. Each choice solves a different part of the problem. [Selection guide](#selection-guide-for-system-architects) · [Banking lab exercises](Overall-Data-Architecture-Implementation-Plan.md#optional-architecture-pattern-exercises)
+
+### Operational Data Store (ODS)
+
+An **operational data store** combines recent records from several systems so staff can see the latest known state in one place. For example, a service desk can look up a customer's current loan status and last reported deposit balance together. A warehouse preserves the dated records needed to compare balances across months. [IBM data warehouse overview](https://www.ibm.com/think/topics/data-warehouse)
+
+![Loan and deposit updates feed a current operational view for the service desk and a historical warehouse for reporting.](assets/data-patterns-ods.svg)
+
+[Full-size diagram](assets/data-patterns-ods.svg) · [PlantUML source](assets/data-patterns-ods.puml)
+
+Use a stable customer identifier to match records. Keep a source timestamp and version for each balance or status so an older update cannot overwrite a newer one. Show when each source last refreshed. If a balance is too old for a decision, consult the authoritative account system. A short history may help troubleshooting. The required freshness and recovery window determine how much to retain.
+
 <a name="warehouse-and-data-lake"></a>
 
 ### Data Warehouse, Data Mart, and Data Lake
@@ -1822,7 +1861,39 @@ For an **on-premises starting point**, use OpenMetadata for discovery, Trino for
 
 > **Recall.** A lakehouse answers *how do we store and query these tables?* A mesh answers *who is accountable for them?* A fabric answers *how do we discover and use them together?* The same bank can apply all three.
 
+### Data Virtualization and Query Federation
+
+**Data virtualization** gives analysts a common interface such as a SQL view over data held in separate systems. **Federation** is one way to execute that view. A query engine divides the request into work for each source and combines the results. [Virtualization](https://www.denodo.com/en/data-management/data-virtualization) · [Federation](https://docs.databricks.com/gcp/en/query-federation)
+
+![A virtual branch report uses a federated engine to combine a PostgreSQL monthly loan sum and an Iceberg closing balance.](assets/data-patterns-federation.svg)
+
+[Full-size diagram](assets/data-patterns-federation.svg) · [PlantUML source](assets/data-patterns-federation.puml)
+
+In the [banking example](#how-data-fabric-works), the analyst queries one view. Trino can push filters and aggregations to supported sources. Verify the query plan to see which records travel across the network. Match the reporting cutoff and enforce permissions on each input. For frequent reports, compare live query latency and source load with the cost of publishing a scheduled mart.
+
+### Hub-and-Spoke Architecture
+
+A **hub** integrates data once and distributes consistent results to several downstream **spokes**. In a bank, Loans and Deposits may use different branch codes. The hub maps them to the same branch identifier before publishing to Lending, Treasury and Finance. [Oracle warehouse architectures](https://www.oracle.com/uk/database/what-is-a-data-warehouse/)
+
+![Loan, deposit and branch records converge in an integration hub that supplies three reporting marts.](assets/data-patterns-hub.svg)
+
+[Full-size diagram](assets/data-patterns-hub.svg) · [PlantUML source](assets/data-patterns-hub.puml)
+
+This reduces repeated mapping work. A failed hub refresh can delay every spoke, so retain the last approved version and show its publication time. Hub-and-spoke describes the integration layout. Domain teams can still own individual spokes.
+
+### Batch Architecture
+
+**Batch processing** computes results for a finite set of records. For November reporting, wait for both source cutoffs, select the month's posted loans, group by branch and publish the validated totals. A corrected November event can trigger a rerun for that month. Replace the affected result or merge by a stable key so a retry preserves the total.
+
+![Batch computes a closed interval. Streaming updates a running total. Lambda combines history and recent changes. Kappa reuses stream logic for replay.](assets/data-patterns-processing.svg)
+
+[Full-size diagram](assets/data-patterns-processing.svg) · [PlantUML source](assets/data-patterns-processing.puml)
+
+Read the four paths from top to bottom. The important difference is how each produces a result now and corrects it later. [Batch, streaming and interactive queries](#batch-streaming-and-interactive-queries) · [Microsoft big data architectures](https://learn.microsoft.com/azure/architecture/data-guide/big-data/)
+
 ### Streaming Architecture
+
+**Streaming** updates a result as events arrive. A bank can update a branch total after each loan posting, track how far the consumer lags and revise totals for late events. The example below uses the same approach for sensors.
 
 ```mermaid
 flowchart TB
@@ -1846,6 +1917,50 @@ For wind-turbine monitoring, measurements enter a retained log. One consumer cal
 
 An alert can be provisional if measurements arrive late or disappear. A remote analytics pipeline is not a substitute for local, time-critical equipment protection. “Near real time” requires a measured latency target and an explicit policy for stale or unavailable data.
 
+### Lambda Architecture
+
+**Lambda architecture** uses a batch path to recompute historical results and a speed path to process recent changes. A serving layer combines the two. For example, a batch result contains 100 AZN for B01 through a recorded source position. The speed path adds a later 200 AZN posting, so the dashboard shows 300 AZN.
+
+When a new batch includes both postings, publish the new total and advance the cutoff together. Exclude the 200 AZN event from the speed contribution. Otherwise the dashboard would show 500 AZN. Track a cutoff per partition where necessary and reconcile late corrections. The main cost is keeping two implementations of the same business rule consistent.
+
+### Kappa Architecture
+
+**Kappa architecture** uses one stream-processing approach for live work and historical replay. To correct a calculation, run the revised consumer from an earlier position into a fresh output table. Keep the old result available until the replacement catches up and passes reconciliation, then switch readers.
+
+For B01, replaying the 100 and 200 AZN events should rebuild 300 AZN. Deduplicate by event ID within each output version. Check that the retained log or a replayable archive covers the rebuild period and that replay can catch up with new traffic. [Lambda and Kappa architectures](https://learn.microsoft.com/azure/architecture/data-guide/big-data/)
+
+### Warehouse Modeling Approaches
+
+Consider one loan issued to a customer, followed by several disbursements and a change of status. The three designs below emphasize different questions about that history. [AWS warehouse modeling overview](https://aws.amazon.com/what-is/data-warehouse-diagram/)
+
+![Kimball organizes postings around shared dimensions. Inmon integrates normalized entities. Data Vault records keys, relationships and attribute history.](assets/data-patterns-modeling.svg)
+
+[Full-size diagram](assets/data-patterns-modeling.svg) · [PlantUML source](assets/data-patterns-modeling.puml)
+
+#### Dimensional Modeling (Kimball)
+
+Start with a business process and define the **grain**, meaning what one row represents. A disbursement fact contains one posted amount per event and keys to Date, Branch and Customer dimensions. These dimensions describe the event. Reusing the same branch codes and meanings across Loans and Deposits gives the teams **conformed dimensions**. A star schema places the fact at the center and its dimensions around it.
+
+Aggregate each fact at the requested grain before combining the results. A monthly loan flow and a closing deposit balance need different aggregation rules.
+
+#### Normalized EDW (Inmon)
+
+An **enterprise data warehouse (EDW)** in the Inmon approach integrates business entities in a normalized core, typically in third normal form (3NF). Store customer details once, link a loan to its customer and reference that loan from each disbursement. Preserve dated changes where historical reporting requires them.
+
+Downstream marts can present the integrated records as dimensional tables for analysts. Agreeing on shared identifiers and definitions early simplifies reuse across departments but requires coordination before the first reports ship.
+
+#### Data Vault
+
+**Data Vault** organizes historical integration around stable business identifiers, their relationships and their changing descriptions.
+
+| Building block | What it records | Banking example |
+| --- | --- | --- |
+| **Hub** | A distinct business key and its origin | Customer C17 and loan L42 each have their own hub entry. |
+| **Link** | An association between business keys | C17 is a borrower on L42. |
+| **Satellite** | Descriptive attributes and their history for a hub or link | L42 was approved and later became active. Each change has a load time and source. |
+
+Keep the business effective time as well as the load time when a correction can arrive late. This lets the team explain both when a status applied and when the warehouse learned about it. Derive reporting marts from the history to simplify the joins for analysts.
+
 ### Comparing and Combining the Patterns
 
 | Pattern | Main purpose | Typical use case | Architectural design responsibility | Example technologies |
@@ -1859,6 +1974,30 @@ An alert can be provisional if measurements arrive late or disappear. A remote a
 | **Streaming architecture** | Continuously update results from arriving events | Live order or operational analytics | Manage time, state, retention, recovery and output semantics | Kafka, Flink, Kinesis, Spark Structured Streaming |
 
 The patterns can coexist. A data mesh may use a shared lakehouse as its platform, domain teams may publish Gold data marts, and authorized BI users may also query a warehouse. Streaming pipelines can populate any suitable data store. Design each capability according to its specific requirements and responsibilities.
+
+#### Selection Guide for System Architects
+
+Start with the requirement that most affects the design. Each row suggests a pattern and a check that can justify the choice.
+
+| Requirement | Evaluate | Verify before choosing |
+| --- | --- | --- |
+| Current customer information across systems | [ODS](#operational-data-store-ods) | Maximum acceptable delay per source |
+| Historical reporting across departments | [DWH](#data-warehouse) | Reporting grain, query latency and history |
+| Focused reporting for one team | [Data mart](#data-mart) | Metric ownership and access rules |
+| Diverse source files for future analysis | [Data lake](#data-lake) | Discovery and retention costs |
+| Shared versioned tables for BI and ML | [Lakehouse](#data-lakehouse) | Engine compatibility and snapshot recovery |
+| Rebuild clean data from retained inputs | [Medallion](#medallion-architecture) | Quality gates between Bronze, Silver and Gold |
+| Scheduled statements for a closed period | [Batch](#batch-architecture) | Completion deadline and rerun cost |
+| Live operational totals | [Streaming](#streaming-architecture) | Lag and late-event handling |
+| Live results with separate historical recomputation | [Lambda](#lambda-architecture) | Cutoff and consistency between paths |
+| Rebuild using the same event-processing logic | [Kappa](#kappa-architecture) | Retention and replay throughput |
+| Accountable teams across domains | [Data mesh](#data-mesh) | Product owners and shared standards |
+| Automated discovery and controls across systems | [Data fabric](#data-fabric) | Metadata freshness and policy enforcement |
+| One query over distributed datasets | [Virtualization and federation](#data-virtualization-and-query-federation) | Source load, data movement and availability |
+| Reuse a common mapping across many marts | [Hub-and-spoke](#hub-and-spoke-architecture) | Hub capacity and failure recovery |
+| Simple reporting by time, customer and branch | [Kimball](#dimensional-modeling-kimball) | Fact grain and conformed dimensions |
+| Shared enterprise entities before domain marts | [Inmon](#normalized-edw-inmon) | Stable definitions and integration effort |
+| Trace historical changes across evolving sources | [Data Vault](#data-vault) | Business keys, source history and reporting complexity |
 
 ## Technology Examples and an AWS Reference Architecture
 

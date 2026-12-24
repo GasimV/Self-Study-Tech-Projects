@@ -11,6 +11,7 @@ This is the blueprint for a separate practice repository called **Data-Architect
 - [Repository and Docker Compose](#repository-and-docker-compose)
 - [Twelve hands-on lessons](#twelve-hands-on-lessons)
 - [Integration and recovery checks](#integration-and-recovery-checks)
+- [Optional architecture pattern exercises](#optional-architecture-pattern-exercises)
 - [Advanced extensions](#advanced-extensions)
 
 ## Architecture and learning modes
@@ -235,6 +236,24 @@ python scripts/lab.py down
 | New event | Add a posted B01 disbursement of 50 AZN. The live projection updates first. After the batch refresh the November bank total is 500 AZN and deposits remain 1,375 AZN. |
 
 Use pytest for unit tests of transformations, integration tests against the Compose services and end-to-end fixture reconciliation. Finish each lesson by comparing a direct SQL or object inspection with the expected result. Keep the default fixture small enough to inspect manually.
+
+## Optional architecture pattern exercises
+
+Use the November fixture from [Banking data and expected results](#banking-data-and-expected-results). Run each exercise independently after its prerequisite lessons. Put practice SQL in `sql/patterns/`, isolate derived tables in a `practice` schema and reuse the existing runner, services and access rules. Give streaming exercises their own consumer groups and output tables.
+
+| Exercise | Start after | Build and verify |
+| --- | --- | --- |
+| **Operational data store** | 01, 04 | Combine the latest loan status and deposit balance per customer with separate source timestamps. Deliver an older version late. Verify that the latest state wins and dated warehouse facts remain queryable. |
+| **Batch versus streaming** | 07, 08 | Run November SQL and consume the same posted events through the month-end cutoff. Compare by branch. Both paths should yield B01 = 300 and B02 = 150 AZN after catch-up. |
+| **Lambda** | 07, 08 | Save a batch subtotal of 100 AZN for B01 and the last included Kafka offset per partition. Add only later November postings from the live path. Advance the batch and its offsets together to include the 200 AZN posting. The combined result must stay at 300 AZN. |
+| **Kappa** | 07 | Replay November events with the same consumer logic into a new projection. Inject a duplicate and verify 450 AZN across both branches. Compare offsets and totals before switching a reporting view to the new projection. Stop if required history has expired. |
+| **Virtualization and federation** | 10 | Expose the DuckDB join as a virtual view over the permitted PostgreSQL and Iceberg inputs. Compare it with a saved report at the same cutoff. Verify a B01-only reader sees 300 AZN in loans and 900 AZN on deposit. |
+| **Hub-and-spoke** | 04, 05 | Give B01 different source codes in a fixture copy. Map both to B01 in a shared PostgreSQL hub and publish Lending and Treasury views. Check that both use the same mapping and flag unknown codes. |
+| **Kimball** | 04, 05 | Join separate loan and deposit summaries through shared Date and Branch dimensions. Verify that three posted loan events total 450 AZN and the closing balances total 1,375 AZN. |
+| **Inmon** | 04, 05 | Create normalized Customer, Loan, Branch and Disbursement tables in the practice schema. Derive the lending mart and compare every branch total with the dimensional version. |
+| **Data Vault** | 04 | Load customer and loan hubs, a borrower link and two loan-status satellite records. Give the second change a later arrival date. Recover the status effective on a given date and the status known at an earlier load cutoff. Verify replay adds no duplicates. |
+
+For each exercise, record the input version, validation query and observed result. Explain which requirement justified the additional processing, storage or coordination. Keep the baseline `full` run independent of these optional exercises.
 
 ## Advanced extensions
 
