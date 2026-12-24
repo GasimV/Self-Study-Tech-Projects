@@ -1648,15 +1648,22 @@ For example, the `sales.daily_sales` mart may contain regional totals, while `fi
 
 A **data lake** retains datasets, often in object storage, for multiple processing and consumption needs. It can include both original inputs and validated, transformed datasets. Schema-on-read means a reader interprets the stored data using a schema; it does not mean field meaning and compatibility can be ignored.
 
-![SQL exports, JSON events and media enter raw storage. Spark prepares selected files for SQL and ML.](assets/data-lake-architecture.svg)
+![Database extracts, events and files enter a data lake. Processing jobs read and write raw, cleaned and curated datasets for BI, ML and warehouse loads. Orchestration and governance support the pipeline.](assets/data-lake-architecture.svg)
 
 [Full-size diagram](assets/data-lake-architecture.svg) · [Editable PlantUML source](assets/data-lake-architecture.puml)
 
-1. Copy original inputs to object storage and register their ownership and schema where applicable.
-2. Use Spark to validate and join the order and refund files.
-3. Publish curated Parquet for SQL queries, warehouse loads or ML. Keep original media available for authorized analysis.
+**Follow a shop’s daily sales report through the five stages.** The tools shown are examples. Choose the ones that fit each source and how quickly its data must arrive.
 
-The shop can keep original logs, database exports, product images and cleaned Parquet datasets in the same storage platform. Different processing engines can use those inputs for reporting, troubleshooting, ML training and future transformations. See [Object Storage](#object-storage) for the storage layer and on-premises alternatives.
+1. **Sources.** Orders come from an operational database and refunds arrive as CSV files. The same lake can also hold ERP and CRM extracts, IoT readings, web logs, product photos and PDFs.
+2. **Ingestion.** Airbyte can copy tables on a schedule. For faster updates, Debezium can capture database changes and publish them to Kafka. A **sink connector** writes events from Kafka to the lake. A Python job can upload refund files.
+3. **Data lake.** Land incoming data in the **raw** zone of [object storage](#object-storage) such as Amazon S3, Ceph or SeaweedFS. Keep the originals for reprocessing. The **cleaned** zone holds validated records and the **curated** zone holds datasets prepared for a specific use. These zones can be separate paths in the same store.
+4. **Processing.** Follow the two-way arrow. Spark or Flink reads raw records, removes duplicates and writes cleaned records back. A SQL or Python job totals refunds per order before joining them to orders, so multiple refunds never cause an order’s value to be counted twice. It writes daily net sales as curated Parquet files.
+5. **Consumption.** Superset can display daily sales by querying the curated files through Trino. An ML team can reuse the history to forecast demand, and a warehouse can load it for reporting. Each consumer can read the published data without rerunning the preparation jobs.
+
+**Two capabilities support the pipeline.**
+
+- **Orchestration.** Airflow, Dagster or Prefect can schedule imports and wait for both orders and refunds to pass validation before publishing the report.
+- **Metadata and governance.** DataHub or OpenMetadata can document owners, schemas, lineage and access policies. For example, an analyst can trace a sales total back to its source files. Enforce permissions in the storage and query systems.
 
 The catalog helps describe and discover datasets; it does not automatically validate their contents or capture every transformation. A lake is not automatically a single trustworthy truth for every business question. Specify authoritative sources, owners, metric definitions, and correction processes. For another architectural view, see [Microsoft's data-lake explanation](https://learn.microsoft.com/en-us/azure/architecture/data-guide/scenarios/data-lake).
 

@@ -1,28 +1,57 @@
 @startuml
 !include data-patterns-style.iuml
-title Data lake | Retain originals and prepare reusable files
+skinparam packageStyle rectangle
+skinparam packageBorderColor #B2C3D1
+skinparam packageFontSize 16
+skinparam arrowFontSize 13
+skinparam nodesep 26
+skinparam ranksep 25
+title Data lake | From source records to reusable datasets
 
-database "**Order database**" as node_order_database #FFF7EE
-queue "**Web events**\nJSON" as node_web_events #EFF5FA
-file "**Photos and PDFs**" as node_photos_and_pdfs #EFF5FA
-component "**Ingestion**\nCopy and validate" as node_ingestion #E8F5F2
-storage "**Raw objects**\nOriginal files" as node_raw_objects #FFF7EE
-component "**Spark**\nClean and join" as node_spark #E8F5F2
-storage "**Curated objects**\nParquet files" as node_curated_objects #FFF7EE
-rectangle "**SQL and BI**" as node_sql_and_bi #EFF5FA
-rectangle "**ML training**" as node_ml_training #EFF5FA
-rectangle "**Catalog**\nOwners and schemas" as node_catalog #F2EFF9
+package "1  Sources" #F6F9FC {
+  database "**ERP and CRM**\nOrder database" as db #FFFFFF
+  queue "**Live events**\nIoT and web logs" as events #FFFFFF
+  file "**Files**\nCSV, images, PDFs" as files #FFFFFF
+}
+package "2  Ingestion" #F0F9F6 {
+  component "**Airbyte**\nBatch extracts" as batch #FFFFFF
+  component "**Kafka**\nEvent streams" as stream #FFFFFF
+  component "**Python**\nFile uploads" as upload #FFFFFF
+}
+package "3  Data lake" #FFF9F1 {
+  database "**Object storage**\nS3, Ceph or SeaweedFS\n\n**Raw**\nOriginal files and events\n\n**Cleaned**\nValidated records\n\n**Curated**\nDaily sales in Parquet" as lake #FFFFFF
+}
+package "4  Processing" #F0F9F6 {
+  component "**Spark or Flink**\nValidate records\nRemove duplicates\n\n**SQL or Python**\nJoin orders and refunds\nCompute daily sales" as jobs #FFFFFF
+}
+package "5  Consumption" #F6F9FC {
+  rectangle "**Trino + Superset**\nSQL and dashboards" as bi #FFFFFF
+  rectangle "**ML training**\nDemand forecasts" as ml #FFFFFF
+  database "**Warehouse**\nHistorical reports" as dwh #FFFFFF
+}
+rectangle "**Orchestration**\nAirflow, Dagster or Prefect\nSchedules and dependencies" as orch #F2EFF9
+rectangle "**Metadata and governance**\nDataHub or OpenMetadata\nSchemas and lineage\nAccess policies" as gov #F2EFF9
 
-node_order_database --> node_ingestion
-node_web_events --> node_ingestion
-node_photos_and_pdfs --> node_ingestion
-node_ingestion --> node_raw_objects
-node_raw_objects --> node_spark
-node_spark --> node_curated_objects
-node_curated_objects --> node_sql_and_bi
-node_curated_objects --> node_ml_training
-node_raw_objects ..> node_catalog
-node_catalog ..> node_curated_objects
+batch -[hidden]right-> stream
+stream -[hidden]right-> upload
+db --> batch
+db --> stream : Debezium
+events --> stream
+files --> upload
+batch --> lake
+stream --> lake : Sink
+upload --> lake
+lake <--> jobs : Read\nand write
+upload <.. orch
+orch ..> jobs
+lake -[hidden]right-> orch
+orch -[hidden]-> gov
+jobs .right.> gov : Lineage
+jobs --> bi
+jobs --> ml
+jobs --> dwh
 
-footer Dotted arrows show metadata, support or control relationships.
+legend bottom
+Solid arrows show data flow. Dotted arrows show scheduling or metadata.
+endlegend
 @enduml
