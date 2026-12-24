@@ -1538,7 +1538,7 @@ Data engineering connects operational databases, APIs, files and events to analy
 
 [Open full-size PlantUML diagram](assets/overall-data-architecture-mental-model-plantuml.svg) · [Editable PlantUML source](assets/overall-data-architecture-mental-model.puml)
 
-Read each path **from left to right**. Solid arrows show data movement or dependencies. Dotted arrows show coordination, metadata or policy. The paths illustrate possible combinations. [Shared PlantUML style](assets/data-patterns-style.iuml)
+Read this overview **from top to bottom**. Follow the solid arrows from sources to the datasets and people that use them. Dotted arrows show supporting infrastructure, coordination and governance. Teams can publish marts or give authorized consumers direct access to curated datasets. Mesh and fabric can apply across all these paths.
 
 | Concept | Architectural role | Essential and widely used technologies |
 | --- | --- | --- |
@@ -1610,13 +1610,15 @@ Use a stable customer identifier to match records. Keep a source timestamp and v
 
 A **data warehouse** (DWH) organizes analytical data for queries, reporting, and historical analysis. For example, the shop's warehouse can combine orders, refunds, inventory and customer data across multiple business departments. Modern warehouse products can support semi-structured data and several ingestion modes.
 
-![ERP, CRM, orders and flat files feed ETL, a warehouse and three analytical uses.](assets/data-warehouse-architecture.svg)
+![ERP, CRM, orders and files feed a Redshift warehouse through Spark ETL or dbt ELT for analysis, reporting and data mining.](assets/data-warehouse-architecture.svg)
 
 [Full-size diagram](assets/data-warehouse-architecture.svg) · [Editable PlantUML source](assets/data-warehouse-architecture.puml)
 
-1. Extract stock movements from ERP, customer profiles from CRM, purchases from the order system and refunds from files.
-2. Match identifiers and load detailed facts, shared dimensions and summaries. Record their definitions in metadata.
-3. Use the same history for OLAP, reports and data mining.
+1. **Extract** stock movements from ERP, customer profiles from CRM, purchases from the order system and refunds from files.
+2. **Choose where to transform** each dataset. Both [ETL and ELT](#etl-and-elt) can build the same warehouse.
+   - **ETL** — Use Python or Spark to match identifiers and clean records before loading them into Redshift. Choose this path when sensitive fields must be removed before data enters the warehouse.
+   - **ELT** — Load records into restricted staging tables in Redshift first. Use dbt to run SQL there to match identifiers and build analytical tables. Choose this path when the warehouse has enough compute and analysts want to rerun transformations from staged data.
+3. **Publish** facts, shared dimensions and summaries for OLAP, reporting and data mining. Document what each measure means.
 
 The warehouse provides shared definitions for cross-domain questions, such as monthly revenue by region. Teams can organize data into facts and dimensions, and optimize SQL queries over historical data. Examples include [Amazon Redshift](https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html), [BigQuery](https://docs.cloud.google.com/bigquery/docs/introduction), Snowflake and [Greenplum](Databases-and-Storage.md#greenplum-relational-analytics-with-mpp).
 
@@ -1804,11 +1806,11 @@ Apache Polaris documents an illustrative local open lakehouse using Apache Ozone
 
 [Full-size diagram](assets/data-mesh-architecture.svg) · [Editable PlantUML source](assets/data-mesh-architecture.puml)
 
-1. Assign each source to the team that understands its business rules.
-2. Publish documented products using shared identifiers and common access policies.
-3. Let authorized analysts discover and combine the products.
+1. **Read the sources.** The Orders team uses purchases, Refunds uses payment records and Inventory uses ERP stock movements.
+2. **Publish domain products.** Each team uses shared infrastructure to run its dbt models and publish PostgreSQL tables. The team owns the definitions, quality checks, documentation and lifecycle of its product.
+3. **Discover and query.** Analysts find products in DataHub and query them through Trino. For example, an analyst with access to Sales and Refunds can calculate net sales by product using a common product ID.
 
-The Orders, Refunds and Inventory teams each own the quality, documentation and lifecycle of their respective data products. The shared platform can run on a common lakehouse, and federated governance defines agreed access rules, identifiers and interoperability standards for all domains. Authorized consumers discover the products through a shared catalog and combine them for cross-domain analysis.
+**Who owns what?** The platform team provides reusable tools for ingestion, storage, discovery and access. Domain teams and platform representatives agree on shared identifiers and access rules. This example hosts the products on one platform. Domains can also keep data in separate stores and share a catalog and query layer.
 
 Each product needs an accountable owner, usable interfaces, quality expectations, and controlled access. Domain autonomy requires common interoperability and security rules. A mesh can use lakes, lakehouses, or warehouses; it is not simply several buckets or a new storage engine. Its organizational overhead may be unjustified for a small team.
 
@@ -1831,6 +1833,8 @@ An employee asks the [banking AI Analyst](Agentic-Systems-Design.md#worked-desig
 ![The AI Analyst uses catalog definitions and a governed query service to combine PostgreSQL loan totals with Iceberg closing balances. Branch policies restrict the result. The employee receives the November report.](assets/data-fabric-banking.svg)
 
 [Open full-size diagram](assets/data-fabric-banking.svg) · [Editable PlantUML source](assets/data-fabric-banking.puml)
+
+**Why are HR and POS outside the flow?** The bank may catalog Human Resources (HR) and point-of-sale (POS) datasets, but neither is needed for this report. **Relevance** determines which data answers the question. **Authorization** determines which data the employee may read. Even a relevant loan record is excluded if it belongs to a branch outside the employee’s permissions.
 
 1. **Discover the data.** Connectors collect table names, columns and update information. The catalog links them to owners, approved definitions and **lineage**, the path from each source through its transformations to the report.
 2. **Check meaning and readiness.** The loan mart contains daily amounts disbursed. The deposit table contains end-of-day balances. Check the currency, branch identifiers and coverage of the reporting period. If the closing snapshot is missing, flag the gap before reporting.

@@ -6,18 +6,24 @@ database "**ERP**\nStock movements" as node_erp #FFF7EE
 database "**CRM**\nCustomer profiles" as node_crm #FFF7EE
 database "**Order system**\nPurchases" as node_order_system #FFF7EE
 file "**Flat files**\nRefund exports" as node_flat_files #EFF5FA
-component "**ETL**\nExtract records\nMatch identifiers\nLoad history" as node_etl #E8F5F2
-database "**Data warehouse**\nDetailed facts\nShared dimensions\nSummary tables\nMetadata" as node_data_warehouse #FFF7EE
-rectangle "**OLAP analysis**" as node_olap_analysis #EFF5FA
-rectangle "**Reporting**" as node_reporting #EFF5FA
-rectangle "**Data mining**" as node_data_mining #EFF5FA
+rectangle "**Extract**\nPython connectors" as extract #E4EFFF
+component "**ETL**\nTransform in Spark\nthen load" as etl #E8F5F2
+component "**ELT**\nLoad staging tables\nthen run dbt SQL" as elt #E8F5F2
+database "**Data warehouse**\nAmazon Redshift\nFacts and dimensions\nSummaries and metadata" as dwh #FFF7EE
+rectangle "**OLAP analysis**\nSQL" as analysis #EFF5FA
+rectangle "**Reporting**\nApache Superset" as reports #EFF5FA
+rectangle "**Data mining**\nPython" as mining #EFF5FA
 
-node_erp --> node_etl
-node_crm --> node_etl
-node_order_system --> node_etl
-node_flat_files --> node_etl
-node_etl --> node_data_warehouse
-node_data_warehouse --> node_olap_analysis
-node_data_warehouse --> node_reporting
-node_data_warehouse --> node_data_mining
+node_erp --> extract
+node_crm --> extract
+node_order_system --> extract
+node_flat_files --> extract
+extract --> etl
+extract --> elt
+etl --> dwh
+elt --> dwh
+dwh --> analysis
+dwh --> reports
+dwh --> mining
+footer Choose a path per dataset. In ELT, staging and SQL transformations run inside the warehouse.
 @enduml

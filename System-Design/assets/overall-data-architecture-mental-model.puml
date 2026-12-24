@@ -1,38 +1,70 @@
 @startuml overall-data-architecture-mental-model-plantuml
-!include data-patterns-style.iuml
-title Overall data architecture | Paths can coexist
+top to bottom direction
+skinparam backgroundColor #F6F9FD
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #192F49
+skinparam shadowing false
+skinparam nodesep 30
+skinparam ranksep 34
+skinparam linetype polyline
+skinparam roundcorner 12
+skinparam ArrowColor #416B91
+skinparam ArrowFontColor #445E77
+skinparam rectangleBorderColor #A1B4C8
+skinparam databaseBorderColor #8AB9A6
+skinparam packageStyle rectangle
+skinparam packageBackgroundColor #FFFFFF
+skinparam packageBorderColor #C1D0DF
 
-database "**ERP and CRM**" as node_erp_and_crm #FFF7EE
-file "**Flat files**" as node_flat_files #EFF5FA
-queue "**IoT and app events**" as node_iot_and_app_events #EFF5FA
-rectangle "**Orchestration**\nAirflow" as node_orchestration #F2EFF9
-component "**ETL or ELT**\nPython, SQL, dbt" as node_etl_or_elt #E8F5F2
-component "**Streaming**\nKafka and Flink" as node_streaming #E8F5F2
-storage "**Object storage**\nSeaweedFS or S3" as node_object_storage #FFF7EE
-storage "**Data lake**\nRaw and curated files" as node_data_lake #FFF7EE
-database "**Lakehouse**\nIceberg tables" as node_lakehouse #FFF7EE
-database "**Warehouse**\nIntegrated history" as node_warehouse #FFF7EE
-rectangle "**Data mesh**\nDomain ownership" as node_data_mesh #F2EFF9
-database "**Data marts**\nSales and Finance" as node_data_marts #FFF7EE
-rectangle "**Data fabric**\nDiscovery and access" as node_data_fabric #F2EFF9
-rectangle "**BI reports**" as node_bi_reports #EFF5FA
-rectangle "**AI and ML**" as node_ai_and_ml #EFF5FA
+title <size:24>Overall Data Architecture Mental Model</size>\n<size:15>Combine the patterns according to the data and business requirements.</size>
 
-node_erp_and_crm --> node_etl_or_elt
-node_flat_files --> node_etl_or_elt
-node_iot_and_app_events --> node_streaming
-node_orchestration ..> node_etl_or_elt
-node_etl_or_elt --> node_warehouse
-node_etl_or_elt --> node_data_lake
-node_streaming --> node_lakehouse
-node_object_storage ..> node_data_lake
-node_object_storage ..> node_lakehouse
-node_data_lake --> node_ai_and_ml
-node_lakehouse --> node_data_marts
-node_warehouse --> node_data_marts
-node_data_mesh ..> node_data_marts
-node_data_marts --> node_data_fabric
-node_data_fabric --> node_bi_reports
+rectangle "**Data sources**\nERP / CRM databases · APIs · files · events" as sources #E4EFFF
 
-footer Dotted arrows show metadata, support or control relationships.
+  rectangle "**ETL / ELT**\nSQL · Python · dbt · Spark\nETL transforms before loading\nELT transforms in the target" as batch #FFF3CD
+  rectangle "**Streaming architecture**\nKafka · Flink · Structured Streaming\nRetain and process incoming events" as streaming #FFF3CD
+  batch -[hidden]right-> streaming
+rectangle "**Workflow orchestration**\nAirflow · Dagster · Prefect\nSchedule tasks and dependencies" as orchestration #EEE8FA
+rectangle "**Data placement**\nRetain inputs or publish prepared datasets" as placement #FFFFFF
+
+package " " as storage {
+  database "**Data warehouse (DWH)**\nPostgreSQL · BigQuery · Redshift\nIntegrated analytical tables" as warehouse #D9F5EA
+    database "**Data lake**\nRaw and curated objects\nParquet · JSON · other files" as lake #D9F5EA
+    database "**Data lakehouse**\nIceberg · Delta Lake · Hudi\nTables, metadata and catalog" as lakehouse #D9F5EA
+    rectangle "**Object storage**\nSeaweedFS · Ceph · S3\nShared foundation for lake and lakehouse" as objects #E4EFFF
+    lake -[hidden]right-> lakehouse
+    lake .down.> objects
+    lakehouse .down.> objects
+  warehouse -[hidden]right-> lake
+}
+
+database "**Data marts**\nSales · Finance · Inventory\nDomain-focused tables and views" as marts #D9F5EA
+rectangle "**Data mesh (cross-cutting)**\nDomain-owned data products\nShared platform and catalog\nFederated governance" as mesh #EEE8FA
+rectangle "**Authorized consumers**\nBI dashboards · analytical applications · AI / ML" as consumers #E4EFFF
+
+sources -down-> batch
+sources -down-> streaming
+orchestration .left.> batch : Schedules jobs
+batch -down-> placement
+streaming -down-> placement
+placement -down-> warehouse
+placement -down-> lake
+placement -down-> lakehouse
+warehouse -down-> marts : Publish focused datasets
+lakehouse -down-> marts
+lake -down-> consumers : Curated data
+marts -down-> consumers
+mesh .right.> placement : Domain ownership
+rectangle "**Data fabric (cross-cutting)**\nDiscover and connect datasets\nMetadata, lineage and access policies" as fabric #EEE8FA
+fabric .left.> marts : Govern access
+
+legend bottom
+|<#FFF3CD>   | Data engineering and processing |
+|<#D9F5EA>   | Analytical data stores and products |
+|<#E4EFFF>   | Sources, infrastructure and consumers |
+|<#EEE8FA>   | Orchestration, ownership and governed access |
+Solid arrows indicate representative data paths. Dotted arrows show support or control relationships.
+Warehouses and lakehouses can publish marts; curated lake data can also feed marts.
+Authorized analytics and ML can also access suitable warehouse, lake and lakehouse datasets directly.
+endlegend
 @enduml
