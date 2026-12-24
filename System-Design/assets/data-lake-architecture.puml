@@ -1,0 +1,28 @@
+@startuml
+!include data-patterns-style.iuml
+title Data lake | Retain originals and prepare reusable files
+
+database "**Order database**" as node_order_database #FFF7EE
+queue "**Web events**\nJSON" as node_web_events #EFF5FA
+file "**Photos and PDFs**" as node_photos_and_pdfs #EFF5FA
+component "**Ingestion**\nCopy and validate" as node_ingestion #E8F5F2
+storage "**Raw objects**\nOriginal files" as node_raw_objects #FFF7EE
+component "**Spark**\nClean and join" as node_spark #E8F5F2
+storage "**Curated objects**\nParquet files" as node_curated_objects #FFF7EE
+rectangle "**SQL and BI**" as node_sql_and_bi #EFF5FA
+rectangle "**ML training**" as node_ml_training #EFF5FA
+rectangle "**Catalog**\nOwners and schemas" as node_catalog #F2EFF9
+
+node_order_database --> node_ingestion
+node_web_events --> node_ingestion
+node_photos_and_pdfs --> node_ingestion
+node_ingestion --> node_raw_objects
+node_raw_objects --> node_spark
+node_spark --> node_curated_objects
+node_curated_objects --> node_sql_and_bi
+node_curated_objects --> node_ml_training
+node_raw_objects ..> node_catalog
+node_catalog ..> node_curated_objects
+
+footer Dotted arrows show metadata, support or control relationships.
+@enduml

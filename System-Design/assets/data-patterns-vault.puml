@@ -1,0 +1,20 @@
+@startuml
+!include data-patterns-style.iuml
+title Data Vault | Keys, relationships and changes
+
+database "**CRM**\nCustomer C17" as node_crm #FFF7EE
+database "**Loan system**\nLoan L42" as node_loan_system #FFF7EE
+component "**Customer hub**\nCustomer key" as node_customer_hub #E8F5F2
+component "**Loan hub**\nLoan key" as node_loan_hub #E8F5F2
+rectangle "**Borrower link**\nC17 borrows L42" as node_borrower_link #F2EFF9
+rectangle "**Loan satellite**\nStatus, source\nLoad and effective times" as node_loan_satellite #F2EFF9
+database "**Reporting mart**\nBorrower and status\nat a chosen date" as node_reporting_mart #FFF7EE
+
+node_crm --> node_customer_hub
+node_loan_system --> node_loan_hub
+node_customer_hub --> node_borrower_link
+node_loan_hub --> node_borrower_link
+node_loan_hub --> node_loan_satellite
+node_borrower_link --> node_reporting_mart
+node_loan_satellite --> node_reporting_mart
+@enduml

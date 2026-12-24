@@ -1,0 +1,17 @@
+@startuml
+!include data-patterns-style.iuml
+title Batch | Rebuild a closed period
+
+database "**Loan postings**" as node_loan_postings #FFF7EE
+file "**Closing extract**" as node_closing_extract #EFF5FA
+component "**Scheduled job**\nSelect November\nExclude cancellations" as node_scheduled_job #E8F5F2
+component "**SQL aggregation**\nGroup by branch" as node_sql_aggregation #E8F5F2
+database "**Monthly mart**\nReplace November" as node_monthly_mart #FFF7EE
+rectangle "**Finance report**\n450 AZN total" as node_finance_report #EFF5FA
+
+node_loan_postings --> node_scheduled_job
+node_closing_extract --> node_scheduled_job
+node_scheduled_job --> node_sql_aggregation
+node_sql_aggregation --> node_monthly_mart
+node_monthly_mart --> node_finance_report
+@enduml

@@ -1,0 +1,27 @@
+@startuml
+!include data-patterns-style.iuml
+title Data mesh | Teams own their products
+
+database "**Order system**" as node_order_system #FFF7EE
+database "**Payments**" as node_payments #FFF7EE
+database "**ERP**" as node_erp #FFF7EE
+component "**Orders team**\nSales product" as node_orders_team #E8F5F2
+component "**Refunds team**\nRefund product" as node_refunds_team #E8F5F2
+component "**Inventory team**\nStock product" as node_inventory_team #E8F5F2
+rectangle "**Shared platform**\nCatalog and compute" as node_shared_platform #F2EFF9
+rectangle "**Federated governance**\nCommon IDs and policies" as node_federated_governance #F2EFF9
+rectangle "**Authorized analysts**\nCombine products" as node_authorized_analysts #EFF5FA
+
+node_order_system --> node_orders_team
+node_payments --> node_refunds_team
+node_erp --> node_inventory_team
+node_orders_team --> node_authorized_analysts
+node_refunds_team --> node_authorized_analysts
+node_inventory_team --> node_authorized_analysts
+node_federated_governance ..> node_shared_platform
+node_shared_platform ..> node_orders_team
+node_shared_platform ..> node_refunds_team
+node_shared_platform ..> node_inventory_team
+
+footer Dotted arrows show metadata, support or control relationships.
+@enduml

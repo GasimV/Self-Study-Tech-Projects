@@ -1,0 +1,19 @@
+@startuml
+!include data-patterns-style.iuml
+title Inmon | Integrate entities before publishing marts
+
+database "**CRM**\nCustomer records" as node_crm #FFF7EE
+database "**Core banking**\nLoans and postings" as node_core_banking #FFF7EE
+file "**Branch directory**" as node_branch_directory #EFF5FA
+component "**Integration**\nResolve shared keys" as node_integration #E8F5F2
+database "**Normalized EDW**\nCustomer and branch\nLoan and disbursement\nDated relationships" as node_normalized_edw #FFF7EE
+database "**Lending mart**\nBranch totals" as node_lending_mart #FFF7EE
+database "**Finance mart**\nMonthly totals" as node_finance_mart #FFF7EE
+
+node_crm --> node_integration
+node_core_banking --> node_integration
+node_branch_directory --> node_integration
+node_integration --> node_normalized_edw
+node_normalized_edw --> node_lending_mart
+node_normalized_edw --> node_finance_mart
+@enduml

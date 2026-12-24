@@ -1,26 +1,15 @@
 @startuml
-top to bottom direction
-skinparam backgroundColor #F8FAFC
-skinparam defaultFontName Arial
-skinparam defaultFontSize 16
-skinparam defaultFontColor #192F49
-skinparam shadowing false
-skinparam ArrowColor #416B91
-skinparam ArrowFontColor #365576
-skinparam rectangleBorderColor #96AFC9
-skinparam databaseBorderColor #57988B
-skinparam roundCorner 12
-skinparam nodesep 32
-skinparam ranksep 28
-title Data virtualization | One view over two sources
-rectangle "**Branch analyst**\nRequests the November report" as user #DCEBFF
-rectangle "**Virtual view**\nbranch_monthly_summary" as view #EEE8FA
-rectangle "**Federated query engine**\nCheck scope and join by branch" as engine #FFF2CB
-database "**PostgreSQL**\nSum loan disbursements\nfor November" as pg #D9F5EA
-database "**Iceberg**\nRead deposit balances\nfor November 30" as ice #D9F5EA
-user <--> view : Query and results
-view <--> engine
-engine <--> pg
-engine <--> ice
-footer Return one row per authorized branch.
+!include data-patterns-style.iuml
+title Federation | One view across two sources
+
+database "**PostgreSQL**\nNovember loan flows" as node_postgresql #FFF7EE
+database "**Iceberg**\nClosing balances" as node_iceberg #FFF7EE
+component "**Trino**\nAggregate by branch\nJoin permitted rows" as node_trino #E8F5F2
+rectangle "**Virtual SQL view**\nbranch_monthly_summary" as node_virtual_sql_view #F2EFF9
+rectangle "**Branch analyst**\nNovember report" as node_branch_analyst #EFF5FA
+
+node_postgresql --> node_trino
+node_iceberg --> node_trino
+node_trino --> node_virtual_sql_view
+node_virtual_sql_view --> node_branch_analyst
 @enduml

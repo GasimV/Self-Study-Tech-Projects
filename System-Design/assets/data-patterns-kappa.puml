@@ -1,0 +1,22 @@
+@startuml
+!include data-patterns-style.iuml
+title Kappa | One processing path for live events and replay
+
+database "**Loan postings**\nBranch B01" as node_loan_postings #FFF7EE
+queue "**Kafka**\nRetained history" as node_kafka #EFF5FA
+component "**Live consumer**\nCurrent logic" as node_live_consumer #E8F5F2
+component "**Replay consumer**\nRevised logic" as node_replay_consumer #E8F5F2
+database "**Active view**\nServes readers" as node_active_view #FFF7EE
+database "**Candidate view**\nCatch up and check" as node_candidate_view #FFF7EE
+rectangle "**Reporting view**\nSwitch after validation" as node_reporting_view #EFF5FA
+
+node_loan_postings --> node_kafka
+node_kafka --> node_live_consumer
+node_kafka --> node_replay_consumer
+node_live_consumer --> node_active_view
+node_replay_consumer --> node_candidate_view
+node_active_view --> node_reporting_view
+node_candidate_view ..> node_reporting_view : Promote
+
+footer The dotted arrow marks the switch after the replay catches up.
+@enduml

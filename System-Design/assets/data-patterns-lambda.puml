@@ -1,0 +1,20 @@
+@startuml
+!include data-patterns-style.iuml
+title Lambda | Combine history and recent changes
+
+database "**Loan postings**\nBranch B01" as node_loan_postings #FFF7EE
+queue "**Event history**\nStable event IDs" as node_event_history #EFF5FA
+component "**Batch layer**\nRebuild totals" as node_batch_layer #E8F5F2
+component "**Speed layer**\nProcess arrivals" as node_speed_layer #E8F5F2
+database "**Batch view**\n100 AZN through cutoff" as node_batch_view #FFF7EE
+database "**Recent view**\n200 AZN after cutoff" as node_recent_view #FFF7EE
+rectangle "**Serving layer**\nCombine once\n300 AZN" as node_serving_layer #EFF5FA
+
+node_loan_postings --> node_event_history
+node_event_history --> node_batch_layer
+node_event_history --> node_speed_layer
+node_batch_layer --> node_batch_view
+node_speed_layer --> node_recent_view
+node_batch_view --> node_serving_layer
+node_recent_view --> node_serving_layer
+@enduml

@@ -1,25 +1,19 @@
 @startuml
-top to bottom direction
-skinparam backgroundColor #F8FAFC
-skinparam defaultFontName Arial
-skinparam defaultFontSize 16
-skinparam defaultFontColor #192F49
-skinparam shadowing false
-skinparam ArrowColor #416B91
-skinparam ArrowFontColor #365576
-skinparam rectangleBorderColor #96AFC9
-skinparam databaseBorderColor #57988B
-skinparam roundCorner 12
-skinparam nodesep 32
-skinparam ranksep 28
-title One bank | Two views of the same activity
-rectangle "**Loan and deposit systems**\nPosted events and account changes" as src #DCEBFF
-database "**Operational data store**\nLatest account state\nSource update times" as ods #FFF2CB
-database "**Data warehouse**\nTransactions and dated balances\nHistorical branch assignments" as wh #D9F5EA
-rectangle "**Service desk**\nWhat balance was last reported?" as desk #EEE8FA
-rectangle "**Reporting team**\nWhat was the November closing balance?" as report #EEE8FA
-src --> ods : Frequent updates
-src --> wh : Preserve history
-ods --> desk
-wh --> report
+!include data-patterns-style.iuml
+title Operational data store | Current and historical views
+
+database "**Loan system**\nStatus changes" as node_loan_system #FFF7EE
+database "**Deposits**\nBalance updates" as node_deposits #FFF7EE
+component "**Change capture**\nMatch customer IDs\nCheck versions" as node_change_capture #E8F5F2
+database "**Operational data store**\nLatest status and balance\nSource timestamps" as node_operational_data_store #FFF7EE
+rectangle "**Service desk**\nCurrent account view" as node_service_desk #EFF5FA
+database "**Data warehouse**\nDated history" as node_data_warehouse #FFF7EE
+rectangle "**Finance**\nMonth-end report" as node_finance #EFF5FA
+
+node_loan_system --> node_change_capture
+node_deposits --> node_change_capture
+node_change_capture --> node_operational_data_store
+node_change_capture --> node_data_warehouse
+node_operational_data_store --> node_service_desk
+node_data_warehouse --> node_finance
 @enduml

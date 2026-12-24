@@ -1,0 +1,25 @@
+@startuml
+!include data-patterns-style.iuml
+title Data marts | Shared history, focused reports
+
+database "**ERP and CRM**" as node_erp_and_crm #FFF7EE
+file "**Refund exports**" as node_refund_exports #EFF5FA
+database "**Integrated warehouse**" as node_integrated_warehouse #FFF7EE
+component "**dbt models**\nPublish tables or views" as node_dbt_models #E8F5F2
+database "**Sales mart**\nDaily orders" as node_sales_mart #FFF7EE
+database "**Finance mart**\nMonthly revenue" as node_finance_mart #FFF7EE
+database "**Inventory mart**\nStock by location" as node_inventory_mart #FFF7EE
+rectangle "**Sales analysts**" as node_sales_analysts #EFF5FA
+rectangle "**Finance team**" as node_finance_team #EFF5FA
+rectangle "**Store managers**" as node_store_managers #EFF5FA
+
+node_erp_and_crm --> node_integrated_warehouse
+node_refund_exports --> node_integrated_warehouse
+node_integrated_warehouse --> node_dbt_models
+node_dbt_models --> node_sales_mart
+node_dbt_models --> node_finance_mart
+node_dbt_models --> node_inventory_mart
+node_sales_mart --> node_sales_analysts
+node_finance_mart --> node_finance_team
+node_inventory_mart --> node_store_managers
+@enduml

@@ -1,31 +1,19 @@
 @startuml
-top to bottom direction
-skinparam backgroundColor #F8FAFC
-skinparam defaultFontName Arial
-skinparam defaultFontSize 16
-skinparam defaultFontColor #192F49
-skinparam shadowing false
-skinparam ArrowColor #416B91
-skinparam ArrowFontColor #365576
-skinparam rectangleBorderColor #96AFC9
-skinparam databaseBorderColor #57988B
-skinparam roundCorner 12
-skinparam nodesep 32
-skinparam ranksep 28
+!include data-patterns-style.iuml
 title Four ways to compute branch totals
-rectangle "**Batch**\nClosed daily input" as b #DCEBFF
-rectangle "**Streaming**\nNew events" as s #DCEBFF
-rectangle "**Lambda**\nSame source events" as l #DCEBFF
-rectangle "**Kappa**\nReplayable event log" as k #DCEBFF
-rectangle "Scheduled SQL" as job #FFF2CB
-rectangle "Continuous worker" as worker #FFF2CB
-rectangle "History rebuild" as hist #FFF2CB
-rectangle "Recent changes" as fast #FFF2CB
-rectangle "Same code for live\nevents and replay" as replay #FFF2CB
-rectangle "**Daily totals**" as daily #D9F5EA
-rectangle "**Running totals**" as live #D9F5EA
-rectangle "**Combined view**\nCutoff prevents overlap" as combined #D9F5EA
-rectangle "**Versioned views**\nSwitch after catch-up" as cut #D9F5EA
+rectangle "**Batch**\nClosed daily input" as b #EFF5FA
+rectangle "**Streaming**\nNew events" as s #EFF5FA
+rectangle "**Lambda**\nSame source events" as l #EFF5FA
+rectangle "**Kappa**\nReplayable event log" as k #EFF5FA
+rectangle "Scheduled SQL" as job #E8F5F2
+rectangle "Continuous worker" as worker #E8F5F2
+rectangle "History rebuild" as hist #E8F5F2
+rectangle "Recent changes" as fast #E8F5F2
+rectangle "Same code for live\nevents and replay" as replay #E8F5F2
+rectangle "**Daily totals**" as daily #FFF7EE
+rectangle "**Running totals**" as live #FFF7EE
+rectangle "**Combined view**\nCutoff prevents overlap" as combined #FFF7EE
+rectangle "**Versioned views**\nSwitch after catch-up" as cut #FFF7EE
 b --> job
 job --> daily
 s --> worker

@@ -113,6 +113,7 @@
   - [Streaming Architecture](#streaming-architecture)
   - [Lambda Architecture](#lambda-architecture)
   - [Kappa Architecture](#kappa-architecture)
+  - [Comparing Processing Paths](#comparing-processing-paths)
   - [Warehouse Modeling Approaches](#warehouse-modeling-approaches)
     - [Dimensional Modeling (Kimball)](#dimensional-modeling-kimball)
     - [Normalized EDW (Inmon)](#normalized-edw-inmon)
@@ -1533,6 +1534,12 @@ ML consumers also need reproducible source versions and appropriate train/test s
 
 Data engineering connects operational databases, APIs, files and events to analytical systems. The following concepts describe different parts of that architecture, including storage infrastructure, data preparation, ownership and consumption.
 
+![Batch and streaming pipelines feed lakes, warehouses or lakehouses. Object storage supports lake datasets. Data mesh assigns domain ownership and data fabric connects and governs access to published datasets.](assets/overall-data-architecture-mental-model-plantuml.svg)
+
+[Open full-size PlantUML diagram](assets/overall-data-architecture-mental-model-plantuml.svg) · [Editable PlantUML source](assets/overall-data-architecture-mental-model.puml)
+
+Read each path **from left to right**. Solid arrows show data movement or dependencies. Dotted arrows show coordination, metadata or policy. The paths illustrate possible combinations. [Shared PlantUML style](assets/data-patterns-style.iuml)
+
 | Concept | Architectural role | Essential and widely used technologies |
 | --- | --- | --- |
 | [**Object Storage**](#object-storage) | Storage infrastructure for named files and metadata | **Self-hosted:** Ceph Object Gateway, SeaweedFS, Apache Ozone, OpenStack Swift, Garage, MinIO AIStor (legacy MinIO Community is archived). **Managed:** Amazon S3, Azure Blob Storage/ADLS Gen2, Google Cloud Storage. |
@@ -1547,10 +1554,6 @@ Data engineering connects operational databases, APIs, files and events to analy
 | [**Streaming Data Architecture**](#streaming-architecture) | Continuously ingest, retain, process and distribute new records | **Transport and retention:** Kafka, Amazon MSK, Kinesis Data Streams, Apache Pulsar, Google Pub/Sub, Azure Event Hubs. **CDC:** Debezium, AWS DMS. **Processing:** Flink, Spark Structured Streaming, Kafka Streams, Google Dataflow. **Delivery:** Kafka Connect, Amazon Data Firehose. |
 
 The technologies listed are representative choices that cover the principal architectural roles. Products can serve several roles, and vendor-managed offerings have deployment and licensing differences. A table format such as Iceberg requires compatible storage, a catalog and compute engines. A data mesh is an organizational and governance approach implemented with a shared platform and domain-owned data products.
-
-![Batch and streaming pipelines feed lakes, warehouses or lakehouses. Object storage supports lake datasets. Data mesh assigns domain ownership and data fabric connects and governs access to published datasets.](assets/overall-data-architecture-mental-model-plantuml.svg)
-
-[Open full-size PlantUML diagram](assets/overall-data-architecture-mental-model-plantuml.svg) · [Editable PlantUML source](assets/overall-data-architecture-mental-model.puml)
 
 **How to read the flow**
 
@@ -1585,11 +1588,19 @@ For example, a bank can store Iceberg tables in a lakehouse, refresh them in bat
 
 An **operational data store** combines recent records from several systems so staff can see the latest known state in one place. For example, a service desk can look up a customer's current loan status and last reported deposit balance together. A warehouse preserves the dated records needed to compare balances across months. [IBM data warehouse overview](https://www.ibm.com/think/topics/data-warehouse)
 
-![Loan and deposit updates feed a current operational view for the service desk and a historical warehouse for reporting.](assets/data-patterns-ods.svg)
+![Changes from Loans and Deposits feed a current ODS and a historical warehouse.](assets/data-patterns-ods.svg)
 
-[Full-size diagram](assets/data-patterns-ods.svg) · [PlantUML source](assets/data-patterns-ods.puml)
+[Full-size diagram](assets/data-patterns-ods.svg) · [Editable PlantUML source](assets/data-patterns-ods.puml)
+
+1. Match each update to a customer.
+2. Apply the latest source version in the ODS and preserve dated changes in the warehouse.
+3. Show the latest balance to support staff and the closing balance to Finance.
 
 Use a stable customer identifier to match records. Keep a source timestamp and version for each balance or status so an older update cannot overwrite a newer one. Show when each source last refreshed. If a balance is too old for a decision, consult the authoritative account system. A short history may help troubleshooting. The required freshness and recovery window determine how much to retain.
+
+**When to use it** — For service-desk lookups, a PostgreSQL projection fed by CDC can work well. Measure how far it trails each source.
+
+> **Recall.** The ODS answers “What do we know now?” The warehouse can answer “What did we know last month?”
 
 <a name="warehouse-and-data-lake"></a>
 
@@ -1599,55 +1610,57 @@ Use a stable customer identifier to match records. Keep a source timestamp and v
 
 A **data warehouse** (DWH) organizes analytical data for queries, reporting, and historical analysis. For example, the shop's warehouse can combine orders, refunds, inventory and customer data across multiple business departments. Modern warehouse products can support semi-structured data and several ingestion modes.
 
-![A shared analytical warehouse integrates orders, refunds and inventory from separate source systems. ETL or ELT prepares consistent analytical tables, which support enterprise-wide reporting and BI.](assets/data-warehouse-architecture.svg)
+![ERP, CRM, orders and flat files feed ETL, a warehouse and three analytical uses.](assets/data-warehouse-architecture.svg)
 
-[Open full-size data warehouse diagram](assets/data-warehouse-architecture.svg)
+[Full-size diagram](assets/data-warehouse-architecture.svg) · [Editable PlantUML source](assets/data-warehouse-architecture.puml)
+
+1. Extract stock movements from ERP, customer profiles from CRM, purchases from the order system and refunds from files.
+2. Match identifiers and load detailed facts, shared dimensions and summaries. Record their definitions in metadata.
+3. Use the same history for OLAP, reports and data mining.
 
 The warehouse provides shared definitions for cross-domain questions, such as monthly revenue by region. Teams can organize data into facts and dimensions, and optimize SQL queries over historical data. Examples include [Amazon Redshift](https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html), [BigQuery](https://docs.cloud.google.com/bigquery/docs/introduction), Snowflake and [Greenplum](Databases-and-Storage.md#greenplum-relational-analytics-with-mpp).
+
+**When to use it** — For cross-department reporting, weigh refresh time against query performance in the warehouse.
+
+> **Recall.** A warehouse integrates history so departments can use the same definitions.
 
 #### Data Mart
 
 A **data mart** is a focused analytical dataset for a particular business domain, department or group of users. For example, the shop's Sales data mart contains the sales, refunds and regional summaries that the sales team needs, while a Finance data mart contains the information needed for financial reporting. A data mart often draws from a shared data warehouse, but it can also be built from curated lake datasets or other sources. It can consist of dedicated tables, views or a separate database. This makes it easier for each team to access the data relevant to its work while using agreed business definitions.
 
-![Sales, Finance and Inventory data marts expose selected analytical datasets from a shared warehouse or lakehouse to their respective teams.](assets/data-mart-architecture.svg)
+![A common warehouse feeds separate Sales, Finance and Inventory marts through dbt.](assets/data-mart-architecture.svg)
 
-[Open full-size data mart diagram](assets/data-mart-architecture.svg)
+[Full-size diagram](assets/data-mart-architecture.svg) · [Editable PlantUML source](assets/data-mart-architecture.puml)
+
+1. Integrate operational records and file exports.
+2. Use dbt to publish the tables or views each team needs.
+3. Let analysts query the relevant mart with their own permissions.
 
 For example, the `sales.daily_sales` mart may contain regional totals, while `finance.monthly_revenue` applies agreed accounting definitions. These marts can be built using a transformation tool such as [dbt](#data-transformation-with-dbt) and exposed through PostgreSQL schemas, warehouse tables or governed views.
+
+**When to use it** — Use a view for easy updates or a stored summary for frequent, expensive reports. Budget for refreshes.
+
+> **Recall.** A mart gives one audience a focused view of the data.
 
 #### Data Lake
 
 A **data lake** retains datasets, often in object storage, for multiple processing and consumption needs. It can include both original inputs and validated, transformed datasets. Schema-on-read means a reader interprets the stored data using a schema; it does not mean field meaning and compatibility can be ignored.
 
-![Source databases, clickstream events, documents and media enter a data lake. Raw and curated datasets coexist in object storage and feed independent analytics and ML processing workloads.](assets/data-lake-architecture.svg)
+![SQL exports, JSON events and media enter raw storage. Spark prepares selected files for SQL and ML.](assets/data-lake-architecture.svg)
 
-[Open full-size data lake diagram](assets/data-lake-architecture.svg)
+[Full-size diagram](assets/data-lake-architecture.svg) · [Editable PlantUML source](assets/data-lake-architecture.puml)
+
+1. Copy original inputs to object storage and register their ownership and schema where applicable.
+2. Use Spark to validate and join the order and refund files.
+3. Publish curated Parquet for SQL queries, warehouse loads or ML. Keep original media available for authorized analysis.
 
 The shop can keep original logs, database exports, product images and cleaned Parquet datasets in the same storage platform. Different processing engines can use those inputs for reporting, troubleshooting, ML training and future transformations. See [Object Storage](#object-storage) for the storage layer and on-premises alternatives.
 
-```mermaid
-flowchart TB
-    SRC["Databases / files / events"] --> RAW["Lake: raw inputs"]
-    RAW --> JOB["Validate and transform"]
-    JOB --> CUR["Lake: curated data"]
-    CUR --> SQL["Query engine"]
-    CUR --> WH["Warehouse / data marts"]
-    SQL --> USE["BI / applications / ML"]
-    WH --> USE
-    CAT["Catalog and ownership"] -.-> RAW
-    CAT -.-> CUR
-
-    classDef data fill:#dbeafe,stroke:#111,color:#111
-    classDef process fill:#fff3cd,stroke:#111,color:#111
-    classDef output fill:#dcfce7,stroke:#111,color:#111
-    class SRC,RAW,CUR,WH data
-    class JOB,SQL,CAT process
-    class USE output
-```
-
-In this example, source orders and refunds land in a raw area, transformations publish curated sales, and consumers either query those datasets or use warehouse tables. The solid arrows show data dependencies and optional publication paths; they do not mean every query copies all the data. Dotted arrows show metadata relationships.
-
 The catalog helps describe and discover datasets; it does not automatically validate their contents or capture every transformation. A lake is not automatically a single trustworthy truth for every business question. Specify authoritative sources, owners, metric definitions, and correction processes. For another architectural view, see [Microsoft's data-lake explanation](https://learn.microsoft.com/en-us/azure/architecture/data-guide/scenarios/data-lake).
+
+**When to use it** — For diverse inputs and future reprocessing, use S3 or SeaweedFS and plan catalog upkeep and scan costs.
+
+> **Recall.** A lake keeps original inputs and reusable outputs available to multiple engines.
 
 <a name="lakehouse"></a>
 
@@ -1663,9 +1676,15 @@ For example, the online shop retains orders, refunds, clickstream logs and produ
 
 #### How a Lakehouse Works
 
-![Lakehouse architecture showing shared object storage, Bronze, Silver and Gold data layers, open table formats and catalog metadata, Spark/Flink and SQL query engines, and BI, applications and ML consumers.](assets/data-lakehouse-architecture.svg)
+Follow one Iceberg table update from the source records to the BI and ML readers.
 
-[Open full-size data lakehouse diagram](assets/data-lakehouse-architecture.svg)
+![Spark or Flink writes Parquet and Iceberg metadata. Readers resolve a snapshot through the catalog for BI and ML.](assets/data-lakehouse-architecture.svg)
+
+[Full-size diagram](assets/data-lakehouse-architecture.svg) · [Editable PlantUML source](assets/data-lakehouse-architecture.puml)
+
+1. Write new data files and metadata for the selected table.
+2. Publish the new metadata reference through the catalog in one atomic commit.
+3. Let Trino or Spark read the selected snapshot for reporting or training.
 
 | Architectural layer | What it does | Illustrative online-shop example |
 | --- | --- | --- |
@@ -1679,33 +1698,25 @@ For example, the online shop retains orders, refunds, clickstream logs and produ
 
 **Apache Iceberg** is a concrete table-format example. Its metadata tracks schema, partition specifications, snapshots and the data files included in each table version. A writer prepares new files and metadata, then publishes a successful table update by changing the current metadata reference atomically. A reader using an existing snapshot can continue to see a consistent table version. [Iceberg reliability](https://iceberg.apache.org/docs/latest/reliability/) · [Iceberg specification](https://iceberg.apache.org/spec/)
 
-```mermaid
-flowchart TB
-    INPUT["Batch / streaming inputs"] --> ENGINE["Compatible processing engine"]
-    ENGINE --> FILES["Data files in object storage"]
-    ENGINE --> META["Iceberg metadata and catalog"]
-    META -.-> FILES
-    QUERY["Compatible query engine"] --> META
-    QUERY --> FILES
-    QUERY --> OUT["BI / applications / ML"]
-
-    classDef data fill:#dbeafe,stroke:#111,color:#111
-    classDef process fill:#fff3cd,stroke:#111,color:#111
-    class INPUT,FILES data
-    class ENGINE,META,QUERY process
-    classDef output fill:#dcfce7,stroke:#111,color:#111
-    class OUT output
-```
-
-The engines write/read data files and consult table metadata; the catalog resolves the table's current metadata. The query arrows indicate access, while the output arrow represents returned results. This is not a physical deployment diagram.
-
 An Iceberg snapshot identifies a consistent table version. Catalogs, engines, and table operations determine the supported guarantees; do not infer a transaction across arbitrary tables and external systems. A file format such as Parquet represents file contents; Iceberg manages tables composed of files and metadata. A discovery catalog may be integrated with the table catalog, but the responsibilities differ.
 
 A lakehouse can reduce some duplicate pipelines and support multiple consumers. It still needs governance, performance tuning, maintenance, and integration testing; it does not guarantee lower cost or eliminate every warehouse.
 
+**When to use it** — When readers need consistent versions during updates, test the catalog and engine combination together.
+
+> **Recall.** The table metadata identifies which files belong to a committed version.
+
 #### Medallion Architecture
 
 A **medallion architecture** is a common organization pattern for a lakehouse that progressively improves data quality and prepares datasets for consumption. The names Bronze, Silver and Gold describe logical data layers. The same pattern can also be used in other data architectures.
+
+![ERP records and refund events move through Bronze, Silver and Gold to BI and ML.](assets/data-patterns-medallion.svg)
+
+[Full-size diagram](assets/data-patterns-medallion.svg) · [Editable PlantUML source](assets/data-patterns-medallion.puml)
+
+1. Retain the received record and ingestion time.
+2. Validate the order and match its refund.
+3. Aggregate by region for BI or derive features for ML.
 
 | Layer | Purpose | Example dataset and processing |
 | --- | --- | --- |
@@ -1714,6 +1725,10 @@ A **medallion architecture** is a common organization pattern for a lakehouse th
 | **Gold — business-ready** | Publish datasets containing agreed business logic, reusable metrics or ML-ready features | Daily sales per region, Finance data mart and demand-forecasting features |
 
 Spark or another compatible engine can write Silver tables after validating Bronze data. dbt or the selected processing engine can build Gold analytical models. Data quality checks and documented ownership apply throughout the pipeline. A failed Silver or Gold transformation can be recovered from its durable upstream datasets. [Databricks medallion architecture](https://docs.databricks.com/gcp/en/lakehouse/medallion)
+
+**When to use it** — Use Spark or dbt for repeatable quality checks. Persist layers where replay or reuse justifies the extra storage.
+
+> **Recall.** Each layer tells readers how much preparation the data has received.
 
 #### Lakehouse Capabilities and Trade-Offs
 
@@ -1785,34 +1800,21 @@ Apache Polaris documents an illustrative local open lakehouse using Apache Ozone
 
 **Data mesh distributes responsibility for analytical data products across business domains.** Its four principles are domain ownership, data as a product, a self-service platform, and federated computational governance. See [Zhamak Dehghani's original principles](https://martinfowler.com/articles/data-mesh-principles.html).
 
-![A data mesh organized by Orders, Refunds and Inventory domains. Each domain owns and publishes a documented data product, supported by a shared self-service platform, discovery catalog and federated governance.](assets/data-mesh-architecture.svg)
+![Orders, Refunds and Inventory teams publish products using common platform services and governance rules.](assets/data-mesh-architecture.svg)
 
-[Open full-size data mesh diagram](assets/data-mesh-architecture.svg)
+[Full-size diagram](assets/data-mesh-architecture.svg) · [Editable PlantUML source](assets/data-mesh-architecture.puml)
+
+1. Assign each source to the team that understands its business rules.
+2. Publish documented products using shared identifiers and common access policies.
+3. Let authorized analysts discover and combine the products.
 
 The Orders, Refunds and Inventory teams each own the quality, documentation and lifecycle of their respective data products. The shared platform can run on a common lakehouse, and federated governance defines agreed access rules, identifiers and interoperability standards for all domains. Authorized consumers discover the products through a shared catalog and combine them for cross-domain analysis.
 
-```mermaid
-flowchart TB
-    ORD["Orders domain<br/>Sales data product"] --> USE["Authorized consumers"]
-    REF["Refunds domain<br/>Refund data product"] --> USE
-    PLATFORM["Shared self-service platform"] -.-> ORD
-    PLATFORM -.-> REF
-    GOV["Federated governance"] -.-> PLATFORM
-    CATALOG["Shared discovery catalog"] -.-> USE
-    ORD -.-> CATALOG
-    REF -.-> CATALOG
-
-    classDef data fill:#dbeafe,stroke:#111,color:#111
-    classDef support fill:#fff3cd,stroke:#111,color:#111
-    class ORD,REF data
-    class PLATFORM,GOV,CATALOG support
-    classDef output fill:#dcfce7,stroke:#111,color:#111
-    class USE output
-```
-
-The Orders team publishes documented sales data; the Refunds team owns its refund dataset. Shared identifiers and policies allow consumers to combine them. Dotted links represent platform, governance, and discovery relationships, not a requirement to copy all data through one central server.
-
 Each product needs an accountable owner, usable interfaces, quality expectations, and controlled access. Domain autonomy requires common interoperability and security rules. A mesh can use lakes, lakehouses, or warehouses; it is not simply several buckets or a new storage engine. Its organizational overhead may be unjustified for a small team.
+
+**When to use it** — When ownership spans teams, a shared catalog such as DataHub can help. Budget time for agreeing on contracts.
+
+> **Recall.** The domain team owns the quality and lifecycle of its published product.
 
 ### Data Fabric
 
@@ -1826,7 +1828,7 @@ Imagine a bank whose loan team publishes PostgreSQL tables and whose deposits te
 
 An employee asks the [banking AI Analyst](Agentic-Systems-Design.md#worked-design-retrieval-guided-nl2sql-for-a-banking-ai-analyst), **“For each branch I can access, show November’s cash-loan disbursements alongside its month-end deposit balance in AZN.”**
 
-![The AI Analyst uses catalog definitions and a governed query service to combine PostgreSQL loan totals with Iceberg closing balances. Branch policies restrict the result. HR and POS stay outside the query.](assets/data-fabric-banking.svg)
+![The AI Analyst uses catalog definitions and a governed query service to combine PostgreSQL loan totals with Iceberg closing balances. Branch policies restrict the result. The employee receives the November report.](assets/data-fabric-banking.svg)
 
 [Open full-size diagram](assets/data-fabric-banking.svg) · [Editable PlantUML source](assets/data-fabric-banking.puml)
 
@@ -1865,69 +1867,117 @@ For an **on-premises starting point**, use OpenMetadata for discovery, Trino for
 
 **Data virtualization** gives analysts a common interface such as a SQL view over data held in separate systems. **Federation** is one way to execute that view. A query engine divides the request into work for each source and combines the results. [Virtualization](https://www.denodo.com/en/data-management/data-virtualization) · [Federation](https://docs.databricks.com/gcp/en/query-federation)
 
-![A virtual branch report uses a federated engine to combine a PostgreSQL monthly loan sum and an Iceberg closing balance.](assets/data-patterns-federation.svg)
+![Trino combines PostgreSQL loan flows and Iceberg balances behind one virtual view.](assets/data-patterns-federation.svg)
 
-[Full-size diagram](assets/data-patterns-federation.svg) · [PlantUML source](assets/data-patterns-federation.puml)
+[Full-size diagram](assets/data-patterns-federation.svg) · [Editable PlantUML source](assets/data-patterns-federation.puml)
+
+1. Calculate the monthly loan total and select the closing deposit balance.
+2. Join the summaries by permitted branch ID.
+3. Expose the combined result through a single SQL view.
 
 In the [banking example](#how-data-fabric-works), the analyst queries one view. Trino can push filters and aggregations to supported sources. Verify the query plan to see which records travel across the network. Match the reporting cutoff and enforce permissions on each input. For frequent reports, compare live query latency and source load with the cost of publishing a scheduled mart.
+
+**When to use it** — For occasional cross-source questions, compare Trino or Denodo with the cost of maintaining a reporting copy.
+
+> **Recall.** Virtualization defines the interface. Federation coordinates the source queries.
 
 ### Hub-and-Spoke Architecture
 
 A **hub** integrates data once and distributes consistent results to several downstream **spokes**. In a bank, Loans and Deposits may use different branch codes. The hub maps them to the same branch identifier before publishing to Lending, Treasury and Finance. [Oracle warehouse architectures](https://www.oracle.com/uk/database/what-is-a-data-warehouse/)
 
-![Loan, deposit and branch records converge in an integration hub that supplies three reporting marts.](assets/data-patterns-hub.svg)
+![A shared hub resolves branch codes for Lending, Treasury and Finance.](assets/data-patterns-hub.svg)
 
-[Full-size diagram](assets/data-patterns-hub.svg) · [PlantUML source](assets/data-patterns-hub.puml)
+[Full-size diagram](assets/data-patterns-hub.svg) · [Editable PlantUML source](assets/data-patterns-hub.puml)
+
+1. Read the two systems and the branch directory.
+2. Resolve codes once in the integration hub.
+3. Publish the same identifiers to all three reporting marts.
 
 This reduces repeated mapping work. A failed hub refresh can delay every spoke, so retain the last approved version and show its publication time. Hub-and-spoke describes the integration layout. Domain teams can still own individual spokes.
 
+**When to use it** — A warehouse with dbt models suits shared mappings. Monitor hub freshness because several reports depend on it.
+
+> **Recall.** The hub integrates common data once for several spokes.
+
 ### Batch Architecture
 
-**Batch processing** computes results for a finite set of records. For November reporting, wait for both source cutoffs, select the month's posted loans, group by branch and publish the validated totals. A corrected November event can trigger a rerun for that month. Replace the affected result or merge by a stable key so a retry preserves the total.
+**Batch processing** computes results for a finite set of records. A corrected posting can trigger a rerun for just the affected month.
 
-![Batch computes a closed interval. Streaming updates a running total. Lambda combines history and recent changes. Kappa reuses stream logic for replay.](assets/data-patterns-processing.svg)
+![A scheduled November job filters postings and replaces monthly results before publication.](assets/data-patterns-batch.svg)
 
-[Full-size diagram](assets/data-patterns-processing.svg) · [PlantUML source](assets/data-patterns-processing.puml)
+[Full-size diagram](assets/data-patterns-batch.svg) · [Editable PlantUML source](assets/data-patterns-batch.puml)
 
-Read the four paths from top to bottom. The important difference is how each produces a result now and corrects it later. [Batch, streaming and interactive queries](#batch-streaming-and-interactive-queries) · [Microsoft big data architectures](https://learn.microsoft.com/azure/architecture/data-guide/big-data/)
+1. Wait for the closing extract and select posted November loans.
+2. Sum 300 AZN for B01 and 150 AZN for B02.
+3. Replace the monthly result and verify the bank total of 450 AZN.
+
+**When to use it** — Use scheduled SQL or Spark with Airflow when a closed interval meets the deadline. Allow time for corrections.
+
+> **Recall.** A batch has a defined input boundary and a completion point.
 
 ### Streaming Architecture
 
 **Streaming** updates a result as events arrive. A bank can update a branch total after each loan posting, track how far the consumer lags and revise totals for late events. The example below uses the same approach for sensors.
 
-```mermaid
-flowchart TB
-    DEVICE["Sensor events"] --> ING["Ingestion endpoint"]
-    ING --> LOG["Durable event log"]
-    LOG --> PROC["Stateful processor"]
-    PROC --> VIEW["Serving view / alerts"]
-    LOG --> ARCH["Archive writer"]
-    ARCH --> STORE["Retained object data"]
-    PROC --> CHECK["Durable checkpoints"]
+![Turbine sensors feed Kafka. Flink updates live measurements while a separate consumer archives events.](assets/data-patterns-streaming.svg)
 
-    classDef data fill:#dbeafe,stroke:#111,color:#111
-    classDef process fill:#fff3cd,stroke:#111,color:#111
-    class LOG,STORE,CHECK data
-    class DEVICE,ING,PROC,ARCH process
-    classDef output fill:#dcfce7,stroke:#111,color:#111
-    class VIEW output
-```
+[Full-size diagram](assets/data-patterns-streaming.svg) · [Editable PlantUML source](assets/data-patterns-streaming.puml)
 
-For wind-turbine monitoring, measurements enter a retained log. One consumer calculates recent temperature/vibration summaries; another archives observations. Checkpoints support processor recovery, while retained events support replay. A serving view can update before archival finishes; define the required recovery and loss behavior for each path.
+1. Retain incoming sensor readings in Kafka.
+2. Compute windowed summaries in Flink and save checkpoints while another consumer archives readings.
+3. Update the live view and alert on sustained anomalies.
 
 An alert can be provisional if measurements arrive late or disappear. A remote analytics pipeline is not a substitute for local, time-critical equipment protection. “Near real time” requires a measured latency target and an explicit policy for stale or unavailable data.
 
+**When to use it** — Use continuous processing when detection must happen before the next batch. Monitor lag and recovery time.
+
+> **Recall.** Events keep arriving while results are being updated.
+
 ### Lambda Architecture
 
-**Lambda architecture** uses a batch path to recompute historical results and a speed path to process recent changes. A serving layer combines the two. For example, a batch result contains 100 AZN for B01 through a recorded source position. The speed path adds a later 200 AZN posting, so the dashboard shows 300 AZN.
+**Lambda architecture** uses a batch path to recompute historical results and a speed path to process recent changes. A serving layer combines the two.
 
-When a new batch includes both postings, publish the new total and advance the cutoff together. Exclude the 200 AZN event from the speed contribution. Otherwise the dashboard would show 500 AZN. Track a cutoff per partition where necessary and reconcile late corrections. The main cost is keeping two implementations of the same business rule consistent.
+![Batch and speed paths contribute 100 and 200 AZN respectively to one 300 AZN branch total.](assets/data-patterns-lambda.svg)
+
+[Full-size diagram](assets/data-patterns-lambda.svg) · [Editable PlantUML source](assets/data-patterns-lambda.puml)
+
+1. Send the same posting history to the batch and speed paths.
+2. Rebuild history through a recorded cutoff and count only later events in the recent view.
+3. Combine the two views and advance the cutoff when the next rebuild succeeds.
+
+For B01, the batch initially contains 100 AZN and the recent view contributes 200 AZN. When a new batch includes both postings, publish the new total and advance the cutoff together. Exclude the 200 AZN event from the speed contribution. Otherwise the dashboard would show 500 AZN. Track a cutoff per partition where necessary and reconcile late corrections. The main cost is keeping two implementations of the same business rule consistent.
+
+**When to use it** — Spark batch jobs and a Flink speed layer can serve immediate and reconciled totals. Test both paths against the same metric definition.
+
+> **Recall.** Count each event on exactly one side of the cutoff.
 
 ### Kappa Architecture
 
-**Kappa architecture** uses one stream-processing approach for live work and historical replay. To correct a calculation, run the revised consumer from an earlier position into a fresh output table. Keep the old result available until the replacement catches up and passes reconciliation, then switch readers.
+**Kappa architecture** uses one stream-processing approach for live work and historical replay.
+
+![Kafka supplies the active stream processor and a temporary replay using revised logic. Readers switch after validation.](assets/data-patterns-kappa.svg)
+
+[Full-size diagram](assets/data-patterns-kappa.svg) · [Editable PlantUML source](assets/data-patterns-kappa.puml)
+
+1. Continue serving the active view while a new consumer replays retained events.
+2. Run the revised logic through the latest offsets and compare results.
+3. Switch the reporting view after validation and retire the old consumer.
 
 For B01, replaying the 100 and 200 AZN events should rebuild 300 AZN. Deduplicate by event ID within each output version. Check that the retained log or a replayable archive covers the rebuild period and that replay can catch up with new traffic. [Lambda and Kappa architectures](https://learn.microsoft.com/azure/architecture/data-guide/big-data/)
+
+**When to use it** — Consider Kafka Streams or Flink when the event history covers the rebuild period. Reserve capacity for replay.
+
+> **Recall.** Live work and historical rebuilds use the same stream-processing approach.
+
+### Comparing Processing Paths
+
+Follow each row from left to right. Compare how quickly a new posting appears and how the total can be rebuilt.
+
+![Batch computes a closed interval. Streaming updates a running total. Lambda combines history and recent changes. Kappa reuses stream logic for replay.](assets/data-patterns-processing.svg)
+
+[Full-size diagram](assets/data-patterns-processing.svg) · [PlantUML source](assets/data-patterns-processing.puml)
+
+[Batch, streaming and interactive queries](#batch-streaming-and-interactive-queries) · [Microsoft big data architectures](https://learn.microsoft.com/azure/architecture/data-guide/big-data/)
 
 ### Warehouse Modeling Approaches
 
@@ -1939,19 +1989,51 @@ Consider one loan issued to a customer, followed by several disbursements and a 
 
 #### Dimensional Modeling (Kimball)
 
-Start with a business process and define the **grain**, meaning what one row represents. A disbursement fact contains one posted amount per event and keys to Date, Branch and Customer dimensions. These dimensions describe the event. Reusing the same branch codes and meanings across Loans and Deposits gives the teams **conformed dimensions**. A star schema places the fact at the center and its dimensions around it.
+**Dimensional modeling** places a measurable business event at the center of a star schema. Its **grain** defines what one row represents. Shared dimensions with consistent codes and meanings across marts are called **conformed dimensions**.
+
+![Loan postings become facts linked to Date, Branch and Customer dimensions for BI.](assets/data-patterns-kimball.svg)
+
+[Full-size diagram](assets/data-patterns-kimball.svg) · [Editable PlantUML source](assets/data-patterns-kimball.puml)
+
+1. Choose one row per posted event.
+2. Resolve dimension keys and load the amount into the fact table.
+3. Group the facts by branch and date for the report.
 
 Aggregate each fact at the requested grain before combining the results. A monthly loan flow and a closing deposit balance need different aggregation rules.
+
+**When to use it** — For frequent BI queries, use SQL or dbt to build a star schema. Agree on shared dimensions across marts.
+
+> **Recall.** Facts measure events. Dimensions describe them.
 
 #### Normalized EDW (Inmon)
 
 An **enterprise data warehouse (EDW)** in the Inmon approach integrates business entities in a normalized core, typically in third normal form (3NF). Store customer details once, link a loan to its customer and reference that loan from each disbursement. Preserve dated changes where historical reporting requires them.
 
+![CRM, banking records and the branch directory feed a normalized core and two dependent marts.](assets/data-patterns-inmon.svg)
+
+[Full-size diagram](assets/data-patterns-inmon.svg) · [Editable PlantUML source](assets/data-patterns-inmon.puml)
+
+1. Match identifiers across sources.
+2. Load linked customer, branch, loan and posting records with their history.
+3. Derive Lending and Finance marts from that common core.
+
 Downstream marts can present the integrated records as dimensional tables for analysts. Agreeing on shared identifiers and definitions early simplifies reuse across departments but requires coordination before the first reports ship.
+
+**When to use it** — Use SQL and a relational warehouse when multiple teams need one enterprise model. Plan for integration and downstream joins.
+
+> **Recall.** Shared entities provide the foundation for specialized reporting views.
 
 #### Data Vault
 
 **Data Vault** organizes historical integration around stable business identifiers, their relationships and their changing descriptions.
+
+![Customer and loan keys feed a borrower link and a loan status satellite for historical reporting.](assets/data-patterns-vault.svg)
+
+[Full-size diagram](assets/data-patterns-vault.svg) · [Editable PlantUML source](assets/data-patterns-vault.puml)
+
+1. Identify customer C17 and loan L42 by stable business keys.
+2. Record the borrower relationship and append each new loan status with its source and timestamps.
+3. Reconstruct a dated view and publish a reporting mart.
 
 | Building block | What it records | Banking example |
 | --- | --- | --- |
@@ -1960,6 +2042,10 @@ Downstream marts can present the integrated records as dimensional tables for an
 | **Satellite** | Descriptive attributes and their history for a hub or link | L42 was approved and later became active. Each change has a load time and source. |
 
 Keep the business effective time as well as the load time when a correction can arrive late. This lets the team explain both when a status applied and when the warehouse learned about it. Derive reporting marts from the history to simplify the joins for analysts.
+
+**When to use it** — For evolving sources and audit history, use SQL or dbt to automate repeatable loads. Allow for more tables and joins.
+
+> **Recall.** Hubs identify entities, links connect them and satellites preserve descriptive history.
 
 ### Comparing and Combining the Patterns
 

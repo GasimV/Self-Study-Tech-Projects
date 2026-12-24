@@ -1,0 +1,21 @@
+@startuml
+!include data-patterns-style.iuml
+title Streaming | Monitor equipment as readings arrive
+
+rectangle "**IoT sensors**\nWind turbines" as node_iot_sensors #EFF5FA
+queue "**Kafka**\nRetained readings" as node_kafka #EFF5FA
+component "**Flink**\nWindowed metrics" as node_flink #E8F5F2
+storage "**Object storage**\nRaw archive" as node_object_storage #FFF7EE
+rectangle "**Checkpoints**\nState and offsets" as node_checkpoints #F2EFF9
+database "**Live view**\nTemperature\nVibration" as node_live_view #FFF7EE
+rectangle "**Dashboard**\nAlerts" as node_dashboard #EFF5FA
+
+node_iot_sensors --> node_kafka
+node_kafka --> node_flink
+node_kafka --> node_object_storage
+node_flink --> node_live_view
+node_flink ..> node_checkpoints
+node_live_view --> node_dashboard
+
+footer Checkpoints save processing state. Kafka retains the input for replay.
+@enduml

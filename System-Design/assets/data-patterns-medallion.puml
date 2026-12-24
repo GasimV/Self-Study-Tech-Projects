@@ -1,0 +1,17 @@
+@startuml
+!include data-patterns-style.iuml
+title Medallion | Progressive refinement
+
+database "**ERP and orders**" as node_erp_and_orders #FFF7EE
+queue "**Refund events**" as node_refund_events #EFF5FA
+storage "**Bronze**\nOriginal records\nIngestion time" as node_bronze #FFF7EE
+database "**Silver**\nValidated orders\nMatched refunds" as node_silver #FFF7EE
+database "**Gold**\nRegional sales\nDemand features" as node_gold #FFF7EE
+rectangle "**BI and ML**" as node_bi_and_ml #EFF5FA
+
+node_erp_and_orders --> node_bronze
+node_refund_events --> node_bronze
+node_bronze --> node_silver : Clean
+node_silver --> node_gold : Aggregate
+node_gold --> node_bi_and_ml
+@enduml

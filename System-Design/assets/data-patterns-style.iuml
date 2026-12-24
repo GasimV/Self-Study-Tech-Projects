@@ -1,0 +1,19 @@
+left to right direction
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #203649
+skinparam titleFontSize 21
+skinparam shadowing false
+skinparam ArrowColor #405B71
+skinparam ArrowThickness 1.6
+skinparam nodesep 20
+skinparam ranksep 36
+skinparam roundCorner 8
+skinparam databaseBorderColor #B66729
+skinparam storageBorderColor #B66729
+skinparam rectangleBorderColor #738DA1
+skinparam fileBorderColor #738DA1
+skinparam queueBorderColor #738DA1
+skinparam componentStyle rectangle
+skinparam componentBorderColor #387B78

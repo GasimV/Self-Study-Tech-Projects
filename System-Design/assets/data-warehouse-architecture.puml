@@ -1,0 +1,23 @@
+@startuml
+!include data-patterns-style.iuml
+title Data warehouse | Integrated history
+
+database "**ERP**\nStock movements" as node_erp #FFF7EE
+database "**CRM**\nCustomer profiles" as node_crm #FFF7EE
+database "**Order system**\nPurchases" as node_order_system #FFF7EE
+file "**Flat files**\nRefund exports" as node_flat_files #EFF5FA
+component "**ETL**\nExtract records\nMatch identifiers\nLoad history" as node_etl #E8F5F2
+database "**Data warehouse**\nDetailed facts\nShared dimensions\nSummary tables\nMetadata" as node_data_warehouse #FFF7EE
+rectangle "**OLAP analysis**" as node_olap_analysis #EFF5FA
+rectangle "**Reporting**" as node_reporting #EFF5FA
+rectangle "**Data mining**" as node_data_mining #EFF5FA
+
+node_erp --> node_etl
+node_crm --> node_etl
+node_order_system --> node_etl
+node_flat_files --> node_etl
+node_etl --> node_data_warehouse
+node_data_warehouse --> node_olap_analysis
+node_data_warehouse --> node_reporting
+node_data_warehouse --> node_data_mining
+@enduml

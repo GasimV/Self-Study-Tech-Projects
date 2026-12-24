@@ -1,0 +1,21 @@
+@startuml
+!include data-patterns-style.iuml
+title Kimball | One fact per posted disbursement
+
+database "**Loan system**\nPosted events" as node_loan_system #FFF7EE
+component "**ETL**\nResolve keys" as node_etl #E8F5F2
+rectangle "**Date dimension**\ndate_key" as node_date_dimension #F2EFF9
+rectangle "**Branch dimension**\nbranch_key" as node_branch_dimension #F2EFF9
+rectangle "**Customer dimension**\ncustomer_key" as node_customer_dimension #F2EFF9
+database "**Disbursement fact**\nevent_id, amount\ndate_key, branch_key\ncustomer_key" as node_disbursement_fact #FFF7EE
+rectangle "**BI report**\nSum by branch" as node_bi_report #EFF5FA
+
+node_loan_system --> node_etl
+node_etl --> node_disbursement_fact
+node_date_dimension ..> node_disbursement_fact
+node_branch_dimension ..> node_disbursement_fact
+node_customer_dimension ..> node_disbursement_fact
+node_disbursement_fact --> node_bi_report
+
+footer Dotted arrows identify the dimension keys referenced by the fact table.
+@enduml
