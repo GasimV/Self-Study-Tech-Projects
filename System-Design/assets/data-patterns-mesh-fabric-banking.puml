@@ -1,0 +1,32 @@
+@startuml
+!include data-patterns-style.iuml
+skinparam packageStyle rectangle
+skinparam packageBorderColor #93ACBD
+skinparam packageFontSize 17
+skinparam arrowFontSize 14
+title One bank report | Who owns the data and how does it reach the reader?
+
+package "Data mesh  |  Domain ownership" #EFF8F5 {
+  database "**Loans team**\nPostgreSQL mart\nDaily disbursements" as loans #FFFFFF
+  database "**Deposits team**\nIceberg lakehouse table\nClosing balances" as deposits #FFFFFF
+}
+package "Data fabric  |  Shared services" #F6F4FB {
+  rectangle "**OpenMetadata**\nDefinitions, owners\nand freshness" as catalog #FFFFFF
+  component "**Governed query service**\nCheck reporting dates\nJoin by branch in Trino" as query #FFFFFF
+  rectangle "**Access policies**\nAllowed branches\nand columns" as policies #FFFFFF
+}
+rectangle "**AI Analyst**\nFormats approved totals" as ai #EFF5FA
+rectangle "**Bank employee**\nNovember report for B01\nLoans     300 AZN\nDeposits     900 AZN" as report #FFF7EE
+
+loans --> query
+deposits --> query
+loans ..> catalog
+deposits ..> catalog
+catalog .right.> query
+policies .left.> query
+query --> ai
+ai --> report
+legend bottom
+Solid arrows carry data or results. Dotted arrows supply metadata or access rules.
+endlegend
+@enduml

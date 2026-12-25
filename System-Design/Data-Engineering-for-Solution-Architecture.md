@@ -109,6 +109,9 @@
     - [How Data Fabric Works](#how-data-fabric-works)
     - [Data Fabric Technology Choices](#data-fabric-technology-choices)
     - [Choosing Between Data Mesh, Data Fabric and Lakehouse](#choosing-between-data-mesh-data-fabric-and-lakehouse)
+      - [Data Mesh vs. Data Fabric](#data-mesh-vs-data-fabric)
+      - [When to Choose Each Approach](#when-to-choose-each-approach)
+      - [Combining Mesh and Fabric in the Banking AI Analyst](#combining-mesh-and-fabric-in-the-banking-ai-analyst)
   - [Data Virtualization and Query Federation](#data-virtualization-and-query-federation)
   - [Hub-and-Spoke Architecture](#hub-and-spoke-architecture)
   - [Batch Architecture](#batch-architecture)
@@ -1935,11 +1938,46 @@ For an **on-premises starting point**, use OpenMetadata for discovery, Trino for
 
 #### Choosing Between Data Mesh, Data Fabric and Lakehouse
 
+Start with the problem slowing the team down. A bank can have well-managed tables and still struggle to identify who fixes a missing balance or how to combine two systems safely.
+
 | Main requirement | Pattern to prioritize | Decision in the bank |
 | --- | --- | --- |
 | Teams disagree about who owns a metric or fixes a broken dataset. | [**Data mesh**](#data-mesh) | Loans and Deposits each own their definitions, quality checks and delivery commitments. |
 | Analysts struggle to find and combine authorized data across systems. | **Data fabric** | Connect the catalogs and query paths, align branch identifiers and enforce access consistently. |
 | BI and ML teams need shared, versioned analytical tables on object storage. | [**Data lakehouse**](#data-lakehouse) | Keep deposit snapshots in Iceberg tables and expose them through compatible engines. |
+
+##### Data Mesh vs. Data Fabric
+
+| Dimension | Data mesh | Data fabric |
+| --- | --- | --- |
+| **Core question** | Who owns each data product and keeps it trustworthy? | How can people discover and use data across different systems? |
+| **How it works** | Domain teams publish and maintain products using a shared self-service platform. | Catalogs, connectors and query services use metadata to automate discovery, checks and access. |
+| **Ownership** | Domain teams own the meaning, quality and delivery of their products. | Existing owners can stay in place. A platform team may run the integration services. |
+| **Governance** | Domain and platform representatives agree on common rules and automate checks across domains. | Technical controls can enforce rules agreed centrally or across domains. |
+| **Main trade-off** | Teams need time and skills to operate products and coordinate changes. | Connectors need maintenance. Stale metadata can lead to incorrect automated decisions. |
+
+**How each works in practice**
+
+- **Mesh addresses an ownership bottleneck.** Every change to the definition of a posted loan waits in a central team's queue. With a mesh, the Loans team publishes the definition, tests the calculation and handles corrections. It agrees with other domains on common identifiers such as branch ID.
+- **Fabric addresses a technical bottleneck.** The owners are known, but analysts manually combine PostgreSQL exports with Iceberg balances. A fabric uses catalog definitions to find both datasets, checks that the closing date is available and runs an authorized query across them.
+
+See [Zhamak Dehghani’s data mesh principles](https://martinfowler.com/articles/data-mesh-principles.html) and [IBM’s explanation of how fabric and mesh coexist](https://www.ibm.com/think/topics/data-fabric).
+
+##### When to Choose Each Approach
+
+- **Prioritize mesh** when the central team cannot keep up, domain boundaries are clear and teams can support their own pipelines. Pilot one product with a named owner, a freshness target and a process for handling failures.
+- **Prioritize fabric** when data spans legacy, on-premises or cloud systems and teams need consistent discovery and access. Start with one report and verify that the connectors enforce the same permissions across sources.
+- **Combine both** when domain accountability and cross-system access are both problems. Agree on product definitions and freshness commitments first, then automate the checks that depend on them.
+
+##### Combining Mesh and Fabric in the Banking AI Analyst
+
+![The Loans and Deposits teams own separate products. A governed Trino query uses catalog metadata and access rules to return only branch B01 totals to the AI Analyst.](assets/data-patterns-mesh-fabric-banking.svg)
+
+[Full-size diagram](assets/data-patterns-mesh-fabric-banking.svg) · [Editable PlantUML source](assets/data-patterns-mesh-fabric-banking.puml)
+
+1. **Mesh assigns responsibility.** Loans publishes daily disbursements in PostgreSQL. Deposits publishes closing balances in an Iceberg lakehouse table. Each team maintains its own product and registers its definitions, owner and latest business date in OpenMetadata.
+2. **Fabric connects the products.** The query service checks the reporting dates and applies the employee’s branch permissions through configured access controls. Trino sums November disbursements and joins them to the November 30 balance by branch.
+3. **The employee sees the authorized result.** For branch B01 the AI Analyst reports **300 AZN disbursed** and **900 AZN on deposit**. If the closing balance is missing, the service pauses the report and alerts the Deposits team. The fabric detects the gap. The mesh makes clear who fixes it.
 
 > **Recall.** A lakehouse answers *how do we store and query these tables?* A mesh answers *who is accountable for them?* A fabric answers *how do we discover and use them together?* The same bank can apply all three.
 
