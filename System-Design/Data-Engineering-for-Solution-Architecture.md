@@ -1722,14 +1722,24 @@ For example, the online shop retains orders, refunds, clickstream logs and produ
 
 **Try following one query.** To find the duration of the video for product 42, Trino looks up `catalog.media` in the table catalog, follows the Iceberg metadata and reads the relevant Parquet columns. It can answer without downloading the MP4. To play the video, an authorized application uses the object key to fetch it.
 
-**What does table management add?**
+**What the Metadata Layer Actually Does**
 
-- **Atomic commits.** If a writer fails before publishing an update, readers still see the previous committed table version.
-- **Time travel.** A reader can query an earlier snapshot while its metadata and data files are retained. Rewinding a table of media links does not restore a deleted video.
-- **Schema checks.** A compatible writer checks values against the table schema. The pipeline still needs business rules, such as checking that a duration is positive.
-- **File skipping.** If recorded statistics show that a file contains only October orders, a query engine can skip it when looking for November orders.
+The metadata layer works with compatible processing engines and catalogs to bring warehouse-style capabilities to tables stored as files in a data lake.
 
-> **Recall.** Storage holds the bytes. A table format such as Iceberg, Delta Lake or Hudi defines how files form a table. The catalog helps locate it. Compute engines such as Spark and Trino use that information to read or update the data.
+- **ACID transactions.** If a pipeline crashes halfway through writing new files, readers still see the previous committed table version. This all-or-nothing behavior is called **atomicity**.
+- **Time travel.** You can query a table as it looked yesterday or last month, provided its metadata and data files are still available. Rewinding a table of media links does not restore a deleted video.
+- **Schema enforcement.** A compatible writer can reject text that cannot be stored in a numeric column. The pipeline still needs to check business rules, such as whether a video’s duration is positive.
+- **Performance indexing (data skipping).** When file metadata includes minimum and maximum values, engines such as Spark and Trino can skip irrelevant files. For example, a query for November orders can skip a file whose latest order date is in October.
+
+**Summary Comparison**
+
+| Layer | What lives here? | Role |
+| --- | --- | --- |
+| **Compute Engine** | Spark, Trino, DuckDB, Databricks compute | Reads table metadata, retrieves relevant files and runs analytical queries or ML workloads. |
+| **Metadata and Table Management** | Table formats such as Apache Iceberg, Delta Lake and Apache Hudi, plus a compatible catalog | The table format defines how to track schemas, committed versions and file references. The catalog helps engines locate the table. |
+| **Storage Layer** | Parquet, JSON, MP4, JPG and other files on Amazon S3, Ceph or SeaweedFS | Holds the actual bytes of data files, media and table metadata. |
+
+> **Mental model.** Storage holds the data. Metadata defines and manages the tables. Compute processes the data.
 
 #### Warehouse, Lake and Lakehouse Compared
 
