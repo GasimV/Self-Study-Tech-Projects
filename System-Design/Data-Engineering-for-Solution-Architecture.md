@@ -63,6 +63,8 @@
   - [Worked Example: Choosing Storage for an Online Shop](#worked-example-choosing-storage-for-an-online-shop)
 - [Processing, Analytics, and Visualization](#processing-analytics-and-visualization)
   - [ETL and ELT](#etl-and-elt)
+    - [Can ETL and ELT Be Built Fully in SQL or Python?](#can-etl-and-elt-be-built-fully-in-sql-or-python)
+    - [When to Choose ETL or ELT](#when-to-choose-etl-or-elt)
   - [Data Transformation with dbt](#data-transformation-with-dbt)
     - [What Is dbt?](#what-is-dbt)
     - [How dbt Works](#how-dbt-works)
@@ -916,12 +918,32 @@ The arrows follow writes and data movement. On a read, the app queries OpenSearc
 
 ### ETL and ELT
 
+Both approaches **extract** data from sources such as apps, files and APIs, **transform** it by cleaning and reshaping it, and **load** it into a target such as a database or warehouse. The difference is **when and where the transformation happens**.
+
+- **ETL** — Extract → clean and reshape the data → load the prepared rows into the target.
+- **ELT** — Extract → load raw data into the target → clean and reshape it there.
+
+Think of putting away groceries. With **ETL**, you wash and chop the vegetables before putting them in the fridge. With **ELT**, you put them in the fridge first and prepare them when you need them.
+
 | Approach | Sequence | Example |
 | --- | --- | --- |
 | **ETL — extract, transform, load** | Prepare data before loading the intended target | Validate and aggregate an export before loading warehouse tables |
 | **ELT — extract, load, transform** | Load into a target, then transform there | Load staging tables and use SQL to build reporting tables |
 
-The distinction depends on **which target** is under discussion. A pipeline can land raw files in object storage, transform them, and load a warehouse; it contains more than one storage boundary. Neither order excuses missing validation or unrestricted access to raw sensitive data.
+#### Can ETL and ELT Be Built Fully in SQL or Python?
+
+**Python** can handle either pipeline end to end. For ETL, a Python script might fetch orders from an API, validate amounts and load clean rows into a warehouse. For ELT, the script could load raw orders first, then run a Python model inside a warehouse that supports Python execution.
+
+**SQL** can handle all three steps when the platform can read the source and write to the target directly. For ETL, a source database could filter and aggregate orders in SQL before writing the results to the target. For ELT, a warehouse could load a file into a staging table and use SQL to build a reporting table. External APIs usually require a connector, an ingestion tool or a script.
+
+#### When to Choose ETL or ELT
+
+- **Choose ETL** when you must mask sensitive fields before they enter the target, when cleaning requires calls to an external API, or when a small target database has limited capacity for transformations.
+- **Choose ELT** when a warehouse such as BigQuery or Snowflake can process large datasets efficiently and the team prefers SQL. If you retain the raw orders, you can revise a refund rule and rerun the transformation without fetching the orders again.
+
+Keeping raw data increases storage use and requires access controls and a retention policy. In production, a scheduler such as Airflow can coordinate extraction, loading and transformation. [dbt](#data-transformation-with-dbt) can manage and test the SQL models that turn staged data into reporting tables.
+
+The distinction depends on **which target** is under discussion. A pipeline can land raw files in object storage, transform them, and load a warehouse. This is ETL from the warehouse's perspective, even though the raw files are stored elsewhere. Both approaches require validation and restricted access to sensitive data.
 
 For the sales dataset, transformations might standardize timestamps, validate amounts and currencies, apply status/refund rules, join a versioned region mapping, and aggregate totals. Preserve the information needed to explain or reproduce the result under the retention policy.
 
