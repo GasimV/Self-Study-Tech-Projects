@@ -1706,6 +1706,13 @@ For example, the online shop retains orders, refunds, clickstream logs and produ
 
 **Short answer.** That describes one way to handle media. A lakehouse also manages tables containing the actual business data. The key is to distinguish **metadata about an object** from **metadata about a table**.
 
+**Structured vs. Unstructured Files**
+
+- **Structured and semi-structured data (JSON, CSV, logs).** For analytics, lakehouse pipelines typically convert raw JSON or CSV records into an optimized, columnar file format like **Apache Parquet**. The metadata layer then tracks which Parquet files belong to each version of a table.
+- **Unstructured data (images, audio, video).** Raw media files typically stay in object storage. The lakehouse manages **metadata tables** that store file paths, tags, timestamps and, when useful, AI vector embeddings describing those files.
+
+> **Mental model.** For structured data, tables contain the actual business data. For unstructured media, tables typically contain information describing and locating the original files.
+
 | What does the shop store? | What would you find inside? |
 | --- | --- |
 | Original files | A JSON order and a product video, `products/42/demo.mp4`. |
