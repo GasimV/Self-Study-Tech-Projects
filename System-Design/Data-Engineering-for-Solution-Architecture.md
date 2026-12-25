@@ -1943,7 +1943,7 @@ Start with the problem slowing the team down. A bank can have well-managed table
 | Main requirement | Pattern to prioritize | Decision in the bank |
 | --- | --- | --- |
 | Teams disagree about who owns a metric or fixes a broken dataset. | [**Data mesh**](#data-mesh) | Loans and Deposits each own their definitions, quality checks and delivery commitments. |
-| Analysts struggle to find and combine authorized data across systems. | **Data fabric** | Connect the catalogs and query paths, align branch identifiers and enforce access consistently. |
+| Analysts struggle to find and combine authorized data across systems. | [**Data fabric**](#data-fabric) | Connect the catalogs and query paths, align branch identifiers and enforce access consistently. |
 | BI and ML teams need shared, versioned analytical tables on object storage. | [**Data lakehouse**](#data-lakehouse) | Keep deposit snapshots in Iceberg tables and expose them through compatible engines. |
 
 ##### Data Mesh vs. Data Fabric
