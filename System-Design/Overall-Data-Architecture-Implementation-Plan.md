@@ -12,6 +12,7 @@ This is the blueprint for a separate practice repository called **Data-Architect
 - [Twelve hands-on lessons](#twelve-hands-on-lessons)
 - [Integration and recovery checks](#integration-and-recovery-checks)
 - [Optional architecture pattern exercises](#optional-architecture-pattern-exercises)
+- [Optional exercises for media, lineage and monitoring](#optional-exercises-for-media-lineage-and-monitoring)
 - [Advanced extensions](#advanced-extensions)
 
 ## Architecture and learning modes
@@ -254,6 +255,30 @@ Use the November fixture from [Banking data and expected results](#banking-data-
 | **Data Vault** | 04 | Load customer and loan hubs, a borrower link and two loan-status satellite records. Give the second change a later arrival date. Recover the status effective on a given date and the status known at an earlier load cutoff. Verify replay adds no duplicates. |
 
 For each exercise, record the input version, validation query and observed result. Explain which requirement justified the additional processing, storage or coordination. Keep the baseline `full` run independent of these optional exercises.
+
+## Optional exercises for media, lineage and monitoring
+
+Run these independently against the original November fixture. Keep the twelve lessons and the default `full` run unchanged.
+
+### Unstructured data in object storage
+
+After lessons 02, 03 and 06, attach four synthetic files to a sample loan application. Use an image, an audio clip, a short video and a PDF. Upload the originals to `bank-raw` in SeaweedFS. Publish one row per file in an Iceberg table called `silver.loan_attachments` with the application ID, bucket, object key, media type, byte size and checksum.
+
+**Check.** Count four attachments using table metadata alone. Retrieve one file by its bucket and key and verify the checksum. Change a test row to reference a missing key and confirm the verification job flags that row. Restore the key and rerun.
+
+### Column-level lineage from source to dashboard
+
+After lessons 04, 05 and 11, trace the **November disbursements** figure in Metabase back to the source. Use the saved dashboard SQL and compiled dbt SQL to document each amount column, filter, join and grouping key. Draw the path in PlantUML.
+
+`loan_disbursements` → dbt staging → `fact_loan_disbursement` → `cash_loan.disbursement_daily` → Metabase monthly total
+
+**Check.** Start with B01’s **300 AZN** and identify the two source events worth 100 and 200 AZN. Show where the cancelled loan is excluded and where the November date range is applied. Verify the result against the source using independent SQL.
+
+### Pipeline observability and freshness alerts
+
+After lessons 08 and 12, add an optional Docker Compose profile with a Python metrics exporter, Prometheus, Grafana and Alertmanager. Have the exporter read persisted run and release records. Prometheus collects the metrics and evaluates alert rules. Grafana shows run duration, failed runs, quarantined rows and the latest approved business date. Alertmanager routes notifications to a local test receiver.
+
+**Check.** Simulate a missed November 30 publication using a test clock and the contract’s Asia/Baku deadline. Verify that the freshness alert fires even when the last run succeeded. Confirm the notification identifies the affected dataset, expected date, last published date and recovery steps. Backfill November 30, verify the alert resolves and confirm the closing balance returns to **1,375 AZN** across both branches.
 
 ## Advanced extensions
 
