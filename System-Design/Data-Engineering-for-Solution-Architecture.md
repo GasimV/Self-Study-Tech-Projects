@@ -939,7 +939,7 @@ Think of putting away groceries. With **ETL**, you wash and chop the vegetables 
 #### When to Choose ETL or ELT
 
 - **Choose ETL** when you must mask sensitive fields before they enter the target, when cleaning requires calls to an external API, or when a small target database has limited capacity for transformations.
-- **Choose ELT** when a warehouse such as BigQuery or Snowflake can process large datasets efficiently and the team prefers SQL. If you retain the raw orders, you can revise a refund rule and rerun the transformation without fetching the orders again.
+- **Choose ELT** when a warehouse such as BigQuery or Snowflake can process large datasets efficiently and the team prefers SQL. If you keep the original data, you can redo the cleaning whenever the rules change, without extracting the data again.
 
 Keeping raw data increases storage use and requires access controls and a retention policy. In production, a scheduler such as Airflow can coordinate extraction, loading and transformation. [dbt](#data-transformation-with-dbt) can manage and test the SQL models that turn staged data into reporting tables.
 
