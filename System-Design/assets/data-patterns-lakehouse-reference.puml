@@ -1,0 +1,45 @@
+@startuml
+!include data-patterns-style.iuml
+skinparam arrowFontSize 15
+skinparam ranksep 30
+top to bottom direction
+skinparam packageStyle rectangle
+skinparam packageBorderColor #93ACBD
+skinparam packageFontSize 18
+title Data lakehouse | What lives where?
+
+database "**Business records**\nERP, CRM, order database" as records #EFF5FA
+queue "**Events and files**\nAPIs, IoT, JSON, CSV" as events #EFF5FA
+file "**Media sources**\nImages, audio, video" as media #EFF5FA
+component "**Ingestion**\nAirbyte extracts  /  Debezium + Kafka  /  file uploads" as ingest #E8F5F2
+
+package " " #F8FAFC {
+  storage "**Object storage  |  S3, Ceph or SeaweedFS**\nOriginals     CSV, JSON, images, audio, video\nTable files     Parquet data and table metadata" as lake #FFF7EE
+  rectangle "**Table format**\nIceberg, Delta Lake or Hudi\nACID transactions\nSchema evolution" as format #FFF3CD
+  rectangle "**Table catalog**\nPolaris for Iceberg\nTable name to metadata" as catalog #F2EFF9
+  component "**Compute**\nSpark or Flink prepares tables\nTrino or Spark reads them" as compute #E8F5F2
+  rectangle "**Orchestration**\nAirflow schedules jobs" as jobs #F2EFF9
+  rectangle "**Governance**\nDataHub tracks lineage\nEngines enforce access" as gov #F2EFF9
+}
+rectangle "**BI and reporting**\nSuperset dashboards" as bi #EFF5FA
+rectangle "**Data science**\nPython notebooks" as ds #EFF5FA
+rectangle "**Machine learning**\nDemand forecasts" as ml #EFF5FA
+
+records --> ingest
+events --> ingest
+media --> ingest
+ingest --> lake : Land originals
+lake <--> compute : Read and write files
+format .right.> lake : Versions
+catalog .left.> lake : Lookup
+jobs .right.> compute
+compute .right.> gov : Lineage
+compute --> bi
+compute --> ds
+compute --> ml
+
+legend bottom
+**Optional organization**     Bronze (raw)  →  Silver (validated)  →  Gold (business metrics)
+Solid links carry data. Dotted links show metadata, rules or coordination.
+endlegend
+@enduml

@@ -96,6 +96,7 @@
     - [Data Lake](#data-lake)
   - [Data Lakehouse](#data-lakehouse)
     - [What Is a Data Lakehouse?](#what-is-a-data-lakehouse)
+    - [Warehouse, Lake and Lakehouse Compared](#warehouse-lake-and-lakehouse-compared)
     - [How a Lakehouse Works](#how-a-lakehouse-works)
     - [Medallion Architecture](#medallion-architecture)
     - [Lakehouse Capabilities and Trade-Offs](#lakehouse-capabilities-and-trade-offs)
@@ -1677,23 +1678,49 @@ The catalog helps describe and discover datasets; it does not automatically vali
 
 #### What Is a Data Lakehouse?
 
-A **data lakehouse** is a data architecture that combines the scalability and format flexibility of a data lake with warehouse-style table management and analytical query capabilities. It gives data engineering, BI and AI/ML workloads a common foundation of well-managed analytical data while allowing compatible compute engines to scale separately from storage.
+> A **data lakehouse** is a data architecture that *combines* the scalability and format flexibility of a *data lake* with *warehouse*-style table management and analytical query capabilities.
+
+It gives data engineering, BI and AI/ML workloads a common foundation of well-managed analytical data while allowing compatible compute engines to scale separately from storage. It lets teams keep original files in a data lake and work with selected datasets as versioned analytical tables. A dashboard and a machine learning job can read the same published version of a sales table while engineers prepare the next update. Storage and compute can scale independently.
 
 For example, the online shop retains orders, refunds, clickstream logs and product images in object storage. Analysts need consistent SQL tables for sales reporting, and data scientists need historical datasets for demand forecasting. A lakehouse provides transactional analytical tables over selected lake files so these workloads can reuse managed data through compatible engines.
 
 > **Mental model.** A data lakehouse adds a table-management layer, catalogs and analytical processing over lake storage. This lets teams treat collections of files as well-defined, versioned analytical tables.
 
+![Business records, events, images, audio and video enter object storage. A table format and catalog help compute engines read and write managed tables for BI, data science and ML.](assets/data-patterns-lakehouse-reference.svg)
+
+[Full-size reference architecture](assets/data-patterns-lakehouse-reference.svg) · [Editable PlantUML source](assets/data-patterns-lakehouse-reference.puml)
+
+**Follow two kinds of data into the shop’s lakehouse.**
+
+- **Business records.** Airbyte can extract order tables. Debezium can capture database changes and send them through Kafka to a storage connector. Spark can combine orders and refunds into a daily sales table.
+- **Images, audio and video.** The shop uploads product photos, audio reviews and demonstration videos to [object storage](#object-storage). A row in `catalog.media` can hold a product ID, media type and object key such as `products/42/demo.mp4`. An analyst can count products with videos using SQL. An authorized ML job can use the keys to fetch the actual videos.
+
+**Read the shaded area as a set of cooperating parts.** Airflow schedules jobs. DataHub can record where the data came from. Storage and query systems enforce access policies. Teams can optionally organize datasets into [Bronze, Silver and Gold](#medallion-architecture).
+
+> **Mental model.** Object storage holds the bytes. Parquet organizes columns inside a file. Iceberg describes which files form a table at a particular version. A catalog such as Polaris helps an engine find that version. Trino or Spark reads the files.
+
+#### Warehouse, Lake and Lakehouse Compared
+
+![Three parallel designs for the same shop. A warehouse integrates sales records, a lake retains diverse files and a lakehouse adds versioned tables over lake storage.](assets/data-patterns-lakehouse-comparison.svg)
+
+[Full-size comparison](assets/data-patterns-lakehouse-comparison.svg) · [Editable PlantUML source](assets/data-patterns-lakehouse-comparison.puml)
+
+Read each column independently. Choose a [warehouse](#data-warehouse) for integrated reporting, a [lake](#data-lake) to retain diverse inputs for reuse, or a lakehouse when several engines need a consistent view of tables over those files. These workloads overlap. A shop can keep its existing warehouse and use a lakehouse for datasets shared by BI and ML.
+
 #### How a Lakehouse Works
 
-Follow one Iceberg table update from the source records to the BI and ML readers.
+Suppose the shop recorded **100 AZN** in sales yesterday. A **20 AZN** refund arrives late. How can the dashboard move from **100 AZN** to **80 AZN** without showing a partially updated table?
 
-![Spark or Flink writes Parquet and Iceberg metadata. Readers resolve a snapshot through the catalog for BI and ML.](assets/data-lakehouse-architecture.svg)
+![Spark combines PostgreSQL orders and Kafka refunds, writes files to S3 and commits through Polaris. Trino resolves the snapshot and reads its files for Superset and ML.](assets/data-lakehouse-architecture.svg)
 
 [Full-size diagram](assets/data-lakehouse-architecture.svg) · [Editable PlantUML source](assets/data-lakehouse-architecture.puml)
 
-1. Write new data files and metadata for the selected table.
-2. Publish the new metadata reference through the catalog in one atomic commit.
-3. Let Trino or Spark read the selected snapshot for reporting or training.
+1. **Collect the inputs.** Airflow schedules a Spark job that reads the Airbyte extract of PostgreSQL orders and the refund events from Kafka. Spark counts each refund ID once and applies the refund to the original sale date.
+2. **Prepare the update.** Spark writes new Parquet data and Iceberg metadata to Amazon S3. The metadata includes a new **snapshot**, a consistent version of the table. Its manifests identify the files to read. The current table still shows 100 AZN.
+3. **Publish the snapshot.** Spark asks Apache Polaris to switch the metadata pointer for `sales.daily_net` in one atomic commit. If the commit fails, the new files alone cannot change what readers see.
+4. **Look up the table.** A new Trino query asks Polaris for the current metadata location. Trino follows the metadata to the selected snapshot.
+5. **Read the files.** Trino reads the relevant Parquet files from S3. A query already reading the earlier snapshot can finish with 100 AZN. A query using the new snapshot sees 80 AZN.
+6. **Use the result.** Superset displays the updated total. A training job can fetch rows through Trino and record the snapshot ID to reproduce its input while that snapshot and its files are retained.
 
 | Architectural layer | What it does | Illustrative online-shop example |
 | --- | --- | --- |

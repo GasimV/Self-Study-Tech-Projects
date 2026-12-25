@@ -1,0 +1,30 @@
+@startuml
+!include data-patterns-style.iuml
+skinparam arrowFontSize 15
+skinparam ranksep 30
+top to bottom direction
+title One shop | Three ways to organize analytical data
+rectangle "**Data warehouse**\nIntegrate business records" as w #DFECFA
+rectangle "**Data lake**\nRetain diverse files" as l #DFECFA
+rectangle "**Data lakehouse**\nManage tables over lake files" as h #DFECFA
+component "**ETL or ELT**\nMatch orders to refunds" as wt #E8F5F2
+component "**Ingestion**\nCopy orders, events and media" as lt #E8F5F2
+component "**Ingestion and processing**\nRetain originals and build tables" as ht #E8F5F2
+database "**Redshift or Snowflake**\nSales facts and dimensions" as ws #FFF7EE
+storage "**S3, Ceph or SeaweedFS**\nCSV, JSON, Parquet and media" as ls #FFF7EE
+storage "**Object storage + Iceberg**\nParquet and snapshot metadata" as hs #FFF7EE
+rectangle "**SQL reporting**\nCompare sales by region" as wo #EFF5FA
+rectangle "**Exploration**\nReprocess original events" as lo #EFF5FA
+rectangle "**BI and ML**\nReuse a sales table version" as ho #EFF5FA
+w -[hidden]right-> l
+l -[hidden]right-> h
+w --> wt
+wt --> ws
+ws --> wo
+l --> lt
+lt --> ls
+ls --> lo
+h --> ht
+ht --> hs
+hs --> ho
+@enduml

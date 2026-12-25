@@ -1,24 +1,27 @@
 @startuml
 !include data-patterns-style.iuml
-title Data lakehouse | Consistent tables over lake files
-
-database "**Order system**" as node_order_system #FFF7EE
-queue "**Kafka**\nRefund changes" as node_kafka #EFF5FA
-component "**Spark or Flink**\nWrite changes" as node_spark_or_flink #E8F5F2
-storage "**Object storage**\nParquet files\nIceberg metadata" as node_object_storage #FFF7EE
-rectangle "**Iceberg catalog**\nCurrent metadata reference" as node_iceberg_catalog #F2EFF9
-component "**Trino or Spark**\nRead snapshot" as node_trino_or_spark #E8F5F2
-rectangle "**BI dashboards**" as node_bi_dashboards #EFF5FA
-rectangle "**ML features**" as node_ml_features #EFF5FA
-
-node_order_system --> node_spark_or_flink
-node_kafka --> node_spark_or_flink
-node_spark_or_flink --> node_object_storage
-node_spark_or_flink ..> node_iceberg_catalog
-node_object_storage --> node_trino_or_spark
-node_iceberg_catalog ..> node_trino_or_spark
-node_trino_or_spark --> node_bi_dashboards
-node_trino_or_spark --> node_ml_features
-
-footer Dotted arrows show metadata, support or control relationships.
+skinparam arrowFontSize 15
+skinparam ranksep 30
+title Iceberg | Publishing and reading daily net sales
+database "**PostgreSQL**\nOrders" as db #FFF7EE
+queue "**Kafka**\nRefund events" as events #EFF5FA
+component "**Spark writer**\nMatch refunds\nCalculate net sales" as spark #E8F5F2
+rectangle "**Airflow**\nSchedule the job" as airflow #F2EFF9
+storage "**Amazon S3**\nParquet files\nIceberg metadata\nand manifests" as lake #FFF7EE
+rectangle "**Apache Polaris**\nIceberg catalog\nsales.daily_net\nMetadata pointer" as catalog #F2EFF9
+component "**Trino**\nSQL reader" as trino #E8F5F2
+rectangle "**Superset**\nSales dashboard" as bi #EFF5FA
+rectangle "**Spark ML**\nTraining data" as ml #EFF5FA
+db --> spark : 1  Airbyte
+events --> spark : 1  Events
+airflow ..> spark
+spark --> lake : 2  Write files
+spark ..> catalog : 3  Commit
+catalog ..> trino : 4  Lookup
+lake --> trino : 5  Read files
+trino --> bi : 6  Totals
+trino --> ml : 6  Rows
+legend bottom
+Solid arrows show data and files. Dotted arrows show scheduling and catalog operations.
+endlegend
 @enduml
