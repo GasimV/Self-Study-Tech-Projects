@@ -96,6 +96,7 @@
     - [Data Lake](#data-lake)
   - [Data Lakehouse](#data-lakehouse)
     - [What Is a Data Lakehouse?](#what-is-a-data-lakehouse)
+    - [Is a Lakehouse Just a Metadata Layer?](#is-a-lakehouse-just-a-metadata-layer)
     - [Warehouse, Lake and Lakehouse Compared](#warehouse-lake-and-lakehouse-compared)
     - [How a Lakehouse Works](#how-a-lakehouse-works)
     - [Medallion Architecture](#medallion-architecture)
@@ -1698,6 +1699,30 @@ For example, the online shop retains orders, refunds, clickstream logs and produ
 **Read the shaded area as a set of cooperating parts.** Airflow schedules jobs. DataHub can record where the data came from. Storage and query systems enforce access policies. Teams can optionally organize datasets into [Bronze, Silver and Gold](#medallion-architecture).
 
 > **Mental model.** Object storage holds the bytes. Parquet organizes columns inside a file. Iceberg describes which files form a table at a particular version. A catalog such as Polaris helps an engine find that version. Trino or Spark reads the files.
+
+#### Is a Lakehouse Just a Metadata Layer?
+
+> **Question.** Is a data lakehouse just a metadata layer above the raw original files (images, audio, video, JSON files, etc.), with tables describing them?
+
+**Short answer.** That describes one way to handle media. A lakehouse also manages tables containing the actual business data. The key is to distinguish **metadata about an object** from **metadata about a table**.
+
+| What does the shop store? | What would you find inside? |
+| --- | --- |
+| Original files | A JSON order and a product video, `products/42/demo.mp4`. |
+| Business data in a table | A pipeline parses JSON or CSV and writes rows to Parquet. A row in `sales.orders` contains the actual order ID, product ID and amount. |
+| Media metadata in a table | A row in `catalog.media` describes the video with its object key, duration and tags. It may also contain an embedding for similarity search. The video usually stays in object storage. |
+| Iceberg table metadata | Each table has a schema and snapshots. Each snapshot references manifests that identify the data files belonging to that version. |
+
+**Try following one query.** To find the duration of the video for product 42, Trino looks up `catalog.media` in the table catalog, follows the Iceberg metadata and reads the relevant Parquet columns. It can answer without downloading the MP4. To play the video, an authorized application uses the object key to fetch it.
+
+**What does table management add?**
+
+- **Atomic commits.** If a writer fails before publishing an update, readers still see the previous committed table version.
+- **Time travel.** A reader can query an earlier snapshot while its metadata and data files are retained. Rewinding a table of media links does not restore a deleted video.
+- **Schema checks.** A compatible writer checks values against the table schema. The pipeline still needs business rules, such as checking that a duration is positive.
+- **File skipping.** If recorded statistics show that a file contains only October orders, a query engine can skip it when looking for November orders.
+
+> **Recall.** Storage holds the bytes. A table format such as Iceberg, Delta Lake or Hudi defines how files form a table. The catalog helps locate it. Compute engines such as Spark and Trino use that information to read or update the data.
 
 #### Warehouse, Lake and Lakehouse Compared
 
